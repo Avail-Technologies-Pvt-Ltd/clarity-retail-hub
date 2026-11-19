@@ -31,6 +31,10 @@ if raw_csrf:
 else:
     CSRF_TRUSTED_ORIGINS = []
 
+# Cloudflare / Reverse Proxy SSL Forwarding
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+
 # Security headers & SSL Cookies
 # Default to False initially to allow smooth setup before SSL/TLS certificate is bound;
 # Enable in .env.prod once HTTPS is active.
