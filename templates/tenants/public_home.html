@@ -28,9 +28,31 @@
             --amber-400: #fbbf24;
             --emerald-400: #34d399;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0;
+            scrollbar-width: thin;
+            scrollbar-color: #334155 transparent;
+        }
         html {
             scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: #334155 transparent;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: #334155;
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: var(--teal-500);
         }
         body {
             font-family: 'Inter', sans-serif;
