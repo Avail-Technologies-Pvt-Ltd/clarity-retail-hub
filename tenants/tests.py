@@ -101,3 +101,64 @@ class TenantSubdomainRoutingAndSSOTests(TestCase):
         self.assertIn('public.clarityretail.co.zw', domain_names)
         self.assertIn('localhost', domain_names)
 
+    def test_exit_workspace_cloud_domain_redirect(self):
+        request = self.factory.get('/exit-workspace/', HTTP_HOST='clarityretail.co.zw')
+        request.user = self.user
+        request.tenant = self.demo_company
+        from django.contrib.sessions.backends.db import SessionStore
+        request.session = SessionStore()
+
+        response = exit_workspace(request)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith('https://clarityretail.co.zw/workspaces/'))
+
+    def test_select_workspace_cloud_domain_resolution(self):
+        request = self.factory.get('/workspaces/select/demo/', HTTP_HOST='clarityretail.co.zw')
+        request.user = self.user
+        request.tenant = self.public_company
+        from django.contrib.sessions.backends.db import SessionStore
+        request.session = SessionStore()
+
+        response = select_workspace(request, 'demo')
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith('https://demo.clarityretail.co.zw/sso/auth/?token='))
+
+    def test_register_company_missing_data_returns_json_error(self):
+        from tenants.views import register_company
+        request = self.factory.post('/register/', data={
+            'company_name': '',
+            'subdomain': ''
+        }, HTTP_HOST='clarityretail.co.zw')
+        request.user = self.user
+
+        response = register_company(request)
+        self.assertEqual(response.status_code, 400)
+        import json
+        data = json.loads(response.content.decode())
+        self.assertEqual(data['type'], 'error')
+        self.assertIn('required', data['message'])
+
+    def test_register_company_success(self):
+        from tenants.views import register_company
+        request = self.factory.post('/register/', data={
+            'company_name': 'Test Supermarket Ltd',
+            'subdomain': 'testmarket',
+            'email': 'admin@testmarket.co.zw'
+        }, HTTP_HOST='clarityretail.co.zw')
+        request.user = self.user
+
+        response = register_company(request)
+        self.assertEqual(response.status_code, 200)
+        import json
+        data = json.loads(response.content.decode())
+        self.assertEqual(data['type'], 'success')
+        self.assertEqual(data['schema_name'], 'testmarket')
+        self.assertEqual(data['domain'], 'testmarket.clarityretail.co.zw')
+
+        # Verify company and domain exist
+        comp = Company.objects.get(schema_name='testmarket')
+        self.assertEqual(comp.name, 'Test Supermarket Ltd')
+        dom = Domain.objects.get(domain='testmarket.clarityretail.co.zw', tenant=comp)
+        self.assertTrue(dom.is_primary)
+
+

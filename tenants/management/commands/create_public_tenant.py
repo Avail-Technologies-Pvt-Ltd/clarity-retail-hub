@@ -108,19 +108,21 @@ class Command(BaseCommand):
             else:
                 self.stdout.write(self.style.NOTICE("[OK] Demo tenant already exists."))
 
-            demo_domains = ['demo.localhost', 'demo.clarityretail.co.zw']
-            if base_domain and base_domain not in ['localhost', '127.0.0.1']:
-                demo_domains.append(f"demo.{base_domain}")
+            primary_demo_domain = f"demo.{base_domain}" if (base_domain and base_domain not in ['localhost', '127.0.0.1']) else 'demo.clarityretail.co.zw'
+            demo_domains = [primary_demo_domain, 'demo.clarityretail.co.zw', 'demo.localhost']
 
+            # Set primary domain on demo.clarityretail.co.zw
+            Domain.objects.filter(tenant=demo_company).update(is_primary=False)
             for idx, d_name in enumerate(list(dict.fromkeys(demo_domains))):
-                Domain.objects.get_or_create(
+                d_obj, _ = Domain.objects.get_or_create(
                     domain=d_name,
-                    defaults={
-                        'tenant': demo_company,
-                        'is_primary': (idx == 0)
-                    }
+                    tenant=demo_company,
+                    defaults={'is_primary': (idx == 0)}
                 )
-            self.stdout.write(self.style.SUCCESS("[OK] Demo tenant domain mappings verified."))
+                if idx == 0:
+                    d_obj.is_primary = True
+                    d_obj.save()
+            self.stdout.write(self.style.SUCCESS(f"[OK] Demo tenant primary domain set to {primary_demo_domain}."))
 
         # 4. Create or verify universal testing root superuser
         from django.contrib.auth.models import User

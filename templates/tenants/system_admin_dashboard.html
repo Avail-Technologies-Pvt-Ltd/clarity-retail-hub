@@ -1,9 +1,12 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>System Administration &bull; Clarity Retail Hub</title>
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -803,6 +806,16 @@
 
     <!-- ── Interactive JavaScript Logic ─────────────────────────────── -->
     <script>
+        async function parseJsonResponse(res) {
+            const contentType = res.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+                return await res.json();
+            }
+            const rawText = await res.text();
+            console.error(`Non-JSON response (HTTP ${res.status}):`, rawText);
+            throw new Error(`Server returned HTTP ${res.status}: ${res.statusText || 'Unexpected non-JSON response'}`);
+        }
+
         async function openProvisionModal() {
             const { value: formValues } = await Swal.fire({
                 title: 'Provision New Retail Enterprise',
@@ -821,7 +834,7 @@
                         <div>
                             <label style="color:#94a3b8; display:block; margin-bottom:4px; font-weight:600;">Workspace Subdomain *</label>
                             <input id="swal-subdomain" class="swal2-input" placeholder="e.g. metrosuper" style="margin:0; width:100%; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:8px; padding:10px; font-size:.9rem;">
-                            <small style="color:#64748b; font-size:.72rem;">Subdomain prefix for tenant routing. E.g. metrosuper.localhost</small>
+                            <small style="color:#64748b; font-size:.72rem;">Subdomain prefix for tenant routing. E.g. metrosuper.{{ base_domain|default:"clarityretail.co.zw" }}</small>
                         </div>
                         <div>
                             <label style="color:#94a3b8; display:block; margin-bottom:4px; font-weight:600;">Contact Email</label>
@@ -856,13 +869,17 @@
                 formData.append('company_name', formValues.company_name);
                 formData.append('subdomain', formValues.subdomain);
                 formData.append('email', formValues.email);
+                formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
 
                 try {
                     const res = await fetch('/register/', {
                         method: 'POST',
+                        headers: {
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        },
                         body: formData
                     });
-                    const data = await res.json();
+                    const data = await parseJsonResponse(res);
                     if (data.type === 'success') {
                         await Swal.fire({
                             title: 'Enterprise Workspace Active!',
@@ -908,7 +925,7 @@
                         method: 'POST',
                         headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                     });
-                    const data = await res.json();
+                    const data = await parseJsonResponse(res);
                     if (data.type === 'success') {
                         await Swal.fire({
                             title: 'Status Updated',
@@ -938,7 +955,7 @@
 
             try {
                 const res = await fetch(`/workspaces/details/${companyId}/`);
-                const data = await res.json();
+                const data = await parseJsonResponse(res);
                 if (data.type !== 'success') {
                     Swal.fire({ title: 'Error', text: data.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
                     return;
@@ -1033,7 +1050,7 @@
                         headers: { 'X-CSRFToken': '{{ csrf_token }}' },
                         body: fd
                     });
-                    const saveJson = await saveRes.json();
+                    const saveJson = await parseJsonResponse(saveRes);
                     if (saveJson.type === 'success') {
                         await Swal.fire({
                             title: 'Saved!',
@@ -1093,7 +1110,7 @@
                         method: 'POST',
                         headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                     });
-                    const data = await res.json();
+                    const data = await parseJsonResponse(res);
                     if (data.type === 'success') {
                         await Swal.fire({
                             title: 'Deleted',
@@ -1123,7 +1140,7 @@
 
             try {
                 const res = await fetch(`/workspaces/details/${companyId}/`);
-                const data = await res.json();
+                const data = await parseJsonResponse(res);
                 if (data.type !== 'success') {
                     Swal.fire({ title: 'Error', text: data.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
                     return;
@@ -1259,7 +1276,7 @@
                     headers: { 'X-CSRFToken': '{{ csrf_token }}' },
                     body: fd
                 });
-                const data = await res.json();
+                const data = await parseJsonResponse(res);
                 if (data.type === 'success') {
                     openUsersModal(companyId, companyName);
                 } else {
@@ -1276,7 +1293,7 @@
                     method: 'POST',
                     headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                 });
-                const data = await res.json();
+                const data = await parseJsonResponse(res);
                 if (data.type === 'success') {
                     openUsersModal(companyId, companyName);
                 } else {
@@ -1306,7 +1323,7 @@
                         method: 'POST',
                         headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                     });
-                    const data = await res.json();
+                    const data = await parseJsonResponse(res);
                     if (data.type === 'success') {
                         openUsersModal(companyId, companyName);
                     } else {
@@ -1441,7 +1458,7 @@
                         headers: { 'X-CSRFToken': '{{ csrf_token }}' },
                         body: fd
                     });
-                    const data = await res.json();
+                    const data = await parseJsonResponse(res);
                     if (data.type === 'success') {
                         await Swal.fire({ title: 'Connected!', text: data.message, icon: 'success', background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#0d9488' });
                         window.location.reload();
@@ -1458,7 +1475,7 @@
             Swal.fire({ title: 'Loading...', background: '#1e293b', color: '#f8fafc', didOpen: () => Swal.showLoading() });
             try {
                 const res = await fetch(`/workspaces/platforms/details/${platformId}/`);
-                const data = await res.json();
+                const data = await parseJsonResponse(res);
                 if (data.type !== 'success') {
                     Swal.fire({ title: 'Error', text: data.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
                     return;
@@ -1532,7 +1549,7 @@
                         headers: { 'X-CSRFToken': '{{ csrf_token }}' },
                         body: fd
                     });
-                    const saveJson = await saveRes.json();
+                    const saveJson = await parseJsonResponse(saveRes);
                     if (saveJson.type === 'success') {
                         await Swal.fire({ title: 'Updated!', text: saveJson.message, icon: 'success', background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#0d9488' });
                         window.location.reload();
@@ -1564,7 +1581,7 @@
                         method: 'POST',
                         headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                     });
-                    const data = await res.json();
+                    const data = await parseJsonResponse(res);
                     if (data.type === 'success') {
                         await Swal.fire({ title: 'Removed', text: data.message, icon: 'success', background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#0d9488' });
                         window.location.reload();

@@ -6,9 +6,25 @@ from django.http import JsonResponse, HttpResponseBadRequest
 from django.contrib.auth.models import User
 from django.views.decorators.http import require_POST, require_GET
 from django.core.signing import TimestampSigner, BadSignature, SignatureExpired
+from django.db import connection
+from contextlib import contextmanager
 from .models import Company, Domain, TenantMembership, CommunityPlatform
 from retail_hub.context_processors import get_platform_port_str
 import re
+
+
+@contextmanager
+def safe_schema_context(schema_name):
+    """
+    Safely switch Postgres connection schema if running under django-tenants backend.
+    In environments without schema support (e.g. SQLite test runners), safely yields.
+    """
+    if hasattr(connection, 'set_schema') and hasattr(connection, 'tenant'):
+        from django_tenants.utils import schema_context
+        with schema_context(schema_name):
+            yield
+    else:
+        yield
 
 
 def generate_tenant_sso_token(user, tenant_schema):
@@ -190,14 +206,15 @@ def select_workspace(request, schema_name):
             return redirect('workspaces_list')
 
     base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
+    is_cloud = 'clarityretail' in request.get_host() or not any(h in request.get_host() for h in ['localhost', '127.0.0.1'])
     dom = company.domains.filter(is_primary=True).first()
-    if not dom or 'sslip.io' in dom.domain:
-        dom_name = f"{company.schema_name}.{base_domain}" if base_domain not in ['localhost', '127.0.0.1'] else f"{company.schema_name}.localhost"
+    if not dom or 'sslip.io' in dom.domain or (is_cloud and 'localhost' in dom.domain):
+        dom_name = f"{company.schema_name}.{base_domain}" if (base_domain and base_domain not in ['localhost', '127.0.0.1']) else f"{company.schema_name}.localhost"
     else:
         dom_name = dom.domain
 
     port_suffix = get_platform_port_str(request)
-    scheme = 'https' if (request.is_secure() or 'clarityretail' in request.get_host() or not any(h in request.get_host() for h in ['localhost', '127.0.0.1'])) else request.scheme
+    scheme = 'https' if (request.is_secure() or is_cloud) else request.scheme
     token = generate_tenant_sso_token(user, company.schema_name)
     target_url = f"{scheme}://{dom_name}{port_suffix}/sso/auth/?token={token}"
 
@@ -209,11 +226,14 @@ def select_workspace(request, schema_name):
 @login_required(login_url='user_login')
 def exit_workspace(request):
     """
-    Exits the active tenant workspace and returns to the central workspaces list on localhost.
+    Exits the active tenant workspace and returns to the central workspaces list.
     """
     port_suffix = get_platform_port_str(request)
-    platform_domain = getattr(settings, 'PLATFORM_DOMAIN', 'localhost')
-    redirect_url = f"{request.scheme}://{platform_domain}{port_suffix}/workspaces/"
+    base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
+    is_cloud = 'clarityretail' in request.get_host() or not any(h in request.get_host() for h in ['localhost', '127.0.0.1'])
+    platform_domain = base_domain if (is_cloud and base_domain not in ['localhost', '127.0.0.1']) else getattr(settings, 'PLATFORM_DOMAIN', 'localhost')
+    scheme = 'https' if (request.is_secure() or is_cloud) else request.scheme
+    redirect_url = f"{scheme}://{platform_domain}{port_suffix}/workspaces/"
     response = redirect(redirect_url)
     response.delete_cookie('active_tenant_schema', path='/')
     return response
@@ -231,12 +251,13 @@ def workspaces_list(request):
     workspaces = []
     base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
     port_suffix = get_platform_port_str(request)
-    scheme = 'https' if (request.is_secure() or 'clarityretail' in request.get_host() or not any(h in request.get_host() for h in ['localhost', '127.0.0.1'])) else request.scheme
+    is_cloud = 'clarityretail' in request.get_host() or not any(h in request.get_host() for h in ['localhost', '127.0.0.1'])
+    scheme = 'https' if (request.is_secure() or is_cloud) else request.scheme
 
     def resolve_domain(c):
         dom = c.domains.filter(is_primary=True).first()
-        if not dom or 'sslip.io' in dom.domain:
-            return f"{c.schema_name}.{base_domain}" if base_domain not in ['localhost', '127.0.0.1'] else f"{c.schema_name}.localhost"
+        if not dom or 'sslip.io' in dom.domain or (is_cloud and 'localhost' in dom.domain):
+            return f"{c.schema_name}.{base_domain}" if (base_domain and base_domain not in ['localhost', '127.0.0.1']) else f"{c.schema_name}.localhost"
         return dom.domain
 
     if user.is_superuser:
@@ -342,6 +363,9 @@ def register_company(request):
             'message': 'Subdomain must contain at least 3 alphanumeric characters.'
         }, status=400)
 
+    if clean_schema[0].isdigit():
+        clean_schema = f"tenant_{clean_schema}"
+
     if clean_schema in ['public', 'admin', 'api', 'www', 'mail', 'app']:
         return JsonResponse({
             'type': 'warning',
@@ -349,60 +373,61 @@ def register_company(request):
             'message': f"'{clean_schema}' is a reserved system name. Please choose another."
         }, status=400)
 
-    if Company.objects.filter(schema_name=clean_schema).exists():
-        return JsonResponse({
-            'type': 'warning',
-            'title': 'Workspace Unavailable',
-            'message': f"A company with subdomain '{subdomain}' already exists."
-        }, status=400)
+    with safe_schema_context('public'):
+        if Company.objects.filter(schema_name=clean_schema).exists():
+            return JsonResponse({
+                'type': 'warning',
+                'title': 'Workspace Unavailable',
+                'message': f"A company with subdomain '{subdomain}' already exists."
+            }, status=400)
 
-    try:
-        company = Company.objects.create(
-            schema_name=clean_schema,
-            name=name,
-            email=email,
-            phone=phone,
-            currency_code=currency,
-            is_active=True
-        )
-
-        base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
-        base_host = request.get_host().split(':')[0]
-        if 'localhost' in base_host or '127.0.0.1' in base_host:
-            tenant_domain_str = f"{subdomain}.localhost"
-        else:
-            clean_base = base_domain if (base_domain and base_domain not in ['localhost', '127.0.0.1']) else base_host.replace('www.', '').replace('public.', '')
-            tenant_domain_str = f"{subdomain}.{clean_base}"
-
-        Domain.objects.create(
-            domain=tenant_domain_str,
-            tenant=company,
-            is_primary=True
-        )
-
-        # Automatically grant creator executive membership
-        if request.user.is_authenticated:
-            TenantMembership.objects.create(
-                user=request.user,
-                company=company,
-                role='COMPANY_MANAGER',
-                can_approve=True,
-                can_read=True
+        try:
+            company = Company.objects.create(
+                schema_name=clean_schema,
+                name=name,
+                email=email,
+                phone=phone,
+                currency_code=currency,
+                is_active=True
             )
 
-        return JsonResponse({
-            'type': 'success',
-            'title': 'Workspace Created',
-            'message': f"Successfully created workspace for {name}. Domain: {tenant_domain_str}",
-            'schema_name': clean_schema,
-            'domain': tenant_domain_str
-        })
-    except Exception as e:
-        return JsonResponse({
-            'type': 'error',
-            'title': 'Creation Failed',
-            'message': f"Failed to provision company tenant schema: {str(e)}"
-        }, status=500)
+            base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
+            base_host = request.get_host().split(':')[0]
+            if 'localhost' in base_host or '127.0.0.1' in base_host:
+                tenant_domain_str = f"{subdomain}.localhost"
+            else:
+                clean_base = base_domain if (base_domain and base_domain not in ['localhost', '127.0.0.1']) else base_host.replace('www.', '').replace('public.', '')
+                tenant_domain_str = f"{subdomain}.{clean_base}"
+
+            Domain.objects.create(
+                domain=tenant_domain_str,
+                tenant=company,
+                is_primary=True
+            )
+
+            # Automatically grant creator executive membership
+            if request.user.is_authenticated:
+                TenantMembership.objects.create(
+                    user=request.user,
+                    company=company,
+                    role='COMPANY_MANAGER',
+                    can_approve=True,
+                    can_read=True
+                )
+
+            return JsonResponse({
+                'type': 'success',
+                'title': 'Workspace Created',
+                'message': f"Successfully created workspace for {name}. Domain: {tenant_domain_str}",
+                'schema_name': clean_schema,
+                'domain': tenant_domain_str
+            })
+        except Exception as e:
+            return JsonResponse({
+                'type': 'error',
+                'title': 'Creation Failed',
+                'message': f"Failed to provision company tenant schema: {str(e)}"
+            }, status=500)
 
 
 @require_POST
@@ -504,6 +529,13 @@ def get_tenant_details(request, company_id):
 
     company = get_object_or_404(Company, id=company_id)
     dom = company.domains.filter(is_primary=True).first()
+    base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
+    is_cloud = 'clarityretail' in request.get_host() or not any(h in request.get_host() for h in ['localhost', '127.0.0.1'])
+    dom_str = dom.domain if dom else None
+    if not dom_str or 'sslip.io' in dom_str or (is_cloud and 'localhost' in dom_str):
+        resolved_domain = f"{company.schema_name}.{base_domain}" if (base_domain and base_domain not in ['localhost', '127.0.0.1']) else f"{company.schema_name}.localhost"
+    else:
+        resolved_domain = dom_str
 
     memberships = TenantMembership.objects.filter(company=company).select_related('user')
     users_list = []
@@ -528,7 +560,7 @@ def get_tenant_details(request, company_id):
             'name': company.name,
             'trade_name': company.trade_name or '',
             'schema_name': company.schema_name,
-            'domain': dom.domain if dom else f"{company.schema_name}.localhost",
+            'domain': resolved_domain,
             'email': company.email or '',
             'phone': company.phone or '',
             'currency_code': company.currency_code,
@@ -700,14 +732,21 @@ def system_admin_dashboard(request):
     total_tenants_count = all_companies.count()
     active_schemas_count = all_companies.filter(is_active=True).count()
     total_users_count = User.objects.count()
+    base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
+    is_cloud = 'clarityretail' in request.get_host() or not any(h in request.get_host() for h in ['localhost', '127.0.0.1'])
 
     all_tenants_admin = []
     for c in all_companies:
         dom = c.domains.filter(is_primary=True).first()
+        dom_str = dom.domain if dom else None
+        if not dom_str or 'sslip.io' in dom_str or (is_cloud and 'localhost' in dom_str):
+            dom_name = f"{c.schema_name}.{base_domain}" if (base_domain and base_domain not in ['localhost', '127.0.0.1']) else f"{c.schema_name}.localhost"
+        else:
+            dom_name = dom_str
         members_count = TenantMembership.objects.filter(company=c).count()
         all_tenants_admin.append({
             'company': c,
-            'domain': dom.domain if dom else f"{c.schema_name}.localhost",
+            'domain': dom_name,
             'members_count': members_count,
         })
 
@@ -716,6 +755,7 @@ def system_admin_dashboard(request):
 
     context = {
         'platform_name': 'Clarity Retail Hub',
+        'base_domain': base_domain,
         'all_tenants_admin': all_tenants_admin,
         'total_tenants_count': total_tenants_count,
         'total_users_count': total_users_count,

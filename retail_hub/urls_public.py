@@ -3,9 +3,11 @@ from django.contrib import admin
 from django.urls import path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.generic.base import RedirectView
 from tenants import views as tenant_views
 
 urlpatterns = [
+    path('favicon.ico', RedirectView.as_view(url=settings.STATIC_URL + 'images/favicon.ico', permanent=True)),
     path('admin/', admin.site.urls),
     path('sso/auth/', tenant_views.sso_tenant_login, name='sso_tenant_login'),
     path('', tenant_views.public_home, name='public_home'),
