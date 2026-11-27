@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timedelta, date
 from decimal import Decimal
 from django.shortcuts import render
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.utils import timezone
 from branches.models import Branch, InterBranchTransferBuffer
@@ -726,15 +726,44 @@ def stock_matrix_view(request):
     query_params = request.GET.copy()
     if 'page' in query_params:
         del query_params['page']
+    if 'ajax' in query_params:
+        del query_params['ajax']
+    if 'live_options' in query_params:
+        del query_params['live_options']
     filter_querystring = query_params.urlencode()
 
-    has_active_filters = bool(
-        search_query or
-        selected_category or
-        (selected_status and selected_status != 'all') or
-        selected_branch or
-        (per_page != 25)
-    )
+    active_filters_count = 0
+    if search_query:
+        active_filters_count += 1
+    if selected_category:
+        active_filters_count += 1
+    if selected_status and selected_status != 'all':
+        active_filters_count += 1
+    if selected_branch:
+        active_filters_count += 1
+    if per_page != 25:
+        active_filters_count += 1
+
+    has_active_filters = active_filters_count > 0
+
+    # Live Search Options: Return JSON matching products & categories for live typeahead
+    if request.GET.get('live_options') == '1':
+        options_products = []
+        for r in matrix_rows[:8]:
+            options_products.append({
+                'name': r['name'],
+                'category': r['category'],
+                'barcode': r.get('barcode', ''),
+                'price': f"{getattr(tenant, 'currency_symbol', '$')}{r['selling_price']:.2f}",
+                'total_qty': r['total_qty'],
+            })
+        matched_cats = [c for c in categories_list if not search_query or search_query in c.lower()][:5]
+        return JsonResponse({
+            'status': 'success',
+            'products': options_products,
+            'categories': matched_cats,
+            'total_matches': len(matrix_rows),
+        })
 
     context = {
         'page_title': 'Cross-Branch Live Stock Matrix',
@@ -752,8 +781,25 @@ def stock_matrix_view(request):
         'categories': categories_list,
         'filter_querystring': filter_querystring,
         'has_active_filters': has_active_filters,
+        'active_filters_count': active_filters_count,
         'currency_symbol': getattr(tenant, 'currency_symbol', '$'),
     }
+
+    # AJAX Live Table Refresh: Render table partial and return JSON
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.GET.get('ajax') == '1'
+    if is_ajax:
+        from django.template.loader import render_to_string
+        table_html = render_to_string('reports/partials/stock_matrix_table.html', context, request=request)
+        return JsonResponse({
+            'status': 'success',
+            'html': table_html,
+            'total_count': paginator.count,
+            'active_filters_count': active_filters_count,
+            'has_active_filters': has_active_filters,
+            'filter_querystring': filter_querystring,
+            'start_index': page_obj.start_index() if paginator.count > 0 else 0,
+            'end_index': page_obj.end_index() if paginator.count > 0 else 0,
+        })
     return render(request, 'reports/stock_matrix.html', context)
 
 

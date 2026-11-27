@@ -12,10 +12,11 @@
         padding: 8px 12px;
         font-size: .84rem;
         outline: none;
-        transition: border-color .15s ease;
+        transition: border-color .15s ease, box-shadow .15s ease;
     }
     .filter-input:focus {
         border-color: #14b8a6;
+        box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.2);
     }
     .filter-select {
         cursor: pointer;
@@ -44,6 +45,7 @@
         background: #0f172a;
         border: 1px solid #334155;
         transition: all .15s ease;
+        cursor: pointer;
     }
     .page-btn:hover {
         color: #f8fafc;
@@ -60,15 +62,167 @@
         opacity: .4;
         pointer-events: none;
     }
+
+    /* ── Live Search Options Dropdown ── */
+    .live-search-wrapper {
+        position: relative;
+    }
+    .live-options-menu {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.6);
+        max-height: 320px;
+        overflow-y: auto;
+        z-index: 50;
+    }
+    .live-option-item {
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        transition: background .12s ease;
+    }
+    .live-option-item:last-child {
+        border-bottom: none;
+    }
+    .live-option-item:hover, .live-option-item.highlighted {
+        background: #1e293b;
+    }
+    .live-option-header {
+        padding: 6px 12px;
+        font-size: .7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: #64748b;
+        background: #0b1329;
+    }
+
+    /* ── Active Filter Chip ── */
+    .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(20, 184, 166, 0.12);
+        border: 1px solid rgba(20, 184, 166, 0.3);
+        color: #2dd4bf;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: .74rem;
+        font-weight: 600;
+    }
+    .filter-chip button {
+        background: none;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        padding: 0;
+        display: flex;
+        align-items: center;
+    }
+    .filter-chip button:hover {
+        color: #f43f5e;
+    }
+
+    /* ── Mobile Filter Modal ── */
+    .filter-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(11, 17, 32, 0.85);
+        backdrop-filter: blur(4px);
+        z-index: 999;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        animation: fadeIn .2s ease-out;
+    }
+    @media (min-width: 640px) {
+        .filter-modal-backdrop {
+            align-items: center;
+        }
+    }
+    .filter-modal-dialog {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 16px 16px 0 0;
+        width: 100%;
+        max-width: 520px;
+        max-height: 88vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.7);
+        animation: slideUp .25s ease-out;
+    }
+    @media (min-width: 640px) {
+        .filter-modal-dialog {
+            border-radius: 16px;
+        }
+    }
+    .filter-modal-header {
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #334155;
+    }
+    .filter-modal-body {
+        padding: 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .filter-modal-footer {
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid #334155;
+        background: #0b1120;
+    }
+    .modal-label {
+        display: block;
+        font-size: .78rem;
+        font-weight: 600;
+        color: #94a3b8;
+        margin-bottom: 6px;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+    @keyframes slideUp {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+    }
+
+    /* ── Responsive Layout Toggles ── */
+    .mobile-filter-bar {
+        display: none;
+    }
     @media (max-width: 768px) {
-        .search-form-wrap {
-            flex-direction: column !important;
-            align-items: stretch !important;
+        .desktop-filter-bar {
+            display: none !important;
         }
-        .search-form-wrap > * {
-            width: 100% !important;
-            min-width: 100% !important;
+        .mobile-filter-bar {
+            display: block !important;
         }
+    }
+
+    /* ── Table Loading Dimmer ── */
+    #matrix-table-wrap.loading {
+        opacity: 0.6;
+        pointer-events: none;
+        transition: opacity .15s ease;
     }
 </style>
 {% endblock %}
@@ -91,18 +245,23 @@
     </div>
 </div>
 
-<!-- ── Search & Filter Box ─────────────────────────────────────────── -->
-<div class="hub-card" style="margin-bottom:20px; padding:16px 20px;">
-    <form method="GET" action="" class="search-form-wrap" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-        <!-- Search Input -->
-        <div style="flex:1; min-width:240px; position:relative;">
+<!-- ── Desktop Filter Toolbar (> 768px) ────────────────────────────── -->
+<div class="hub-card desktop-filter-bar" style="margin-bottom:20px; padding:16px 20px;">
+    <form id="desktopFilterForm" method="GET" action="" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <!-- Live Search Input -->
+        <div class="live-search-wrapper" style="flex:1; min-width:260px;">
             <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#64748b;"></i>
-            <input type="text" name="search" value="{{ search_query }}" placeholder="Search product name, category, or barcode..." class="filter-input" style="padding-left:36px; width:100%;">
+            <input type="text" id="desktopSearchInput" name="search" value="{{ search_query }}" placeholder="Live search product, category, barcode..." class="filter-input" style="padding-left:36px; padding-right:32px; width:100%;" autocomplete="off">
+            <button type="button" id="desktopSearchClear" style="display:{% if search_query %}block{% else %}none{% endif %}; position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; cursor:pointer;" title="Clear search">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <!-- Dropdown Options for Live Autocomplete -->
+            <div id="desktopLiveOptions" class="live-options-menu" style="display:none;"></div>
         </div>
 
         <!-- Category Dropdown -->
         <div style="min-width:160px;">
-            <select name="category" class="filter-input filter-select" style="width:100%;">
+            <select id="desktopCategory" name="category" class="filter-input filter-select" style="width:100%;">
                 <option value="">All Categories</option>
                 {% for cat in categories %}
                 <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
@@ -112,7 +271,7 @@
 
         <!-- Stock Status Dropdown -->
         <div style="min-width:160px;">
-            <select name="status" class="filter-input filter-select" style="width:100%;">
+            <select id="desktopStatus" name="status" class="filter-input filter-select" style="width:100%;">
                 <option value="all" {% if selected_status == 'all' or not selected_status %}selected{% endif %}>All Stock Levels</option>
                 <option value="in_stock" {% if selected_status == 'in_stock' %}selected{% endif %}>In Stock (&gt;10)</option>
                 <option value="low_stock" {% if selected_status == 'low_stock' %}selected{% endif %}>Low Stock (1-10)</option>
@@ -122,7 +281,7 @@
 
         <!-- Branch Availability Filter -->
         <div style="min-width:160px;">
-            <select name="branch" class="filter-input filter-select" style="width:100%;">
+            <select id="desktopBranch" name="branch" class="filter-input filter-select" style="width:100%;">
                 <option value="">All Stores</option>
                 {% for b in branches %}
                 <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>{{ b.branch_code }} ({{ b.name|truncatechars:14 }})</option>
@@ -132,7 +291,7 @@
 
         <!-- Page Sizing -->
         <div style="min-width:110px;">
-            <select name="per_page" class="filter-input filter-select" style="width:100%;">
+            <select id="desktopPerPage" name="per_page" class="filter-input filter-select" style="width:100%;">
                 <option value="25" {% if per_page == 25 %}selected{% endif %}>25 / page</option>
                 <option value="50" {% if per_page == 50 %}selected{% endif %}>50 / page</option>
                 <option value="100" {% if per_page == 100 %}selected{% endif %}>100 / page</option>
@@ -141,147 +300,555 @@
         </div>
 
         <div style="display:flex; gap:8px;">
-            <button type="submit" class="btn-hub-primary" style="padding:8px 16px;">
-                <i class="fa-solid fa-filter"></i> Apply
-            </button>
-            {% if has_active_filters %}
-            <a href="{% url 'stock_matrix' %}" class="btn-hub-ghost" style="padding:8px 14px;" title="Reset Filters">
+            <a href="{% url 'stock_matrix' %}" id="desktopClearBtn" class="btn-hub-ghost" style="padding:8px 14px; display:{% if has_active_filters %}inline-flex{% else %}none{% endif %};" title="Reset Filters">
                 <i class="fa-solid fa-xmark"></i> Clear
             </a>
-            {% endif %}
         </div>
     </form>
 </div>
 
-<!-- ── Matrix Grid Table ───────────────────────────────────────────── -->
-<div class="hub-card" style="padding:0; overflow:hidden;">
-    <div style="display:flex; align-items:center; justify-content:space-between; padding:18px 20px; flex-wrap:wrap; gap:10px; border-bottom:1px solid #334155;">
-        <h3 style="font-size:1.05rem; font-weight:700; color:#f1f5f9;">
-            Catalog Inventory Matrix ({{ total_products_count }} Total Items)
-        </h3>
-        <div style="display:flex; align-items:center; gap:14px; font-size:.76rem; color:#94a3b8;">
-            <span><i class="fa-solid fa-circle" style="color:#10b981; font-size:.55rem; margin-right:4px;"></i>In Stock (&gt;10)</span>
-            <span><i class="fa-solid fa-circle" style="color:#f59e0b; font-size:.55rem; margin-right:4px;"></i>Low Stock (1-10)</span>
-            <span><i class="fa-solid fa-circle" style="color:#f43f5e; font-size:.55rem; margin-right:4px;"></i>Out of Stock (0)</span>
-        </div>
-    </div>
-
-    <div class="hub-table-container">
-        <table class="hub-table">
-            <thead>
-                <tr>
-                    <th style="min-width:240px;">Product Name &amp; Category</th>
-                    <th style="min-width:100px;">Price</th>
-                    {% for b in branches %}
-                    <th style="text-align:center; min-width:110px;">
-                        <div>{{ b.branch_code }}</div>
-                        <div style="font-size:.65rem; color:#64748b; font-weight:400;">
-                            {% if b.is_main_branch %}<span style="color:#2dd4bf;"><i class="fa-solid fa-crown"></i> Main</span>{% else %}{{ b.name|truncatechars:12 }}{% endif %}
-                        </div>
-                    </th>
-                    {% endfor %}
-                    <th style="text-align:right; min-width:120px;">Total Chain Stock</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in matrix_rows %}
-                <tr>
-                    <td>
-                        <div style="font-weight:700; color:#f8fafc; font-size:.88rem;">{{ row.name }}</div>
-                        <div style="font-size:.72rem; color:#94a3b8; margin-top:2px;">{{ row.category }}</div>
-                    </td>
-                    <td>
-                        <span style="font-weight:600; color:#e2e8f0;">{{ currency_symbol }}{{ row.selling_price|floatformat:2 }}</span>
-                    </td>
-                    {% for b_stock in row.branch_qtys %}
-                    <td style="text-align:center;">
-                        {% if b_stock.quantity > 10 %}
-                        <span style="display:inline-block; padding:2px 8px; border-radius:6px; font-weight:700; font-size:.82rem; background:rgba(16,185,129,0.14); color:#34d399; border:1px solid rgba(16,185,129,0.3);">
-                            {{ b_stock.quantity|floatformat:0 }}
-                        </span>
-                        {% elif b_stock.quantity > 0 %}
-                        <span style="display:inline-block; padding:2px 8px; border-radius:6px; font-weight:700; font-size:.82rem; background:rgba(245,158,11,0.14); color:#fbbf24; border:1px solid rgba(245,158,11,0.3);">
-                            {{ b_stock.quantity|floatformat:0 }}
-                        </span>
-                        {% else %}
-                        <span style="display:inline-block; padding:2px 8px; border-radius:6px; font-weight:700; font-size:.82rem; background:rgba(244,63,94,0.12); color:#fb7185; border:1px solid rgba(244,63,94,0.25);">
-                            0
-                        </span>
-                        {% endif %}
-                    </td>
-                    {% endfor %}
-                    <td style="text-align:right;">
-                        <span style="font-weight:800; font-size:.95rem; color:#38bdf8;">
-                            {{ row.total_qty|floatformat:0 }}
-                        </span>
-                        <div style="font-size:.68rem; color:#64748b;">units total</div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="{{ branches|length|add:3 }}" style="text-align:center; padding:48px; color:#94a3b8;">
-                        <i class="fa-solid fa-boxes-stacked" style="font-size:2rem; margin-bottom:10px; opacity:.4;"></i>
-                        <p style="font-size:.9rem;">No inventory records match your criteria.</p>
-                        <p style="font-size:.78rem; color:#64748b;">Try adjusting your search keywords, category, or stock level filter.</p>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    <!-- ── Pagination Bar ────────────────────────────────────────────── -->
-    {% if paginator.num_pages > 1 %}
-    <div class="pagination-wrap">
-        <div style="font-size:.8rem; color:#94a3b8;">
-            Showing <strong style="color:#f8fafc;">{{ page_obj.start_index }}</strong> to <strong style="color:#f8fafc;">{{ page_obj.end_index }}</strong> of <strong style="color:#38bdf8;">{{ paginator.count }}</strong> products
+<!-- ── Mobile Filter Toolbar (<= 768px) ────────────────────────────── -->
+<div class="hub-card mobile-filter-bar" style="margin-bottom:16px; padding:12px 16px;">
+    <div style="display:flex; gap:8px; align-items:center;">
+        <!-- Compact Live Search Input -->
+        <div class="live-search-wrapper" style="flex:1;">
+            <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#64748b;"></i>
+            <input type="text" id="mobileSearchInput" value="{{ search_query }}" placeholder="Live search stock matrix..." class="filter-input" style="padding-left:36px; padding-right:32px; width:100%;" autocomplete="off">
+            <button type="button" id="mobileSearchClear" style="display:{% if search_query %}block{% else %}none{% endif %}; position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; cursor:pointer;" title="Clear search">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <!-- Mobile Live Options Dropdown -->
+            <div id="mobileLiveOptions" class="live-options-menu" style="display:none;"></div>
         </div>
 
-        <div style="display:flex; align-items:center; gap:6px;">
-            <!-- First Page -->
-            {% if page_obj.has_previous %}
-            <a href="?page=1{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn" title="First Page">
-                <i class="fa-solid fa-angles-left"></i>
-            </a>
-            <a href="?page={{ page_obj.previous_page_number }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn" title="Previous Page">
-                <i class="fa-solid fa-angle-left"></i>
-            </a>
-            {% else %}
-            <span class="page-btn disabled"><i class="fa-solid fa-angles-left"></i></span>
-            <span class="page-btn disabled"><i class="fa-solid fa-angle-left"></i></span>
-            {% endif %}
-
-            <!-- Numbered Pages -->
-            {% for p in paginator.page_range %}
-                {% if p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
-                    {% if p == page_obj.number %}
-                    <span class="page-btn active">{{ p }}</span>
-                    {% else %}
-                    <a href="?page={{ p }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn">{{ p }}</a>
-                    {% endif %}
-                {% endif %}
-            {% endfor %}
-
-            <!-- Next & Last Page -->
-            {% if page_obj.has_next %}
-            <a href="?page={{ page_obj.next_page_number }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn" title="Next Page">
-                <i class="fa-solid fa-angle-right"></i>
-            </a>
-            <a href="?page={{ paginator.num_pages }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn" title="Last Page">
-                <i class="fa-solid fa-angles-right"></i>
-            </a>
-            {% else %}
-            <span class="page-btn disabled"><i class="fa-solid fa-angle-right"></i></span>
-            <span class="page-btn disabled"><i class="fa-solid fa-angles-right"></i></span>
-            {% endif %}
-        </div>
+        <!-- Open Filters Modal Button -->
+        <button type="button" id="openMobileFilterBtn" class="btn-hub-primary" style="padding:8px 14px; white-space:nowrap; display:flex; align-items:center; gap:6px;">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Filters</span>
+            <span id="mobileFilterBadge" style="display:{% if active_filters_count > 0 %}inline-flex{% else %}none{% endif %}; background:#0f172a; color:#2dd4bf; border-radius:10px; font-size:.7rem; padding:1px 6px; font-weight:700;">
+                {{ active_filters_count }}
+            </span>
+        </button>
     </div>
-    {% elif paginator.count > 0 %}
-    <div class="pagination-wrap" style="justify-content:flex-end;">
-        <div style="font-size:.8rem; color:#94a3b8;">
-            Showing all <strong style="color:#f8fafc;">{{ paginator.count }}</strong> products
-        </div>
+
+    <!-- Active Filter Chips Row -->
+    <div id="mobileChipsRow" style="display:{% if has_active_filters %}flex{% else %}none{% endif %}; flex-wrap:wrap; gap:6px; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
+        {% if search_query %}
+        <span class="filter-chip">Search: "{{ search_query }}" <button type="button" onclick="clearFilterField('search')">&times;</button></span>
+        {% endif %}
+        {% if selected_category %}
+        <span class="filter-chip">Category: {{ selected_category }} <button type="button" onclick="clearFilterField('category')">&times;</button></span>
+        {% endif %}
+        {% if selected_status and selected_status != 'all' %}
+        <span class="filter-chip">Status: {{ selected_status|title }} <button type="button" onclick="clearFilterField('status')">&times;</button></span>
+        {% endif %}
+        {% if selected_branch %}
+        <span class="filter-chip">Store Filter <button type="button" onclick="clearFilterField('branch')">&times;</button></span>
+        {% endif %}
+        {% if per_page != 25 %}
+        <span class="filter-chip">{{ per_page }}/page <button type="button" onclick="clearFilterField('per_page')">&times;</button></span>
+        {% endif %}
     </div>
-    {% endif %}
 </div>
+
+<!-- ── Mobile Filter Modal Overlay ─────────────────────────────────── -->
+<div id="mobileFilterModal" class="filter-modal-backdrop" style="display:none;" onclick="handleModalBackdropClick(event)">
+    <div class="filter-modal-dialog" onclick="event.stopPropagation();">
+        <div class="filter-modal-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <i class="fa-solid fa-sliders" style="color:#14b8a6;"></i>
+                <h4 style="margin:0; font-size:1rem; font-weight:700; color:#f8fafc;">Filter Stock Matrix</h4>
+            </div>
+            <button type="button" class="btn-hub-ghost" onclick="closeMobileFilterModal()" style="padding:4px 8px; border-radius:6px;" title="Close Modal">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="filter-modal-body">
+            <!-- Search Keyword in Modal -->
+            <div>
+                <label class="modal-label"><i class="fa-solid fa-magnifying-glass" style="margin-right:4px;"></i> Product Keyword / Barcode</label>
+                <input type="text" id="modalSearchInput" value="{{ search_query }}" placeholder="Type keywords..." class="filter-input" style="width:100%;">
+            </div>
+
+            <!-- Category -->
+            <div>
+                <label class="modal-label"><i class="fa-solid fa-layer-group" style="margin-right:4px;"></i> Category</label>
+                <select id="modalCategory" class="filter-input filter-select" style="width:100%;">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Stock Level Status -->
+            <div>
+                <label class="modal-label"><i class="fa-solid fa-cubes-stacked" style="margin-right:4px;"></i> Stock Level Status</label>
+                <select id="modalStatus" class="filter-input filter-select" style="width:100%;">
+                    <option value="all" {% if selected_status == 'all' or not selected_status %}selected{% endif %}>All Stock Levels</option>
+                    <option value="in_stock" {% if selected_status == 'in_stock' %}selected{% endif %}>In Stock (&gt;10 units)</option>
+                    <option value="low_stock" {% if selected_status == 'low_stock' %}selected{% endif %}>Low Stock (1-10 units)</option>
+                    <option value="out_of_stock" {% if selected_status == 'out_of_stock' %}selected{% endif %}>Out of Stock (0 units)</option>
+                </select>
+            </div>
+
+            <!-- Store Branch -->
+            <div>
+                <label class="modal-label"><i class="fa-solid fa-store" style="margin-right:4px;"></i> Store Branch Availability</label>
+                <select id="modalBranch" class="filter-input filter-select" style="width:100%;">
+                    <option value="">All Stores</option>
+                    {% for b in branches %}
+                    <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>{{ b.branch_code }} — {{ b.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Page Sizing -->
+            <div>
+                <label class="modal-label"><i class="fa-solid fa-list-ol" style="margin-right:4px;"></i> Items Per Page</label>
+                <select id="modalPerPage" class="filter-input filter-select" style="width:100%;">
+                    <option value="25" {% if per_page == 25 %}selected{% endif %}>25 per page</option>
+                    <option value="50" {% if per_page == 50 %}selected{% endif %}>50 per page</option>
+                    <option value="100" {% if per_page == 100 %}selected{% endif %}>100 per page</option>
+                    <option value="200" {% if per_page == 200 %}selected{% endif %}>200 per page</option>
+                </select>
+            </div>
+        </div>
+        <div class="filter-modal-footer">
+            <button type="button" class="btn-hub-ghost" onclick="resetAllFilters()" style="padding:8px 16px;">
+                <i class="fa-solid fa-arrow-rotate-left"></i> Reset
+            </button>
+            <button type="button" class="btn-hub-primary" onclick="applyModalFilters()" style="padding:8px 20px;">
+                <i class="fa-solid fa-check"></i> Apply Filters
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Matrix Grid Table Container (Updated Live via AJAX) ─────────── -->
+<div id="matrix-table-wrap">
+    {% include 'reports/partials/stock_matrix_table.html' %}
+</div>
+
+<!-- ── Live Search & Dynamic Filter AJAX Script ───────────────────── -->
+<script>
+    let searchDebounceTimer = null;
+    let liveOptionsTimer = null;
+    let currentAbortController = null;
+
+    // Filter state tracking
+    const filterState = {
+        search: "{{ search_query|escapejs }}",
+        category: "{{ selected_category|escapejs }}",
+        status: "{{ selected_status|default:'all'|escapejs }}",
+        branch: "{{ selected_branch|escapejs }}",
+        per_page: "{{ per_page|default:25 }}",
+        page: "{{ page_obj.number|default:1 }}"
+    };
+
+    // ── Fetch Matrix via AJAX ──
+    function fetchMatrix(newPage = 1) {
+        if (newPage) {
+            filterState.page = newPage;
+        }
+
+        // Abort previous in-flight request if still running
+        if (currentAbortController) {
+            currentAbortController.abort();
+        }
+        currentAbortController = new AbortController();
+
+        const wrap = document.getElementById('matrix-table-wrap');
+        wrap.classList.add('loading');
+
+        const params = new URLSearchParams();
+        if (filterState.search) params.set('search', filterState.search);
+        if (filterState.category) params.set('category', filterState.category);
+        if (filterState.status && filterState.status !== 'all') params.set('status', filterState.status);
+        if (filterState.branch) params.set('branch', filterState.branch);
+        if (filterState.per_page && filterState.per_page !== '25') params.set('per_page', filterState.per_page);
+        if (filterState.page && filterState.page !== '1') params.set('page', filterState.page);
+        params.set('ajax', '1');
+
+        // Update browser URL query string without reloading
+        const cleanParams = new URLSearchParams(params);
+        cleanParams.delete('ajax');
+        const newUrl = `${window.location.pathname}?${cleanParams.toString()}`;
+        window.history.replaceState({ path: newUrl }, '', newUrl);
+
+        fetch(`${window.location.pathname}?${params.toString()}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            signal: currentAbortController.signal
+        })
+        .then(res => res.json())
+        .then(data => {
+            wrap.classList.remove('loading');
+            if (data.status === 'success') {
+                wrap.innerHTML = data.html;
+                updateFilterUI(data.active_filters_count, data.has_active_filters);
+                bindPaginationEvents();
+            }
+        })
+        .catch(err => {
+            if (err.name !== 'AbortError') {
+                wrap.classList.remove('loading');
+                console.error("Matrix filter error:", err);
+            }
+        });
+    }
+
+    // ── Update Filter Count Badges and Clear Buttons ──
+    function updateFilterUI(activeCount, hasFilters) {
+        const desktopClearBtn = document.getElementById('desktopClearBtn');
+        if (desktopClearBtn) {
+            desktopClearBtn.style.display = hasFilters ? 'inline-flex' : 'none';
+        }
+
+        const mobileBadge = document.getElementById('mobileFilterBadge');
+        if (mobileBadge) {
+            mobileBadge.textContent = activeCount;
+            mobileBadge.style.display = activeCount > 0 ? 'inline-flex' : 'none';
+        }
+
+        // Render chips
+        const chipsRow = document.getElementById('mobileChipsRow');
+        if (chipsRow) {
+            chipsRow.innerHTML = '';
+            if (hasFilters) {
+                chipsRow.style.display = 'flex';
+                if (filterState.search) {
+                    chipsRow.innerHTML += `<span class="filter-chip">Search: "${escapeHtml(filterState.search)}" <button type="button" onclick="clearFilterField('search')">&times;</button></span>`;
+                }
+                if (filterState.category) {
+                    chipsRow.innerHTML += `<span class="filter-chip">Category: ${escapeHtml(filterState.category)} <button type="button" onclick="clearFilterField('category')">&times;</button></span>`;
+                }
+                if (filterState.status && filterState.status !== 'all') {
+                    const stMap = { in_stock: 'In Stock', low_stock: 'Low Stock', out_of_stock: 'Out of Stock' };
+                    chipsRow.innerHTML += `<span class="filter-chip">Status: ${stMap[filterState.status] || filterState.status} <button type="button" onclick="clearFilterField('status')">&times;</button></span>`;
+                }
+                if (filterState.branch) {
+                    chipsRow.innerHTML += `<span class="filter-chip">Store Filter <button type="button" onclick="clearFilterField('branch')">&times;</button></span>`;
+                }
+                if (filterState.per_page && filterState.per_page !== '25') {
+                    chipsRow.innerHTML += `<span class="filter-chip">${filterState.per_page}/page <button type="button" onclick="clearFilterField('per_page')">&times;</button></span>`;
+                }
+            } else {
+                chipsRow.style.display = 'none';
+            }
+        }
+    }
+
+    // ── Fetch Live Options (Typeahead Autocomplete) ──
+    function fetchLiveOptions(query, targetDropdown) {
+        if (!query || query.trim().length === 0) {
+            targetDropdown.style.display = 'none';
+            targetDropdown.innerHTML = '';
+            return;
+        }
+
+        fetch(`${window.location.pathname}?live_options=1&search=${encodeURIComponent(query)}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success' && (data.products.length > 0 || data.categories.length > 0)) {
+                let html = '';
+                if (data.categories.length > 0) {
+                    html += `<div class="live-option-header"><i class="fa-solid fa-layer-group"></i> Matching Categories</div>`;
+                    data.categories.forEach(cat => {
+                        html += `
+                            <div class="live-option-item" onclick="selectLiveCategory('${escapeHtml(cat)}')">
+                                <span style="font-size:.82rem; color:#f8fafc;"><i class="fa-solid fa-tag" style="color:#14b8a6; margin-right:6px;"></i> ${escapeHtml(cat)}</span>
+                                <span style="font-size:.7rem; color:#64748b;">Category</span>
+                            </div>
+                        `;
+                    });
+                }
+                if (data.products.length > 0) {
+                    html += `<div class="live-option-header"><i class="fa-solid fa-boxes-stacked"></i> Matching Products</div>`;
+                    data.products.forEach(p => {
+                        html += `
+                            <div class="live-option-item" onclick="selectLiveProduct('${escapeHtml(p.name)}')">
+                                <div>
+                                    <div style="font-size:.84rem; font-weight:600; color:#f8fafc;">${escapeHtml(p.name)}</div>
+                                    <div style="font-size:.7rem; color:#94a3b8;">${escapeHtml(p.category)} &bull; <strong style="color:#2dd4bf;">${p.price}</strong></div>
+                                </div>
+                                <span style="font-size:.75rem; font-weight:700; color:#38bdf8; background:#1e293b; padding:2px 6px; border-radius:4px;">${p.total_qty} units</span>
+                            </div>
+                        `;
+                    });
+                }
+                targetDropdown.innerHTML = html;
+                targetDropdown.style.display = 'block';
+            } else {
+                targetDropdown.style.display = 'none';
+            }
+        })
+        .catch(() => {
+            targetDropdown.style.display = 'none';
+        });
+    }
+
+    function selectLiveProduct(name) {
+        document.getElementById('desktopSearchInput').value = name;
+        document.getElementById('mobileSearchInput').value = name;
+        filterState.search = name;
+        hideAllLiveOptions();
+        updateClearButtons();
+        fetchMatrix(1);
+    }
+
+    function selectLiveCategory(cat) {
+        document.getElementById('desktopCategory').value = cat;
+        document.getElementById('modalCategory').value = cat;
+        filterState.category = cat;
+        hideAllLiveOptions();
+        fetchMatrix(1);
+    }
+
+    function hideAllLiveOptions() {
+        const dOpts = document.getElementById('desktopLiveOptions');
+        const mOpts = document.getElementById('mobileLiveOptions');
+        if (dOpts) dOpts.style.display = 'none';
+        if (mOpts) mOpts.style.display = 'none';
+    }
+
+    function updateClearButtons() {
+        const val = filterState.search;
+        const dClear = document.getElementById('desktopSearchClear');
+        const mClear = document.getElementById('mobileSearchClear');
+        if (dClear) dClear.style.display = val ? 'block' : 'none';
+        if (mClear) mClear.style.display = val ? 'block' : 'none';
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    // ── Clear a specific filter field ──
+    function clearFilterField(field) {
+        if (field === 'search') {
+            filterState.search = '';
+            document.getElementById('desktopSearchInput').value = '';
+            document.getElementById('mobileSearchInput').value = '';
+            document.getElementById('modalSearchInput').value = '';
+            updateClearButtons();
+        } else if (field === 'category') {
+            filterState.category = '';
+            document.getElementById('desktopCategory').value = '';
+            document.getElementById('modalCategory').value = '';
+        } else if (field === 'status') {
+            filterState.status = 'all';
+            document.getElementById('desktopStatus').value = 'all';
+            document.getElementById('modalStatus').value = 'all';
+        } else if (field === 'branch') {
+            filterState.branch = '';
+            document.getElementById('desktopBranch').value = '';
+            document.getElementById('modalBranch').value = '';
+        } else if (field === 'per_page') {
+            filterState.per_page = '25';
+            document.getElementById('desktopPerPage').value = '25';
+            document.getElementById('modalPerPage').value = '25';
+        }
+        fetchMatrix(1);
+    }
+
+    // ── Reset all filters ──
+    function resetAllFilters() {
+        filterState.search = '';
+        filterState.category = '';
+        filterState.status = 'all';
+        filterState.branch = '';
+        filterState.per_page = '25';
+        filterState.page = '1';
+
+        document.getElementById('desktopSearchInput').value = '';
+        document.getElementById('desktopCategory').value = '';
+        document.getElementById('desktopStatus').value = 'all';
+        document.getElementById('desktopBranch').value = '';
+        document.getElementById('desktopPerPage').value = '25';
+
+        document.getElementById('mobileSearchInput').value = '';
+        document.getElementById('modalSearchInput').value = '';
+        document.getElementById('modalCategory').value = '';
+        document.getElementById('modalStatus').value = 'all';
+        document.getElementById('modalBranch').value = '';
+        document.getElementById('modalPerPage').value = '25';
+
+        updateClearButtons();
+        closeMobileFilterModal();
+        fetchMatrix(1);
+    }
+
+    // ── Mobile Modal Open / Close ──
+    function openMobileFilterModal() {
+        document.getElementById('modalSearchInput').value = filterState.search;
+        document.getElementById('modalCategory').value = filterState.category;
+        document.getElementById('modalStatus').value = filterState.status || 'all';
+        document.getElementById('modalBranch').value = filterState.branch;
+        document.getElementById('modalPerPage').value = filterState.per_page || '25';
+
+        document.getElementById('mobileFilterModal').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeMobileFilterModal() {
+        const modal = document.getElementById('mobileFilterModal');
+        if (modal) modal.style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    function handleModalBackdropClick(event) {
+        if (event.target.id === 'mobileFilterModal') {
+            closeMobileFilterModal();
+        }
+    }
+
+    function applyModalFilters() {
+        filterState.search = document.getElementById('modalSearchInput').value.trim();
+        filterState.category = document.getElementById('modalCategory').value;
+        filterState.status = document.getElementById('modalStatus').value;
+        filterState.branch = document.getElementById('modalBranch').value;
+        filterState.per_page = document.getElementById('modalPerPage').value;
+
+        // Sync with desktop inputs
+        document.getElementById('desktopSearchInput').value = filterState.search;
+        document.getElementById('desktopCategory').value = filterState.category;
+        document.getElementById('desktopStatus').value = filterState.status;
+        document.getElementById('desktopBranch').value = filterState.branch;
+        document.getElementById('desktopPerPage').value = filterState.per_page;
+        document.getElementById('mobileSearchInput').value = filterState.search;
+
+        updateClearButtons();
+        closeMobileFilterModal();
+        fetchMatrix(1);
+    }
+
+    // ── Bind AJAX Pagination Clicks ──
+    function bindPaginationEvents() {
+        document.querySelectorAll('.ajax-page-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const p = this.getAttribute('data-page');
+                if (p) {
+                    fetchMatrix(p);
+                    const wrap = document.getElementById('matrix-table-wrap');
+                    if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    }
+
+    // ── Event Listeners Setup ──
+    document.addEventListener('DOMContentLoaded', function() {
+        // Desktop search typing with debounce
+        const dInput = document.getElementById('desktopSearchInput');
+        const dOptions = document.getElementById('desktopLiveOptions');
+        if (dInput) {
+            dInput.addEventListener('input', function() {
+                const val = this.value;
+                filterState.search = val.trim();
+                document.getElementById('mobileSearchInput').value = val;
+                document.getElementById('modalSearchInput').value = val;
+                updateClearButtons();
+
+                clearTimeout(searchDebounceTimer);
+                clearTimeout(liveOptionsTimer);
+
+                searchDebounceTimer = setTimeout(() => {
+                    fetchMatrix(1);
+                }, 280);
+
+                liveOptionsTimer = setTimeout(() => {
+                    fetchLiveOptions(val, dOptions);
+                }, 150);
+            });
+        }
+
+        // Mobile search typing with debounce
+        const mInput = document.getElementById('mobileSearchInput');
+        const mOptions = document.getElementById('mobileLiveOptions');
+        if (mInput) {
+            mInput.addEventListener('input', function() {
+                const val = this.value;
+                filterState.search = val.trim();
+                document.getElementById('desktopSearchInput').value = val;
+                document.getElementById('modalSearchInput').value = val;
+                updateClearButtons();
+
+                clearTimeout(searchDebounceTimer);
+                clearTimeout(liveOptionsTimer);
+
+                searchDebounceTimer = setTimeout(() => {
+                    fetchMatrix(1);
+                }, 280);
+
+                liveOptionsTimer = setTimeout(() => {
+                    fetchLiveOptions(val, mOptions);
+                }, 150);
+            });
+        }
+
+        // Clear buttons
+        const dClear = document.getElementById('desktopSearchClear');
+        if (dClear) {
+            dClear.addEventListener('click', () => clearFilterField('search'));
+        }
+        const mClear = document.getElementById('mobileSearchClear');
+        if (mClear) {
+            mClear.addEventListener('click', () => clearFilterField('search'));
+        }
+
+        // Desktop Dropdowns Live Change
+        ['desktopCategory', 'desktopStatus', 'desktopBranch', 'desktopPerPage'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('change', function() {
+                    const field = id.replace('desktop', '').toLowerCase();
+                    const actualField = field === 'perpage' ? 'per_page' : field;
+                    filterState[actualField] = this.value;
+
+                    // Sync to modal
+                    const modalEl = document.getElementById('modal' + id.replace('desktop', ''));
+                    if (modalEl) modalEl.value = this.value;
+
+                    fetchMatrix(1);
+                });
+            }
+        });
+
+        // Open Mobile Filter Modal
+        const openBtn = document.getElementById('openMobileFilterBtn');
+        if (openBtn) {
+            openBtn.addEventListener('click', openMobileFilterModal);
+        }
+
+        // Close on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeMobileFilterModal();
+                hideAllLiveOptions();
+            }
+        });
+
+        // Close live options dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.live-search-wrapper')) {
+                hideAllLiveOptions();
+            }
+        });
+
+        // Prevent standard form submission
+        const dForm = document.getElementById('desktopFilterForm');
+        if (dForm) {
+            dForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                fetchMatrix(1);
+            });
+        }
+
+        bindPaginationEvents();
+    });
+</script>
 {% endblock %}

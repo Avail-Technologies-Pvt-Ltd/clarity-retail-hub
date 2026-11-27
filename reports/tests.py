@@ -177,6 +177,24 @@ class ReportsDashboardAndMatrixTests(TestCase):
         self.assertEqual(len(res_p2.context['matrix_rows']), 1)
         self.assertEqual(res_p2.context['page_obj'].number, 2)
 
+    def test_stock_matrix_ajax_live_search(self):
+        res = self.client.get('/reports/stock-matrix/?ajax=1&search=Brake', HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data.get('status'), 'success')
+        self.assertIn('Brake Pads D21', data.get('html', ''))
+        self.assertEqual(data.get('total_count'), 1)
+        self.assertEqual(data.get('active_filters_count'), 1)
+
+    def test_stock_matrix_live_options_typeahead(self):
+        res = self.client.get('/reports/stock-matrix/?live_options=1&search=Brake', HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data.get('status'), 'success')
+        self.assertTrue(len(data.get('products', [])) >= 1)
+        self.assertEqual(data['products'][0]['name'], 'Brake Pads D21')
+
+
 
     def test_csv_exports(self):
         res_daily = self.client.get('/reports/export/daily/')

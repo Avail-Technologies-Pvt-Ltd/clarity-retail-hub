@@ -1,0 +1,133 @@
+<div class="hub-card" style="padding:0; overflow:hidden;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:18px 20px; flex-wrap:wrap; gap:10px; border-bottom:1px solid #334155;">
+        <h3 style="font-size:1.05rem; font-weight:700; color:#f1f5f9; display:flex; align-items:center; gap:8px;">
+            Catalog Inventory Matrix 
+            <span id="matrix-total-badge" style="background:#0f172a; color:#38bdf8; font-size:.78rem; font-weight:700; padding:2px 8px; border-radius:6px; border:1px solid #334155;">
+                {{ total_products_count }} Total Items
+            </span>
+        </h3>
+        <div style="display:flex; align-items:center; gap:14px; font-size:.76rem; color:#94a3b8;">
+            <span><i class="fa-solid fa-circle" style="color:#10b981; font-size:.55rem; margin-right:4px;"></i>In Stock (&gt;10)</span>
+            <span><i class="fa-solid fa-circle" style="color:#f59e0b; font-size:.55rem; margin-right:4px;"></i>Low Stock (1-10)</span>
+            <span><i class="fa-solid fa-circle" style="color:#f43f5e; font-size:.55rem; margin-right:4px;"></i>Out of Stock (0)</span>
+        </div>
+    </div>
+
+    <div class="hub-table-container">
+        <table class="hub-table">
+            <thead>
+                <tr>
+                    <th style="min-width:240px;">Product Name &amp; Category</th>
+                    <th style="min-width:100px;">Price</th>
+                    {% for b in branches %}
+                    <th style="text-align:center; min-width:110px;">
+                        <div>{{ b.branch_code }}</div>
+                        <div style="font-size:.65rem; color:#64748b; font-weight:400;">
+                            {% if b.is_main_branch %}<span style="color:#2dd4bf;"><i class="fa-solid fa-crown"></i> Main</span>{% else %}{{ b.name|truncatechars:12 }}{% endif %}
+                        </div>
+                    </th>
+                    {% endfor %}
+                    <th style="text-align:right; min-width:120px;">Total Chain Stock</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in matrix_rows %}
+                <tr>
+                    <td>
+                        <div style="font-weight:700; color:#f8fafc; font-size:.88rem;">{{ row.name }}</div>
+                        <div style="font-size:.72rem; color:#94a3b8; margin-top:2px;">{{ row.category }}</div>
+                    </td>
+                    <td>
+                        <span style="font-weight:600; color:#e2e8f0;">{{ currency_symbol }}{{ row.selling_price|floatformat:2 }}</span>
+                    </td>
+                    {% for b_stock in row.branch_qtys %}
+                    <td style="text-align:center;">
+                        {% if b_stock.quantity > 10 %}
+                        <span style="display:inline-block; padding:2px 8px; border-radius:6px; font-weight:700; font-size:.82rem; background:rgba(16,185,129,0.14); color:#34d399; border:1px solid rgba(16,185,129,0.3);">
+                            {{ b_stock.quantity|floatformat:0 }}
+                        </span>
+                        {% elif b_stock.quantity > 0 %}
+                        <span style="display:inline-block; padding:2px 8px; border-radius:6px; font-weight:700; font-size:.82rem; background:rgba(245,158,11,0.14); color:#fbbf24; border:1px solid rgba(245,158,11,0.3);">
+                            {{ b_stock.quantity|floatformat:0 }}
+                        </span>
+                        {% else %}
+                        <span style="display:inline-block; padding:2px 8px; border-radius:6px; font-weight:700; font-size:.82rem; background:rgba(244,63,94,0.12); color:#fb7185; border:1px solid rgba(244,63,94,0.25);">
+                            0
+                        </span>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                    <td style="text-align:right;">
+                        <span style="font-weight:800; font-size:.95rem; color:#38bdf8;">
+                            {{ row.total_qty|floatformat:0 }}
+                        </span>
+                        <div style="font-size:.68rem; color:#64748b;">units total</div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="{{ branches|length|add:3 }}" style="text-align:center; padding:48px; color:#94a3b8;">
+                        <i class="fa-solid fa-boxes-stacked" style="font-size:2rem; margin-bottom:10px; opacity:.4;"></i>
+                        <p style="font-size:.9rem;">No inventory records match your criteria.</p>
+                        <p style="font-size:.78rem; color:#64748b;">Try adjusting your search keywords, category, or stock level filter.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ── Pagination Bar ────────────────────────────────────────────── -->
+    {% if paginator.num_pages > 1 %}
+    <div class="pagination-wrap">
+        <div style="font-size:.8rem; color:#94a3b8;">
+            Showing <strong style="color:#f8fafc;">{{ page_obj.start_index }}</strong> to <strong style="color:#f8fafc;">{{ page_obj.end_index }}</strong> of <strong style="color:#38bdf8;">{{ paginator.count }}</strong> products
+        </div>
+
+        <div style="display:flex; align-items:center; gap:6px;">
+            <!-- First Page -->
+            {% if page_obj.has_previous %}
+            <a href="?page=1{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn ajax-page-link" data-page="1" title="First Page">
+                <i class="fa-solid fa-angles-left"></i>
+            </a>
+            <a href="?page={{ page_obj.previous_page_number }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn ajax-page-link" data-page="{{ page_obj.previous_page_number }}" title="Previous Page">
+                <i class="fa-solid fa-angle-left"></i>
+            </a>
+            {% else %}
+            <span class="page-btn disabled"><i class="fa-solid fa-angles-left"></i></span>
+            <span class="page-btn disabled"><i class="fa-solid fa-angle-left"></i></span>
+            {% endif %}
+
+            <!-- Numbered Pages -->
+            {% for p in paginator.page_range %}
+                {% if p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
+                    {% if p == page_obj.number %}
+                    <span class="page-btn active">{{ p }}</span>
+                    {% else %}
+                    <a href="?page={{ p }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn ajax-page-link" data-page="{{ p }}">{{ p }}</a>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+
+            <!-- Next & Last Page -->
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn ajax-page-link" data-page="{{ page_obj.next_page_number }}" title="Next Page">
+                <i class="fa-solid fa-angle-right"></i>
+            </a>
+            <a href="?page={{ paginator.num_pages }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn ajax-page-link" data-page="{{ paginator.num_pages }}" title="Last Page">
+                <i class="fa-solid fa-angles-right"></i>
+            </a>
+            {% else %}
+            <span class="page-btn disabled"><i class="fa-solid fa-angle-right"></i></span>
+            <span class="page-btn disabled"><i class="fa-solid fa-angles-right"></i></span>
+            {% endif %}
+        </div>
+    </div>
+    {% elif paginator.count > 0 %}
+    <div class="pagination-wrap" style="justify-content:flex-end;">
+        <div style="font-size:.8rem; color:#94a3b8;">
+            Showing all <strong style="color:#f8fafc;">{{ paginator.count }}</strong> products
+        </div>
+    </div>
+    {% endif %}
+</div>
