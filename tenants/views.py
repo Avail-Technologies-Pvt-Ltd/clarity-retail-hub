@@ -189,11 +189,17 @@ def select_workspace(request, schema_name):
         if not has_access:
             return redirect('workspaces_list')
 
+    base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
     dom = company.domains.filter(is_primary=True).first()
-    dom_name = dom.domain if dom else f"{company.schema_name}.localhost"
+    if not dom or 'sslip.io' in dom.domain:
+        dom_name = f"{company.schema_name}.{base_domain}" if base_domain not in ['localhost', '127.0.0.1'] else f"{company.schema_name}.localhost"
+    else:
+        dom_name = dom.domain
+
     port_suffix = get_platform_port_str(request)
+    scheme = 'https' if (request.is_secure() or 'clarityretail' in request.get_host() or not any(h in request.get_host() for h in ['localhost', '127.0.0.1'])) else request.scheme
     token = generate_tenant_sso_token(user, company.schema_name)
-    target_url = f"{request.scheme}://{dom_name}{port_suffix}/sso/auth/?token={token}"
+    target_url = f"{scheme}://{dom_name}{port_suffix}/sso/auth/?token={token}"
 
     response = redirect(target_url)
     response.delete_cookie('active_tenant_schema', path='/')
@@ -223,16 +229,26 @@ def workspaces_list(request):
     """
     user = request.user
     workspaces = []
+    base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
+    port_suffix = get_platform_port_str(request)
+    scheme = 'https' if (request.is_secure() or 'clarityretail' in request.get_host() or not any(h in request.get_host() for h in ['localhost', '127.0.0.1'])) else request.scheme
+
+    def resolve_domain(c):
+        dom = c.domains.filter(is_primary=True).first()
+        if not dom or 'sslip.io' in dom.domain:
+            return f"{c.schema_name}.{base_domain}" if base_domain not in ['localhost', '127.0.0.1'] else f"{c.schema_name}.localhost"
+        return dom.domain
 
     if user.is_superuser:
         companies = Company.objects.exclude(schema_name='public').filter(is_active=True)
         for c in companies:
-            dom = c.domains.filter(is_primary=True).first()
-            dom_name = dom.domain if dom else f"{c.schema_name}.localhost"
+            dom_name = resolve_domain(c)
             token = generate_tenant_sso_token(user, c.schema_name)
+            launch_url = f"{scheme}://{dom_name}{port_suffix}/sso/auth/?token={token}"
             workspaces.append({
                 'company': c,
                 'domain': dom_name,
+                'launch_url': launch_url,
                 'sso_token': token,
                 'role_display': 'System Superadmin',
                 'role_code': 'COMPANY_MANAGER',
@@ -246,12 +262,13 @@ def workspaces_list(request):
             c = m.company
             if not c.is_active:
                 continue
-            dom = c.domains.filter(is_primary=True).first()
-            dom_name = dom.domain if dom else f"{c.schema_name}.localhost"
+            dom_name = resolve_domain(c)
             token = generate_tenant_sso_token(user, c.schema_name)
+            launch_url = f"{scheme}://{dom_name}{port_suffix}/sso/auth/?token={token}"
             workspaces.append({
                 'company': c,
                 'domain': dom_name,
+                'launch_url': launch_url,
                 'sso_token': token,
                 'role_display': m.get_role_display(),
                 'role_code': m.role,
@@ -272,11 +289,11 @@ def workspaces_list(request):
         total_users_count = User.objects.count()
 
         for c in all_companies:
-            dom = c.domains.filter(is_primary=True).first()
+            dom_name = resolve_domain(c)
             members_count = TenantMembership.objects.filter(company=c).count()
             all_tenants_admin.append({
                 'company': c,
-                'domain': dom.domain if dom else f"{c.schema_name}.localhost",
+                'domain': dom_name,
                 'members_count': members_count,
             })
 
@@ -349,11 +366,13 @@ def register_company(request):
             is_active=True
         )
 
+        base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'clarityretail.co.zw')
         base_host = request.get_host().split(':')[0]
         if 'localhost' in base_host or '127.0.0.1' in base_host:
             tenant_domain_str = f"{subdomain}.localhost"
         else:
-            tenant_domain_str = f"{subdomain}.{base_host}"
+            clean_base = base_domain if (base_domain and base_domain not in ['localhost', '127.0.0.1']) else base_host.replace('www.', '').replace('public.', '')
+            tenant_domain_str = f"{subdomain}.{clean_base}"
 
         Domain.objects.create(
             domain=tenant_domain_str,

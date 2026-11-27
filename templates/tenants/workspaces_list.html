@@ -310,7 +310,7 @@
         </div>
         <div class="choices-grid">
             {% for ws in workspaces %}
-            <a href="{{ request.scheme }}://{{ ws.domain }}{{ port_str|default:port_suffix }}/sso/auth/?token={{ ws.sso_token }}" class="choice-card">
+            <a href="{{ ws.launch_url|default:ws.domain }}" class="choice-card">
                 <div>
                     <div class="card-top">
                         <div class="card-icon" style="background: rgba(20, 184, 166, 0.15); color: #14b8a6;">

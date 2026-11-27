@@ -109,6 +109,9 @@ jobs:
     needs: [build]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    concurrency:
+      group: aws-ec2-retail-hub-deploy
+      cancel-in-progress: false
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -183,7 +186,7 @@ jobs:
             docker compose --env-file .env.prod stop web 2>/dev/null || true
             docker compose --env-file .env.prod rm -f web 2>/dev/null || true
             docker rm -f clarity_retail_hub clarity_hub_prod_app 2>/dev/null || true
-            DOCKER_REGISTRY="$DOCKER_USER" docker compose --env-file .env.prod up -d --force-recreate --remove-orphans
+            DOCKER_REGISTRY="$DOCKER_USER" docker compose --env-file .env.prod up -d --no-deps web
 
             echo "Cleaning up unused dangling images..."
             docker image prune -f
