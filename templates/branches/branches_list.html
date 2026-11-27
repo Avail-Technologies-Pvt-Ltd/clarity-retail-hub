@@ -55,13 +55,10 @@
         <table class="hub-table">
             <thead>
                 <tr>
-                    <th>Store Code & Role</th>
-                    <th>Store Name & Address</th>
-                    <th>Manager / Contact</th>
-                    <th>Hardware Pairing</th>
+                    <th>Store Code &amp; Role</th>
+                    <th>Store Name</th>
                     <th>Directory Sync</th>
                     <th>Status</th>
-                    <th>Sync Credentials</th>
                     <th>Last Active</th>
                     <th style="text-align:right;">Actions</th>
                 </tr>
@@ -85,35 +82,11 @@
                         </div>
                     </td>
                     <td>
-                        <div style="font-weight:700; color:#f8fafc; font-size:.9rem;">{{ b.name }}</div>
-                        <div style="font-size:.76rem; color:#94a3b8; margin-top:2px;">{{ b.address|default:"No physical address configured" }}</div>
-                        {% if b.bank_name %}
-                        <div style="font-size:.7rem; color:#64748b; margin-top:2px;">
-                            <i class="fa-solid fa-building-columns"></i> {{ b.bank_name }}: {{ b.bank_account_number|default:"-" }}
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <a href="javascript:void(0)" onclick="openBranchDetailsModal('{{ b.id }}', '{{ b.name|escapejs }}', '{{ b.branch_code|escapejs }}', '{{ b.address|default:''|escapejs }}', '{{ b.bank_name|default:''|escapejs }}', '{{ b.bank_account_number|default:''|escapejs }}', '{{ b.manager_name|default:''|escapejs }}', '{{ b.phone|default:''|escapejs }}', '{{ b.email|default:''|escapejs }}', '{{ b.sync_token|escapejs }}', '{{ b.lan_branch_key|default:''|escapejs }}', '{{ b.pairing_status|default:''|escapejs }}', '{{ b.hardware_fingerprint|default:''|escapejs }}', {{ b.is_main_branch|yesno:'true,false' }}, {{ b.is_headquarters|yesno:'true,false' }}, '{{ b.status|escapejs }}', '{{ b.last_sync_at|date:'M d, Y H:i'|default:'Never synced'|escapejs }}', '{{ b.last_ping_at|timesince|default:''|escapejs }}', '{{ b.directory_sync_state.last_synced_version|default:0 }}')" style="font-weight:700; color:#f8fafc; font-size:.9rem; text-decoration:none;">
+                                {{ b.name }}
+                            </a>
                         </div>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <div style="color:#e2e8f0; font-weight:500;">{{ b.manager_name|default:"—" }}</div>
-                        <div style="font-size:.75rem; color:#64748b;">{{ b.phone|default:b.email|default:"No phone configured" }}</div>
-                    </td>
-                    <td>
-                        {% if b.pairing_status == 'PAIRED_LOCKED' %}
-                        <span class="badge-status active" title="Locked to hardware fingerprint: {{ b.hardware_fingerprint|truncatechars:16 }}">
-                            <i class="fa-solid fa-lock" style="font-size:.65rem;"></i> Locked
-                        </span>
-                        <div style="font-size:.68rem; color:#64748b; margin-top:3px; font-family:monospace;">
-                            {{ b.hardware_fingerprint|truncatechars:12|default:"Terminal Locked" }}
-                        </div>
-                        {% elif b.pairing_status == 'REVOKED' %}
-                        <span class="badge-status offline" title="Access Revoked">
-                            <i class="fa-solid fa-ban" style="font-size:.65rem;"></i> Revoked
-                        </span>
-                        {% else %}
-                        <span class="badge-status pending" title="Awaiting first ping from LAN to bind hardware">
-                            <i class="fa-solid fa-link-slash" style="font-size:.65rem;"></i> Unpaired
-                        </span>
-                        {% endif %}
                     </td>
                     <td>
                         {% with sync_state=b.directory_sync_state %}
@@ -140,19 +113,6 @@
                         {% endif %}
                     </td>
                     <td>
-                        <div style="display:flex; align-items:center; gap:6px;">
-                            <input type="password" value="{{ b.sync_token }}" readonly id="token-{{ b.id }}" style="background:#0f172a; border:1px solid #334155; color:#38bdf8; font-family:monospace; font-size:.72rem; padding:4px 8px; border-radius:4px; width:110px; outline:none;">
-                            <button onclick="copyToken('token-{{ b.id }}')" class="btn-hub-ghost" style="padding:4px 8px; font-size:.72rem;" title="Copy Sync Token">
-                                <i class="fa-solid fa-copy"></i>
-                            </button>
-                        </div>
-                        {% if b.lan_branch_key %}
-                        <div style="font-size:.68rem; color:#94a3b8; margin-top:3px;">
-                            LAN Key: <code style="color:#2dd4bf;">{{ b.lan_branch_key|truncatechars:12 }}</code>
-                        </div>
-                        {% endif %}
-                    </td>
-                    <td>
                         {% if b.last_sync_at %}
                         <div style="color:#e2e8f0; font-size:.8rem;"><i class="fa-solid fa-arrows-rotate" style="color:#2dd4bf; margin-right:4px;"></i>{{ b.last_sync_at|date:"M d, H:i" }}</div>
                         {% else %}
@@ -165,6 +125,9 @@
                     </td>
                     <td style="text-align:right;">
                         <div style="display:inline-flex; align-items:center; gap:6px;">
+                            <button onclick="openBranchDetailsModal('{{ b.id }}', '{{ b.name|escapejs }}', '{{ b.branch_code|escapejs }}', '{{ b.address|default:''|escapejs }}', '{{ b.bank_name|default:''|escapejs }}', '{{ b.bank_account_number|default:''|escapejs }}', '{{ b.manager_name|default:''|escapejs }}', '{{ b.phone|default:''|escapejs }}', '{{ b.email|default:''|escapejs }}', '{{ b.sync_token|escapejs }}', '{{ b.lan_branch_key|default:''|escapejs }}', '{{ b.pairing_status|default:''|escapejs }}', '{{ b.hardware_fingerprint|default:''|escapejs }}', {{ b.is_main_branch|yesno:'true,false' }}, {{ b.is_headquarters|yesno:'true,false' }}, '{{ b.status|escapejs }}', '{{ b.last_sync_at|date:'M d, Y H:i'|default:'Never synced'|escapejs }}', '{{ b.last_ping_at|timesince|default:''|escapejs }}', '{{ b.directory_sync_state.last_synced_version|default:0 }}')" class="btn-hub-ghost" style="padding:4px 8px; font-size:.74rem; color:#a5b4fc; border-color:rgba(99,102,241,0.4);" title="View Store Details">
+                                <i class="fa-solid fa-circle-info"></i> Details
+                            </button>
                             {% if not b.is_main_branch %}
                             <button onclick="setMainBranch('{{ b.id }}', '{{ b.name }}')" class="btn-hub-ghost" style="padding:4px 8px; font-size:.74rem; color:#2dd4bf;" title="Designate as Main Branch">
                                 <i class="fa-solid fa-crown"></i> Make Main
@@ -184,7 +147,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="8" style="text-align:center; padding:48px; color:#94a3b8;">
+                    <td colspan="6" style="text-align:center; padding:48px; color:#94a3b8;">
                         <i class="fa-solid fa-shop" style="font-size:2rem; margin-bottom:10px; opacity:.4;"></i>
                         <p style="font-size:.9rem;">No physical store branches configured yet.</p>
                         <button onclick="openAddBranchModal()" class="btn-hub-primary" style="margin-top:14px;">
@@ -199,6 +162,120 @@
 </div>
 
 <script>
+    function toggleTokenMask(elementId, btn) {
+        const input = document.getElementById(elementId);
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
+        } else {
+            input.type = 'password';
+            btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+        }
+    }
+
+    async function openBranchDetailsModal(id, name, code, address, bankName, bankAcc, manager, phone, email, syncToken, lanKey, pairingStatus, fingerprint, isMain, isHq, status, lastSync, lastPing, syncVersion) {
+        await Swal.fire({
+            title: `Store Details: ${name}`,
+            background: '#1e293b',
+            color: '#f8fafc',
+            width: '620px',
+            confirmButtonColor: '#0d9488',
+            confirmButtonText: 'Done',
+            showCancelButton: true,
+            cancelButtonColor: '#38bdf8',
+            cancelButtonText: '<i class="fa-solid fa-pen-to-square"></i> Edit Store',
+            html: `
+                <div style="text-align:left; font-size:.85rem; display:flex; flex-direction:column; gap:12px; margin-top:8px;">
+                    <!-- Store Header Card -->
+                    <div style="background:#0f172a; padding:12px 16px; border-radius:8px; border:1px solid #334155; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div>
+                            <div style="font-weight:700; font-size:1.05rem; color:#f8fafc;">${name}</div>
+                            <div style="font-size:.78rem; color:#94a3b8; font-family:monospace; margin-top:2px;">Code: <strong style="color:#38bdf8;">${code}</strong></div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            ${isMain ? '<span style="font-size:.68rem; background:rgba(20,184,166,0.22); color:#2dd4bf; border:1px solid rgba(20,184,166,0.4); padding:3px 8px; border-radius:4px; font-weight:700;"><i class="fa-solid fa-crown"></i> MAIN</span>' : ''}
+                            ${isHq ? '<span style="font-size:.68rem; background:rgba(56,189,248,0.18); color:#38bdf8; padding:3px 8px; border-radius:4px; font-weight:700;">HQ DEPOT</span>' : ''}
+                            <span style="font-size:.68rem; padding:3px 8px; border-radius:4px; font-weight:700; ${status === 'ACTIVE' ? 'background:rgba(16,185,129,0.2); color:#6ee7b7;' : 'background:rgba(244,63,94,0.2); color:#fb7185;'}">${status}</span>
+                        </div>
+                    </div>
+
+                    <!-- 1. Physical Address & Location -->
+                    <div style="background:#0f172a; padding:12px 16px; border-radius:8px; border:1px solid #334155;">
+                        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#94a3b8; margin-bottom:6px;">
+                            <i class="fa-solid fa-location-dot" style="color:#14b8a6; margin-right:4px;"></i> Physical Address &amp; Banking
+                        </div>
+                        <div style="color:#f1f5f9; font-size:.88rem; line-height:1.4;">${address || '<span style="color:#64748b;">No physical street address recorded</span>'}</div>
+                        ${bankName ? `<div style="font-size:.75rem; color:#94a3b8; margin-top:6px; border-top:1px solid rgba(255,255,255,0.06); padding-top:6px;"><i class="fa-solid fa-building-columns"></i> Banking: <strong style="color:#e2e8f0;">${bankName}</strong> &bull; Acc: <code style="color:#38bdf8;">${bankAcc || '—'}</code></div>` : ''}
+                    </div>
+
+                    <!-- 2. Store Manager & Contact -->
+                    <div style="background:#0f172a; padding:12px 16px; border-radius:8px; border:1px solid #334155;">
+                        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#94a3b8; margin-bottom:8px;">
+                            <i class="fa-solid fa-user-tie" style="color:#38bdf8; margin-right:4px;"></i> Store Manager &amp; Contact
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div>
+                                <span style="font-size:.7rem; color:#64748b; display:block;">Branch Manager</span>
+                                <strong style="color:#f1f5f9; font-size:.85rem;">${manager || '<span style="color:#64748b; font-weight:400;">Unassigned</span>'}</strong>
+                            </div>
+                            <div>
+                                <span style="font-size:.7rem; color:#64748b; display:block;">Phone Contact</span>
+                                ${phone ? `<a href="tel:${phone}" style="color:#2dd4bf; text-decoration:none; font-size:.85rem; font-weight:600;"><i class="fa-solid fa-phone" style="font-size:.7rem;"></i> ${phone}</a>` : '<span style="color:#64748b; font-size:.85rem;">No phone</span>'}
+                            </div>
+                        </div>
+                        ${email ? `<div style="margin-top:8px; font-size:.78rem;"><span style="color:#64748b;">Email:</span> <a href="mailto:${email}" style="color:#38bdf8; text-decoration:none;">${email}</a></div>` : ''}
+                    </div>
+
+                    <!-- 3. Sync Credentials -->
+                    <div style="background:#0f172a; padding:12px 16px; border-radius:8px; border:1px solid #334155;">
+                        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#94a3b8; margin-bottom:8px;">
+                            <i class="fa-solid fa-key" style="color:#f59e0b; margin-right:4px;"></i> Edge Sync Credentials
+                        </div>
+                        <div style="margin-bottom:8px;">
+                            <label style="font-size:.7rem; color:#64748b; display:block; margin-bottom:3px;">Edge Sync Token (Clarity Retail LAN Node)</label>
+                            <div style="display:flex; gap:6px;">
+                                <input type="password" value="${syncToken}" readonly id="modal-token-${id}" style="flex:1; background:#1e293b; border:1px solid #475569; color:#38bdf8; font-family:monospace; font-size:.76rem; padding:6px 10px; border-radius:6px; outline:none;">
+                                <button type="button" onclick="toggleTokenMask('modal-token-${id}', this)" class="btn-hub-ghost" style="padding:4px 10px; font-size:.76rem;" title="Show/Hide Token"><i class="fa-solid fa-eye"></i></button>
+                                <button type="button" onclick="copyToken('modal-token-${id}')" class="btn-hub-ghost" style="padding:4px 10px; font-size:.76rem; color:#2dd4bf;" title="Copy Token"><i class="fa-solid fa-copy"></i> Copy</button>
+                            </div>
+                        </div>
+                        ${lanKey ? `<div><span style="font-size:.7rem; color:#64748b;">LAN Branch Key:</span> <code style="color:#2dd4bf; font-size:.78rem; margin-left:6px; background:#1e293b; padding:2px 6px; border-radius:4px;">${lanKey}</code></div>` : ''}
+                    </div>
+
+                    <!-- 4. Hardware Pairing & Diagnostics -->
+                    <div style="background:#0f172a; padding:12px 16px; border-radius:8px; border:1px solid #334155;">
+                        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#94a3b8; margin-bottom:8px;">
+                            <i class="fa-solid fa-microchip" style="color:#a78bfa; margin-right:4px;"></i> Hardware Pairing &amp; Telemetry
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:.78rem;">
+                            <div>
+                                <span style="color:#64748b; display:block; font-size:.7rem;">Pairing Status</span>
+                                <span style="font-weight:700; ${pairingStatus === 'PAIRED_LOCKED' ? 'color:#10b981;' : pairingStatus === 'REVOKED' ? 'color:#f43f5e;' : 'color:#f59e0b;'}">${pairingStatus === 'PAIRED_LOCKED' ? '<i class="fa-solid fa-lock"></i> Paired &amp; Locked' : pairingStatus === 'REVOKED' ? '<i class="fa-solid fa-ban"></i> Access Revoked' : '<i class="fa-solid fa-link-slash"></i> Unpaired (Awaiting Sync)'}</span>
+                            </div>
+                            <div>
+                                <span style="color:#64748b; display:block; font-size:.7rem;">Directory Sync Version</span>
+                                <span style="font-weight:600; color:#38bdf8;">Directory v${syncVersion}</span>
+                            </div>
+                            <div>
+                                <span style="color:#64748b; display:block; font-size:.7rem;">Last Sync Event</span>
+                                <span style="color:#e2e8f0;">${lastSync}</span>
+                            </div>
+                            <div>
+                                <span style="color:#64748b; display:block; font-size:.7rem;">Last Heartbeat Ping</span>
+                                <span style="color:#10b981;">${lastPing ? lastPing + ' ago' : 'No pings yet'}</span>
+                            </div>
+                        </div>
+                        ${fingerprint ? `<div style="font-size:.7rem; color:#64748b; margin-top:8px; border-top:1px solid rgba(255,255,255,0.06); padding-top:6px; font-family:monospace;">Hardware Fingerprint: <span style="color:#cbd5e1;">${fingerprint}</span></div>` : ''}
+                    </div>
+                </div>
+            `
+        }).then((result) => {
+            if (result.dismiss === Swal.DismissReason.cancel) {
+                openEditBranchModal(id, name, manager, phone, email, address, bankName, bankAcc, isHq);
+            }
+        });
+    }
+
     function copyToken(elementId) {
         const input = document.getElementById(elementId);
         input.type = 'text';

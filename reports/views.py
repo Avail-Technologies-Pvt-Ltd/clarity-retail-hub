@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, date
 from decimal import Decimal
 from django.shortcuts import render
 from django.http import HttpResponse
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.utils import timezone
 from branches.models import Branch, InterBranchTransferBuffer
 from sync_gateway.models import ProcessedEvent
@@ -590,10 +591,26 @@ def stock_matrix_view(request):
     Cross-Branch Live Stock Matrix.
     Displays product quantities across all store branches side-by-side,
     including items currently moving in the inter-branch transfer buffer.
+    Supports filtering by search query, category, stock level status, branch availability,
+    and paginating through the full product catalog.
     """
     tenant = getattr(request, 'tenant', None)
     branches = Branch.objects.all().order_by('branch_code')
     search_query = request.GET.get('search', '').strip().lower()
+    selected_category = request.GET.get('category', '').strip()
+    selected_status = request.GET.get('status', 'all').strip().lower()
+    selected_branch = request.GET.get('branch', '').strip()
+
+    try:
+        per_page = int(request.GET.get('per_page', 25))
+        if per_page < 1:
+            per_page = 25
+        elif per_page > 500:
+            per_page = 500
+    except (ValueError, TypeError):
+        per_page = 25
+
+    page_number = request.GET.get('page', 1)
 
     # Pre-fetch products, stocks, and in-transit transfers
     products_qs = ProcessedEvent.objects.filter(entity_type='Product').select_related('branch')
@@ -618,9 +635,10 @@ def stock_matrix_view(request):
         p_name = tr.product_name.strip().lower()
         in_transit_map[p_name] = in_transit_map.get(p_name, 0.0) + float(tr.quantity)
 
-    # Build distinct product rows
+    # Build distinct product rows and collect distinct categories
     matrix_rows = []
     seen_products = set()
+    all_categories = set()
 
     for ev in products_qs:
         data = ev.payload_data or {}
@@ -631,11 +649,18 @@ def stock_matrix_view(request):
 
         barcode = (data.get('barcode') or '').strip()
         category = (data.get('category') or 'General').strip()
+        if category:
+            all_categories.add(category)
         selling_price = float(data.get('selling_price') or 0.0)
 
+        # Search query filter (matches name, category, or barcode)
         if search_query:
-            if search_query not in p_key and search_query not in barcode.lower():
+            if search_query not in p_key and search_query not in barcode.lower() and search_query not in category.lower():
                 continue
+
+        # Category filter
+        if selected_category and category.lower() != selected_category.lower():
+            continue
 
         seen_products.add(p_key)
 
@@ -653,6 +678,23 @@ def stock_matrix_view(request):
                 'quantity': b_qty,
             })
 
+        # Stock Status filter:
+        # in_stock: total_chain_qty > 10
+        # low_stock: 0 < total_chain_qty <= 10
+        # out_of_stock: total_chain_qty <= 0
+        if selected_status == 'in_stock' and total_chain_qty <= 10:
+            continue
+        elif selected_status == 'low_stock' and (total_chain_qty <= 0 or total_chain_qty > 10):
+            continue
+        elif selected_status == 'out_of_stock' and total_chain_qty > 0:
+            continue
+
+        # Branch availability filter: ensure branch stock > 0 for selected branch
+        if selected_branch:
+            b_stock_qty = p_stocks.get(selected_branch, 0.0)
+            if b_stock_qty <= 0:
+                continue
+
         in_transit_qty = in_transit_map.get(p_key, 0.0)
 
         matrix_rows.append({
@@ -668,13 +710,48 @@ def stock_matrix_view(request):
     # Sort rows by total quantity descending
     matrix_rows.sort(key=lambda x: -x['total_qty'])
 
+    # Pagination
+    paginator = Paginator(matrix_rows, per_page)
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages if paginator.num_pages > 0 else 1)
+
+    # Sorted list of distinct categories for filter dropdown
+    categories_list = sorted(list(all_categories))
+
+    # Query string for preserving filters in pagination links
+    query_params = request.GET.copy()
+    if 'page' in query_params:
+        del query_params['page']
+    filter_querystring = query_params.urlencode()
+
+    has_active_filters = bool(
+        search_query or
+        selected_category or
+        (selected_status and selected_status != 'all') or
+        selected_branch or
+        (per_page != 25)
+    )
+
     context = {
         'page_title': 'Cross-Branch Live Stock Matrix',
         'tenant': tenant,
         'branches': branches,
-        'matrix_rows': matrix_rows[:100],
+        'matrix_rows': page_obj,
+        'page_obj': page_obj,
+        'paginator': paginator,
         'total_products_count': len(matrix_rows),
         'search_query': search_query,
+        'selected_category': selected_category,
+        'selected_status': selected_status,
+        'selected_branch': selected_branch,
+        'per_page': per_page,
+        'categories': categories_list,
+        'filter_querystring': filter_querystring,
+        'has_active_filters': has_active_filters,
         'currency_symbol': getattr(tenant, 'currency_symbol', '$'),
     }
     return render(request, 'reports/stock_matrix.html', context)

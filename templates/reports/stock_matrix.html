@@ -4,12 +4,68 @@
 
 {% block extra_head %}
 <style>
-    @media (max-width: 640px) {
+    .filter-input {
+        background: #0f172a;
+        border: 1px solid #334155;
+        color: #f8fafc;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: .84rem;
+        outline: none;
+        transition: border-color .15s ease;
+    }
+    .filter-input:focus {
+        border-color: #14b8a6;
+    }
+    .filter-select {
+        cursor: pointer;
+    }
+    .pagination-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-top: 1px solid #334155;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 32px;
+        height: 32px;
+        padding: 0 8px;
+        border-radius: 6px;
+        font-size: .82rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #94a3b8;
+        background: #0f172a;
+        border: 1px solid #334155;
+        transition: all .15s ease;
+    }
+    .page-btn:hover {
+        color: #f8fafc;
+        border-color: #14b8a6;
+        background: #1e293b;
+    }
+    .page-btn.active {
+        color: #ffffff;
+        background: #0d9488;
+        border-color: #14b8a6;
+        font-weight: 700;
+    }
+    .page-btn.disabled {
+        opacity: .4;
+        pointer-events: none;
+    }
+    @media (max-width: 768px) {
         .search-form-wrap {
             flex-direction: column !important;
             align-items: stretch !important;
         }
-        .search-input-box {
+        .search-form-wrap > * {
             width: 100% !important;
             min-width: 100% !important;
         }
@@ -26,7 +82,7 @@
             </a>
             <h1 class="hub-title" style="margin-bottom:0;">Cross-Branch Live Stock Matrix</h1>
         </div>
-        <p class="hub-subtitle" style="margin:4px 0 0 34px;">Real-time inventory lookup across all physical branches with inter-branch in-transit buffer tracking.</p>
+        <p class="hub-subtitle" style="margin:4px 0 0 34px;">Real-time inventory lookup and catalog stock balances across all physical store branches.</p>
     </div>
     <div style="display:flex; gap:10px; align-items:center;">
         <a href="{% url 'export_stock_matrix_csv' %}" class="btn-hub-primary">
@@ -37,28 +93,74 @@
 
 <!-- ── Search & Filter Box ─────────────────────────────────────────── -->
 <div class="hub-card" style="margin-bottom:20px; padding:16px 20px;">
-    <form method="GET" action="" class="search-form-wrap" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-        <div class="search-input-box" style="flex:1; min-width:260px; position:relative;">
+    <form method="GET" action="" class="search-form-wrap" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <!-- Search Input -->
+        <div style="flex:1; min-width:240px; position:relative;">
             <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#64748b;"></i>
-            <input type="text" name="search" value="{{ search_query }}" placeholder="Search product name, part number, or barcode..." class="filter-input" style="padding-left:36px; width:100%;">
+            <input type="text" name="search" value="{{ search_query }}" placeholder="Search product name, category, or barcode..." class="filter-input" style="padding-left:36px; width:100%;">
         </div>
-        <button type="submit" class="btn-hub-primary">
-            <i class="fa-solid fa-filter"></i> Filter Catalog
-        </button>
-        {% if search_query %}
-        <a href="{% url 'stock_matrix' %}" class="btn-hub-ghost">Clear</a>
-        {% endif %}
+
+        <!-- Category Dropdown -->
+        <div style="min-width:160px;">
+            <select name="category" class="filter-input filter-select" style="width:100%;">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Stock Status Dropdown -->
+        <div style="min-width:160px;">
+            <select name="status" class="filter-input filter-select" style="width:100%;">
+                <option value="all" {% if selected_status == 'all' or not selected_status %}selected{% endif %}>All Stock Levels</option>
+                <option value="in_stock" {% if selected_status == 'in_stock' %}selected{% endif %}>In Stock (&gt;10)</option>
+                <option value="low_stock" {% if selected_status == 'low_stock' %}selected{% endif %}>Low Stock (1-10)</option>
+                <option value="out_of_stock" {% if selected_status == 'out_of_stock' %}selected{% endif %}>Out of Stock (0)</option>
+            </select>
+        </div>
+
+        <!-- Branch Availability Filter -->
+        <div style="min-width:160px;">
+            <select name="branch" class="filter-input filter-select" style="width:100%;">
+                <option value="">All Stores</option>
+                {% for b in branches %}
+                <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>{{ b.branch_code }} ({{ b.name|truncatechars:14 }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Page Sizing -->
+        <div style="min-width:110px;">
+            <select name="per_page" class="filter-input filter-select" style="width:100%;">
+                <option value="25" {% if per_page == 25 %}selected{% endif %}>25 / page</option>
+                <option value="50" {% if per_page == 50 %}selected{% endif %}>50 / page</option>
+                <option value="100" {% if per_page == 100 %}selected{% endif %}>100 / page</option>
+                <option value="200" {% if per_page == 200 %}selected{% endif %}>200 / page</option>
+            </select>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn-hub-primary" style="padding:8px 16px;">
+                <i class="fa-solid fa-filter"></i> Apply
+            </button>
+            {% if has_active_filters %}
+            <a href="{% url 'stock_matrix' %}" class="btn-hub-ghost" style="padding:8px 14px;" title="Reset Filters">
+                <i class="fa-solid fa-xmark"></i> Clear
+            </a>
+            {% endif %}
+        </div>
     </form>
 </div>
 
 <!-- ── Matrix Grid Table ───────────────────────────────────────────── -->
-<div class="hub-card">
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+<div class="hub-card" style="padding:0; overflow:hidden;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:18px 20px; flex-wrap:wrap; gap:10px; border-bottom:1px solid #334155;">
         <h3 style="font-size:1.05rem; font-weight:700; color:#f1f5f9;">
-            Catalog Inventory Matrix ({{ total_products_count }} Items)
+            Catalog Inventory Matrix ({{ total_products_count }} Total Items)
         </h3>
         <div style="display:flex; align-items:center; gap:14px; font-size:.76rem; color:#94a3b8;">
-            <span><i class="fa-solid fa-circle" style="color:#10b981; font-size:.55rem; margin-right:4px;"></i>In Stock (>10)</span>
+            <span><i class="fa-solid fa-circle" style="color:#10b981; font-size:.55rem; margin-right:4px;"></i>In Stock (&gt;10)</span>
             <span><i class="fa-solid fa-circle" style="color:#f59e0b; font-size:.55rem; margin-right:4px;"></i>Low Stock (1-10)</span>
             <span><i class="fa-solid fa-circle" style="color:#f43f5e; font-size:.55rem; margin-right:4px;"></i>Out of Stock (0)</span>
         </div>
@@ -68,9 +170,8 @@
         <table class="hub-table">
             <thead>
                 <tr>
-                    <th style="min-width:220px;">Product Name & Category</th>
-                    <th>Barcode</th>
-                    <th>Price</th>
+                    <th style="min-width:240px;">Product Name &amp; Category</th>
+                    <th style="min-width:100px;">Price</th>
                     {% for b in branches %}
                     <th style="text-align:center; min-width:110px;">
                         <div>{{ b.branch_code }}</div>
@@ -79,8 +180,7 @@
                         </div>
                     </th>
                     {% endfor %}
-                    <th style="text-align:center;">In Transit</th>
-                    <th style="text-align:right; min-width:110px;">Total Chain Stock</th>
+                    <th style="text-align:right; min-width:120px;">Total Chain Stock</th>
                 </tr>
             </thead>
             <tbody>
@@ -89,9 +189,6 @@
                     <td>
                         <div style="font-weight:700; color:#f8fafc; font-size:.88rem;">{{ row.name }}</div>
                         <div style="font-size:.72rem; color:#94a3b8; margin-top:2px;">{{ row.category }}</div>
-                    </td>
-                    <td>
-                        <span style="font-family:monospace; font-size:.78rem; color:#94a3b8;">{{ row.barcode|default:"-" }}</span>
                     </td>
                     <td>
                         <span style="font-weight:600; color:#e2e8f0;">{{ currency_symbol }}{{ row.selling_price|floatformat:2 }}</span>
@@ -113,15 +210,6 @@
                         {% endif %}
                     </td>
                     {% endfor %}
-                    <td style="text-align:center;">
-                        {% if row.in_transit_qty > 0 %}
-                        <span style="color:#f59e0b; font-weight:700; font-size:.82rem; display:inline-flex; align-items:center; gap:4px;">
-                            <i class="fa-solid fa-truck" style="font-size:.7rem;"></i> +{{ row.in_transit_qty|floatformat:0 }}
-                        </span>
-                        {% else %}
-                        <span style="color:#64748b; font-size:.78rem;">-</span>
-                        {% endif %}
-                    </td>
                     <td style="text-align:right;">
                         <span style="font-weight:800; font-size:.95rem; color:#38bdf8;">
                             {{ row.total_qty|floatformat:0 }}
@@ -131,15 +219,69 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="{{ branches|length|add:5 }}" style="text-align:center; padding:48px; color:#94a3b8;">
+                    <td colspan="{{ branches|length|add:3 }}" style="text-align:center; padding:48px; color:#94a3b8;">
                         <i class="fa-solid fa-boxes-stacked" style="font-size:2rem; margin-bottom:10px; opacity:.4;"></i>
                         <p style="font-size:.9rem;">No inventory records match your criteria.</p>
-                        <p style="font-size:.78rem; color:#64748b;">Products and stock counts synchronize automatically from edge store LAN nodes.</p>
+                        <p style="font-size:.78rem; color:#64748b;">Try adjusting your search keywords, category, or stock level filter.</p>
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+
+    <!-- ── Pagination Bar ────────────────────────────────────────────── -->
+    {% if paginator.num_pages > 1 %}
+    <div class="pagination-wrap">
+        <div style="font-size:.8rem; color:#94a3b8;">
+            Showing <strong style="color:#f8fafc;">{{ page_obj.start_index }}</strong> to <strong style="color:#f8fafc;">{{ page_obj.end_index }}</strong> of <strong style="color:#38bdf8;">{{ paginator.count }}</strong> products
+        </div>
+
+        <div style="display:flex; align-items:center; gap:6px;">
+            <!-- First Page -->
+            {% if page_obj.has_previous %}
+            <a href="?page=1{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn" title="First Page">
+                <i class="fa-solid fa-angles-left"></i>
+            </a>
+            <a href="?page={{ page_obj.previous_page_number }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn" title="Previous Page">
+                <i class="fa-solid fa-angle-left"></i>
+            </a>
+            {% else %}
+            <span class="page-btn disabled"><i class="fa-solid fa-angles-left"></i></span>
+            <span class="page-btn disabled"><i class="fa-solid fa-angle-left"></i></span>
+            {% endif %}
+
+            <!-- Numbered Pages -->
+            {% for p in paginator.page_range %}
+                {% if p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
+                    {% if p == page_obj.number %}
+                    <span class="page-btn active">{{ p }}</span>
+                    {% else %}
+                    <a href="?page={{ p }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn">{{ p }}</a>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+
+            <!-- Next & Last Page -->
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn" title="Next Page">
+                <i class="fa-solid fa-angle-right"></i>
+            </a>
+            <a href="?page={{ paginator.num_pages }}{% if filter_querystring %}&{{ filter_querystring }}{% endif %}" class="page-btn" title="Last Page">
+                <i class="fa-solid fa-angles-right"></i>
+            </a>
+            {% else %}
+            <span class="page-btn disabled"><i class="fa-solid fa-angle-right"></i></span>
+            <span class="page-btn disabled"><i class="fa-solid fa-angles-right"></i></span>
+            {% endif %}
+        </div>
+    </div>
+    {% elif paginator.count > 0 %}
+    <div class="pagination-wrap" style="justify-content:flex-end;">
+        <div style="font-size:.8rem; color:#94a3b8;">
+            Showing all <strong style="color:#f8fafc;">{{ paginator.count }}</strong> products
+        </div>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

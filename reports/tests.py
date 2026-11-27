@@ -123,6 +123,61 @@ class ReportsDashboardAndMatrixTests(TestCase):
         self.assertEqual(row['total_qty'], 35.0)
         self.assertEqual(row['in_transit_qty'], 5.0)
 
+    def test_stock_matrix_category_and_status_filtering(self):
+        # Create a second product in category 'Fluids' with 0 stock
+        ProcessedEvent.objects.create(
+            global_id="prod-brake-fluid",
+            entity_type="Product",
+            branch=self.branch_a,
+            payload_data={'name': 'Brake Fluid DOT4', 'category': 'Fluids', 'barcode': '998877', 'selling_price': 8.0}
+        )
+
+        # Filter by category 'Braking'
+        res_cat = self.client.get('/reports/stock-matrix/?category=Braking')
+        self.assertEqual(res_cat.status_code, 200)
+        self.assertEqual(len(res_cat.context['matrix_rows']), 1)
+        self.assertEqual(res_cat.context['matrix_rows'][0]['name'], 'Brake Pads D21')
+
+        # Filter by category 'Fluids'
+        res_fluid = self.client.get('/reports/stock-matrix/?category=Fluids')
+        self.assertEqual(res_fluid.status_code, 200)
+        self.assertEqual(len(res_fluid.context['matrix_rows']), 1)
+        self.assertEqual(res_fluid.context['matrix_rows'][0]['name'], 'Brake Fluid DOT4')
+
+        # Filter by stock status 'in_stock' (>10 units) -> Brake Pads has 35
+        res_instock = self.client.get('/reports/stock-matrix/?status=in_stock')
+        self.assertEqual(res_instock.status_code, 200)
+        self.assertEqual(len(res_instock.context['matrix_rows']), 1)
+        self.assertEqual(res_instock.context['matrix_rows'][0]['name'], 'Brake Pads D21')
+
+        # Filter by stock status 'out_of_stock' (0 units) -> Brake Fluid has 0
+        res_out = self.client.get('/reports/stock-matrix/?status=out_of_stock')
+        self.assertEqual(res_out.status_code, 200)
+        self.assertEqual(len(res_out.context['matrix_rows']), 1)
+        self.assertEqual(res_out.context['matrix_rows'][0]['name'], 'Brake Fluid DOT4')
+
+    def test_stock_matrix_pagination(self):
+        # Create second product
+        ProcessedEvent.objects.create(
+            global_id="prod-oil-filter",
+            entity_type="Product",
+            branch=self.branch_a,
+            payload_data={'name': 'Oil Filter OF-10', 'category': 'Filters', 'barcode': '554433', 'selling_price': 12.0}
+        )
+
+        # Total 2 products, per_page=1 -> should have 2 pages
+        res_p1 = self.client.get('/reports/stock-matrix/?per_page=1&page=1')
+        self.assertEqual(res_p1.status_code, 200)
+        self.assertEqual(len(res_p1.context['matrix_rows']), 1)
+        self.assertEqual(res_p1.context['paginator'].num_pages, 2)
+        self.assertEqual(res_p1.context['page_obj'].number, 1)
+
+        res_p2 = self.client.get('/reports/stock-matrix/?per_page=1&page=2')
+        self.assertEqual(res_p2.status_code, 200)
+        self.assertEqual(len(res_p2.context['matrix_rows']), 1)
+        self.assertEqual(res_p2.context['page_obj'].number, 2)
+
+
     def test_csv_exports(self):
         res_daily = self.client.get('/reports/export/daily/')
         self.assertEqual(res_daily.status_code, 200)
