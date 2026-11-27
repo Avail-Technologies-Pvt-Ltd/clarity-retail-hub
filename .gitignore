@@ -63,3 +63,9 @@ npm-debug.log*
 # Celery
 celerybeat-schedule
 celerybeat.pid
+
+# SSH Configuration & Keys
+ssh_config.env
+*.pem
+*.key
+

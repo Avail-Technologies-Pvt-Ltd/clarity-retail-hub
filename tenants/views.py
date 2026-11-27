@@ -110,10 +110,6 @@ def user_login(request):
     """
     if request.user.is_authenticated:
         # Route to central public workspaces list
-        port_suffix = get_platform_port_str(request)
-        host_header = request.get_host().split(':')[0]
-        if host_header not in ['localhost', '127.0.0.1']:
-            return redirect(f"{request.scheme}://localhost{port_suffix}/workspaces/")
         return redirect('workspaces_list')
 
     error_message = None
@@ -133,10 +129,6 @@ def user_login(request):
                 if next_url and next_url.startswith('/'):
                     return redirect(next_url)
 
-                port_suffix = get_platform_port_str(request)
-                host_header = request.get_host().split(':')[0]
-                if host_header not in ['localhost', '127.0.0.1']:
-                    return redirect(f"{request.scheme}://localhost{port_suffix}/workspaces/")
                 return redirect('workspaces_list')
         else:
             error_message = "Invalid email or password. Please verify your credentials."
@@ -160,7 +152,8 @@ def user_logout(request):
     logout(request)
 
     port_suffix = get_platform_port_str(request)
-    redirect_url = f"{request.scheme}://localhost{port_suffix}/login/"
+    platform_domain = getattr(settings, 'PLATFORM_DOMAIN', None) or request.get_host().split(':')[0]
+    redirect_url = f"{request.scheme}://{platform_domain}{port_suffix}/login/"
     response = redirect(redirect_url)
     
     # Delete cookies on both specific host and wildcards

@@ -1,15 +1,23 @@
 from django.core.management.base import BaseCommand
+from django.conf import settings
+from decouple import config
 from tenants.models import Company, Domain
 
 
 class Command(BaseCommand):
-    help = 'Create public tenant and domain for django-tenants if they do not exist'
+    help = 'Create public tenant and ensure domain mappings for django-tenants'
 
     def add_arguments(self, parser):
         parser.add_argument(
             '--create-demo',
             action='store_true',
-            help='Also create a sample demo tenant (demo.localhost)'
+            help='Also create a sample demo tenant (demo.localhost / demo.clarityretail.co.zw)'
+        )
+        parser.add_argument(
+            '--domain',
+            type=str,
+            default='',
+            help='Additional domain to associate with the public tenant (e.g. clarityretail.co.zw)'
         )
 
     def handle(self, *args, **options):
@@ -24,22 +32,64 @@ class Command(BaseCommand):
             )
             public_tenant.auto_create_schema = False
             public_tenant.save()
-
-            # Map default public domains
-            public_domains = ['localhost', '127.0.0.1', 'public.localhost', 'retail-hub.localhost', 'web']
-            for idx, domain_name in enumerate(public_domains):
-                Domain.objects.get_or_create(
-                    domain=domain_name,
-                    tenant=public_tenant,
-                    defaults={'is_primary': (idx == 0)}
-                )
-            self.stdout.write(self.style.SUCCESS("[OK] Public tenant and default domains created successfully."))
+            self.stdout.write(self.style.SUCCESS("[OK] Public tenant created successfully."))
         else:
             self.stdout.write(self.style.NOTICE("[OK] Public tenant already exists."))
 
-        # 2. Optionally create demo tenant
+        # 2. Collect all candidate public domains to map
+        base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', None) or config('TENANT_BASE_DOMAIN', default='clarityretail.co.zw')
+        cli_domain = (options.get('domain') or '').strip()
+
+        domain_candidates = [
+            'localhost',
+            '127.0.0.1',
+            'public.localhost',
+            'retail-hub.localhost',
+            'web',
+            'clarityretail.co.zw',
+            'www.clarityretail.co.zw',
+            'public.clarityretail.co.zw',
+        ]
+
+        if base_domain and base_domain not in ['localhost', '127.0.0.1']:
+            domain_candidates.extend([base_domain, f"www.{base_domain}", f"public.{base_domain}"])
+
+        if cli_domain:
+            domain_candidates.extend([cli_domain, f"www.{cli_domain}", f"public.{cli_domain}"])
+
+        # Deduplicate while preserving order
+        seen = set()
+        public_domains = []
+        for d in domain_candidates:
+            d_clean = d.strip().lower()
+            if d_clean and d_clean not in seen:
+                seen.add(d_clean)
+                public_domains.append(d_clean)
+
+        self.stdout.write("Verifying public tenant domain mappings...")
+        for idx, domain_name in enumerate(public_domains):
+            is_first = (idx == 0 and not Domain.objects.filter(tenant=public_tenant, is_primary=True).exists())
+            domain_obj, created = Domain.objects.get_or_create(
+                domain=domain_name,
+                defaults={
+                    'tenant': public_tenant,
+                    'is_primary': is_first
+                }
+            )
+            if created:
+                self.stdout.write(self.style.SUCCESS(f"  [+] Added public domain: {domain_name}"))
+            else:
+                if domain_obj.tenant_id != public_tenant.id:
+                    domain_obj.tenant = public_tenant
+                    domain_obj.save()
+                    self.stdout.write(self.style.WARNING(f"  [~] Reassigned domain to public tenant: {domain_name}"))
+                else:
+                    self.stdout.write(f"  [=] Public domain active: {domain_name}")
+
+        # 3. Optionally create or update demo tenant
         if options.get('create_demo'):
-            if not Company.objects.filter(schema_name='demo').exists():
+            demo_company = Company.objects.filter(schema_name='demo').first()
+            if not demo_company:
                 self.stdout.write("Creating demo tenant...")
                 demo_company = Company.objects.create(
                     schema_name='demo',
@@ -54,16 +104,25 @@ class Command(BaseCommand):
                     currency_symbol='$',
                     is_active=True
                 )
-                Domain.objects.create(
-                    domain='demo.localhost',
-                    tenant=demo_company,
-                    is_primary=True
-                )
-                self.stdout.write(self.style.SUCCESS("[OK] Demo tenant (demo.localhost) created."))
+                self.stdout.write(self.style.SUCCESS("[OK] Demo tenant created."))
             else:
                 self.stdout.write(self.style.NOTICE("[OK] Demo tenant already exists."))
 
-        # 3. Create or verify universal testing root superuser
+            demo_domains = ['demo.localhost', 'demo.clarityretail.co.zw']
+            if base_domain and base_domain not in ['localhost', '127.0.0.1']:
+                demo_domains.append(f"demo.{base_domain}")
+
+            for idx, d_name in enumerate(list(dict.fromkeys(demo_domains))):
+                Domain.objects.get_or_create(
+                    domain=d_name,
+                    defaults={
+                        'tenant': demo_company,
+                        'is_primary': (idx == 0)
+                    }
+                )
+            self.stdout.write(self.style.SUCCESS("[OK] Demo tenant domain mappings verified."))
+
+        # 4. Create or verify universal testing root superuser
         from django.contrib.auth.models import User
         root_user = User.objects.filter(username='root').first()
         if not root_user:

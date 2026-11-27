@@ -98,18 +98,20 @@ nano /home/ubuntu/clarity-retail-hub/.env.prod
 
 Ensure:
 - `DOCKER_REGISTRY=yourdockerhubusername` (matches your Docker Hub account)
-- `ALLOWED_HOSTS=*` (or your domain e.g. `*.clarityhub.co.za,clarityhub.co.za,YOUR_AWS_IP`)
-- `CSRF_TRUSTED_ORIGINS=http://*.clarityhub.co.za,https://*.clarityhub.co.za`
+- `ALLOWED_HOSTS=*` (or your domain e.g. `*.clarityretail.co.zw,clarityretail.co.zw,YOUR_AWS_IP`)
+- `CSRF_TRUSTED_ORIGINS=https://clarityretail.co.zw,https://*.clarityretail.co.zw,http://clarityretail.co.zw,http://*.clarityretail.co.zw`
+- `TENANT_BASE_DOMAIN=clarityretail.co.zw`
 
 ---
 
 ## 🌐 Multi-Tenant Domain Configuration (DNS)
 
-To enable automatic subdomains for each client company (e.g. `demo.clarityhub.co.za`, `freshmart.clarityhub.co.za`):
+To enable automatic subdomains for each client company (e.g. `demo.clarityretail.co.zw`, `freshmart.clarityretail.co.zw`):
 
-1. In your Domain Registrar / DNS Provider (Route 53, Cloudflare, Namecheap, etc.):
-   - Create an **A Record**: `@` $\rightarrow$ `YOUR_AWS_ELASTIC_IP`
-   - Create a **Wildcard A Record**: `*` $\rightarrow$ `YOUR_AWS_ELASTIC_IP`
+1. In your Domain Registrar / DNS Provider (Cloudflare, Route 53, Namecheap, etc.):
+   - Create an **A Record**: `@` $\rightarrow$ `YOUR_AWS_ELASTIC_IP` (In Cloudflare: Proxied, SSL set to **Flexible**)
+   - Create a **Wildcard CNAME or A Record**: `*` $\rightarrow$ `clarityretail.co.zw`
+   - Create a **CNAME Record**: `www` $\rightarrow$ `clarityretail.co.zw`
 2. All tenant requests are automatically routed by `django-tenants` to the appropriate PostgreSQL tenant schema!
 
 ---

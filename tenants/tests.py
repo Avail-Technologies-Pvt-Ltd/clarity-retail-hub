@@ -85,3 +85,19 @@ class TenantSubdomainRoutingAndSSOTests(TestCase):
         response = exit_workspace(request)
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.url.endswith('/workspaces/'))
+
+    def test_create_public_tenant_command_maps_clarityretail_domain(self):
+        from django.core.management import call_command
+        from io import StringIO
+
+        out = StringIO()
+        call_command('create_public_tenant', stdout=out)
+        output_str = out.getvalue()
+
+        # Verify clarityretail.co.zw is mapped to public tenant
+        domain_names = list(Domain.objects.filter(tenant=self.public_company).values_list('domain', flat=True))
+        self.assertIn('clarityretail.co.zw', domain_names)
+        self.assertIn('www.clarityretail.co.zw', domain_names)
+        self.assertIn('public.clarityretail.co.zw', domain_names)
+        self.assertIn('localhost', domain_names)
+

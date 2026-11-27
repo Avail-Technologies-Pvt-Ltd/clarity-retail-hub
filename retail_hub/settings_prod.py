@@ -12,6 +12,10 @@ if raw_allowed == '*':
 else:
     ALLOWED_HOSTS = [h.strip() for h in raw_allowed.split(',') if h.strip()]
 
+# Multi-Tenancy Base & Platform Domain (Default to clarityretail.co.zw)
+TENANT_BASE_DOMAIN = config('TENANT_BASE_DOMAIN', default='clarityretail.co.zw')
+PLATFORM_DOMAIN = config('PLATFORM_DOMAIN', default=TENANT_BASE_DOMAIN)
+
 # Multi-Tenancy Database Backend: MUST use django_tenants.postgresql_backend
 DATABASES = {
     'default': {

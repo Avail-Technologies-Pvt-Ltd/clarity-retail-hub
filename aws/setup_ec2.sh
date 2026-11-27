@@ -107,7 +107,7 @@ if [ ! -f "$APP_DIR/.env.prod" ]; then
 SECRET_KEY=$RANDOM_SECRET
 DEBUG=False
 ALLOWED_HOSTS=*
-CSRF_TRUSTED_ORIGINS=http://*.localhost,http://localhost
+CSRF_TRUSTED_ORIGINS=https://clarityretail.co.zw,https://*.clarityretail.co.zw,http://clarityretail.co.zw,http://*.clarityretail.co.zw,http://*.localhost,http://localhost
 
 # Port exposed on AWS Host (default 80 for direct web traffic)
 HOST_PORT=80
@@ -120,7 +120,8 @@ DB_HOST=db
 DB_PORT=5432
 
 # Multi-Tenancy Base Domain
-TENANT_BASE_DOMAIN=localhost
+TENANT_BASE_DOMAIN=clarityretail.co.zw
+PLATFORM_DOMAIN=clarityretail.co.zw
 
 # Docker Hub Configuration
 DOCKER_REGISTRY=yourdockerhubusername
