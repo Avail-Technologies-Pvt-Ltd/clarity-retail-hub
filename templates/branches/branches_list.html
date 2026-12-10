@@ -44,6 +44,61 @@
     </div>
 </div>
 
+<!-- ── Pending Sibling Branch Join Requests ───────────────────────── -->
+{% if pending_join_requests %}
+<div class="hub-card" style="border-left:4px solid #f59e0b; padding:18px 20px; margin-bottom:20px; background:rgba(245,158,11,0.06);">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:36px; height:36px; border-radius:9px; background:rgba(245,158,11,0.18); display:flex; align-items:center; justify-content:center; color:#fbbf24;">
+                <i class="fa-solid fa-code-branch"></i>
+            </div>
+            <div>
+                <h3 style="font-size:1rem; font-weight:700; color:#f8fafc; margin:0;">Pending Sibling Branch Join Requests ({{ pending_join_requests_count }})</h3>
+                <p style="font-size:.76rem; color:#94a3b8; margin:2px 0 0;">Review LAN edge servers requesting to join {{ tenant_name }} as sibling branches.</p>
+            </div>
+        </div>
+    </div>
+    <div class="hub-table-container">
+        <table class="hub-table">
+            <thead>
+                <tr>
+                    <th>Branch Code</th>
+                    <th>Store Name</th>
+                    <th>Manager &amp; Contact</th>
+                    <th>Notes</th>
+                    <th>Requested</th>
+                    <th style="text-align:right;">Decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for req in pending_join_requests %}
+                <tr>
+                    <td><code style="font-family:monospace; font-weight:700; color:#fbbf24; background:#0f172a; border:1px solid #334155; padding:3px 8px; border-radius:5px;">{{ req.branch_code }}</code></td>
+                    <td style="font-weight:700; color:#f8fafc;">{{ req.branch_name }}</td>
+                    <td style="font-size:.8rem; color:#cbd5e1;">
+                        <div>{{ req.manager_name|default:"—" }}</div>
+                        <div style="font-size:.73rem; color:#94a3b8;">{{ req.phone|default:"" }}{% if req.email %} &bull; {{ req.email }}{% endif %}</div>
+                    </td>
+                    <td style="font-size:.78rem; color:#94a3b8; max-width:240px;">{{ req.request_notes|default:"—" }}</td>
+                    <td style="font-size:.76rem; color:#94a3b8;">{{ req.created_at|timesince }} ago</td>
+                    <td style="text-align:right;">
+                        <div style="display:inline-flex; gap:6px;">
+                            <button onclick="reviewBranchJoinRequest('{{ req.id }}', '{{ req.branch_name|escapejs }}', 'APPROVED')" class="btn-hub-primary" style="padding:5px 10px; font-size:.75rem; background:#059669;">
+                                <i class="fa-solid fa-check"></i> Approve
+                            </button>
+                            <button onclick="reviewBranchJoinRequest('{{ req.id }}', '{{ req.branch_name|escapejs }}', 'REJECTED')" class="btn-hub-ghost" style="padding:5px 10px; font-size:.75rem; color:#f43f5e; border-color:rgba(244,63,94,0.4);">
+                                <i class="fa-solid fa-xmark"></i> Reject
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
 <!-- ── Branches Directory Table ────────────────────────────────────── -->
 <div class="hub-card">
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
@@ -590,6 +645,50 @@
             } catch (err) {
                 Swal.fire({ title: 'Error', text: err.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
             }
+        }
+    }
+
+    async function reviewBranchJoinRequest(requestId, branchName, decision) {
+        const isApprove = decision === 'APPROVED';
+        const result = await Swal.fire({
+            title: isApprove ? `Approve Sibling Branch?` : `Reject Branch Request?`,
+            text: isApprove
+                ? `Allow "${branchName}" to join this company workspace and receive a cloud sync key?`
+                : `Decline join request from "${branchName}". Optionally provide a reason:`,
+            input: isApprove ? null : 'text',
+            inputPlaceholder: 'Reason for rejection (optional)...',
+            icon: isApprove ? 'question' : 'warning',
+            background: '#1e293b',
+            color: '#f8fafc',
+            showCancelButton: true,
+            confirmButtonColor: isApprove ? '#059669' : '#e11d48',
+            cancelButtonColor: '#475569',
+            confirmButtonText: isApprove ? 'Yes, Approve & Issue Key' : 'Yes, Reject Request',
+        });
+
+        if (!result.isConfirmed) return;
+
+        const formData = new FormData();
+        formData.append('decision', decision);
+        if (!isApprove && result.value) {
+            formData.append('notes', result.value);
+        }
+
+        try {
+            const res = await fetch(`/branches/join-requests/${requestId}/review/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                body: formData,
+            });
+            const data = await res.json();
+            if (data.type === 'success') {
+                await Swal.fire({ title: data.title || 'Done', text: data.message, icon: 'success', background: '#1e293b', color: '#f8fafc' });
+                window.location.reload();
+            } else {
+                Swal.fire({ title: data.title || 'Error', text: data.message || 'Action failed.', icon: 'error', background: '#1e293b', color: '#f8fafc' });
+            }
+        } catch (err) {
+            Swal.fire({ title: 'Error', text: err.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
         }
     }
 </script>

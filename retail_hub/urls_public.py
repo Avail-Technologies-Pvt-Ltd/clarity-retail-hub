@@ -11,6 +11,11 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('sso/auth/', tenant_views.sso_tenant_login, name='sso_tenant_login'),
     path('', tenant_views.public_home, name='public_home'),
+    path('pricing/', tenant_views.public_pricing, name='public_pricing'),
+    path('requirements/', tenant_views.public_requirements, name='public_requirements'),
+    path('how-it-works/', tenant_views.public_how_it_works, name='public_how_it_works'),
+    path('blog/', tenant_views.public_blog_list, name='public_blog_list'),
+    path('blog/<slug:slug>/', tenant_views.public_blog_detail, name='public_blog_detail'),
     path('login/', tenant_views.user_login, name='user_login'),
     path('logout/', tenant_views.user_logout, name='user_logout'),
     path('password-recovery/', tenant_views.password_recovery, name='password_recovery'),
@@ -30,6 +35,10 @@ urlpatterns = [
     path('workspaces/platforms/delete/<int:platform_id>/', tenant_views.delete_community_platform, name='delete_community_platform'),
     path('workspaces/platforms/details/<int:platform_id>/', tenant_views.get_community_platform_details, name='get_community_platform_details'),
     path('register/', tenant_views.register_company, name='register_company'),
+    path('api/edge/register-main/', tenant_views.edge_register_main_branch_api, name='edge_register_main_branch_api'),
+    path('api/edge/join-request/', tenant_views.edge_join_tenant_request_api, name='edge_join_tenant_request_api'),
+    path('api/edge/join-status/', tenant_views.edge_join_request_status_api, name='edge_join_request_status_api'),
+    path('system-admin/join-requests/<uuid:request_id>/review/', tenant_views.system_admin_review_join_request, name='system_admin_review_join_request'),
 ]
 
 if settings.DEBUG:

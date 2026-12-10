@@ -6,10 +6,15 @@ from django.http import JsonResponse, HttpResponseBadRequest
 from django.contrib.auth.models import User
 from django.views.decorators.http import require_POST, require_GET
 from django.core.signing import TimestampSigner, BadSignature, SignatureExpired
-from django.db import connection
+from django.db import connection, transaction
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 from contextlib import contextmanager
-from .models import Company, Domain, TenantMembership, CommunityPlatform
+from datetime import timedelta
+from .models import Company, Domain, TenantMembership, CommunityPlatform, BranchJoinRequest, hash_join_secret
 from retail_hub.context_processors import get_platform_port_str
+import hmac
+import json
 import re
 
 
@@ -112,11 +117,199 @@ def public_home(request):
     Tenants are NOT listed publicly for privacy and security.
     """
     platforms = CommunityPlatform.objects.filter(is_active=True).order_by('display_order', 'id')
+    posts = get_curated_blog_posts()
     context = {
         'platform_name': 'Clarity Retail Hub',
         'platforms': platforms,
+        'blog_posts': posts[:3],
     }
     return render(request, 'tenants/public_home.html', context)
+
+
+# ── Curated Public Detail & Blog Views ─────────────────────────────────
+
+def get_curated_blog_posts():
+    """
+    Curated high-value retail engineering & spares articles.
+    """
+    return [
+        {
+            'slug': 'why-general-pos-fails-in-motor-spares',
+            'title': 'Why General POS Systems Fail in Automotive Spares: The Cross-Reference Problem',
+            'category': 'Retail Engineering',
+            'read_time': '6 min read',
+            'date': 'Nov 20, 2026',
+            'author': 'Avail Technologies Retail Engineering',
+            'excerpt': 'Supermarket barcode scanners fail when a mechanical component fits dozens of vehicles under multiple manufacturer codes. Discover how instant multi-brand interchange and warehouse bin mapping solve counter bottlenecks.',
+            'content': """
+<p class="lead">In physical motor spares retail, general barcode-driven POS systems break down within minutes of a busy morning rush. A customer walks to the counter requesting front brake pads for a Toyota Hilux 2.8 GD-6. If the store only stocks Ferodo or Safeline aftermarket alternatives and the cashier only has a barcode scanner, the system reports zero stock and the sale is lost.</p>
+
+<h3>The Reality of Automotive Part Interchange</h3>
+<p>Unlike retail grocery items where a box of cereal has exactly one barcode, automotive components exist in a multi-dimensional matrix:</p>
+<ul>
+    <li><strong>OEM Original Codes:</strong> The manufacturer part number (e.g., <code>04465-0K360</code>).</li>
+    <li><strong>Superseded Codes:</strong> Numbers replaced by revised engineering releases over time.</li>
+    <li><strong>Aftermarket Interchanges:</strong> Equivalent direct-fit components manufactured by Bosch, Ferodo, GMB, NGK, KYB, Valeo, and Denso.</li>
+    <li><strong>Vehicle Fitment Matchers:</strong> Compatible across multiple vehicle chassis (e.g., Fortuner, Hilux, Land Cruiser Prado across specific engine codes and year models).</li>
+</ul>
+
+<h3>The Warehouse Retrieval Bottle-Neck</h3>
+<p>Finding the part in the software is only half the battle. If the counter screen does not display the exact physical warehouse coordinates—<strong>Aisle, Rack, Shelf, and Bin Slot</strong>—the counter assistant or runner must wander into dark aisles searching through hundreds of cardboard boxes. Customer waiting times skyrocket from 30 seconds to 6 minutes, driving queues out the door.</p>
+
+<h3>The Clarity Retail Solution</h3>
+<p>Clarity Retail was purpose-engineered to address this specific operational reality. Counter staff search by OEM code, partial part number, or vehicle make/model. The engine queries 60,000+ cross-references locally in under 20 milliseconds, displays direct fitment substitutes across all stocked brands, and prints the runner pick slip with exact aisle and bin coordinates. The sale is preserved, counter throughput quadruples, and customers walk out with the correct part every time.</p>
+"""
+        },
+        {
+            'slug': 'handling-dual-currency-usd-zig-retail',
+            'title': 'Handling Dual Currency (USD & ZiG) at the Checkout Counter Without Cash Shortages',
+            'category': 'Cash Flow & Finance',
+            'read_time': '5 min read',
+            'date': 'Nov 15, 2026',
+            'author': 'Avail Financial Systems Team',
+            'excerpt': 'Multi-currency retail in Zimbabwe requires more than an arbitrary exchange rate toggle. Learn how native split-drawer auditing, live cross-rates, and multi-tender reconciliation protect your profit margins.',
+            'content': """
+<p class="lead">Operating a retail store in Zimbabwe or multi-currency African markets presents a unique mathematical hazard: cashiers routinely receive payment split across USD cash, ZiG electronic swipe, Nostro bank transfers, and EcoCash on a single sales ticket.</p>
+
+<h3>The Danger of Generic Currency Toggles</h3>
+<p>Traditional accounting systems treat multi-currency as an afterthought—converting foreign totals into a single base currency upon entry. This creates devastating discrepancies:</p>
+<ul>
+    <li>Cashiers are forced to do mental arithmetic or use external calculators for change, leading to daily drawer shortages.</li>
+    <li>Fluctuating official and market cross-rates cause gross margin erosion on imported stock consignments.</li>
+    <li>End-of-day drawer balancing becomes a nightmare when USD cash is co-mingled with local currency slips.</li>
+</ul>
+
+<h3>Native Multi-Currency Split Drawers</h3>
+<p>Clarity Retail approaches multi-currency from the cashier's physical drawer up. The POS engine manages discrete ledger balances for each payment tender:</p>
+<ul>
+    <li><strong>Separate Currency Vaults:</strong> Physical USD cash, physical ZiG cash, EcoCash mobile, and Nostro swipe POS receipts are balanced independently.</li>
+    <li><strong>Split Payment Tenders:</strong> A $120 sale can be settled as $50 USD cash, ZiG 490 via swipe, and the remainder via EcoCash in a single checkout flow.</li>
+    <li><strong>Audit-Proof Daily Reconciliation:</strong> At shift closure, the system produces individual denomination breakdown sheets, verifying cash handed over against recorded tenders.</li>
+</ul>
+<p>By removing manual conversion from the counter, store owners completely eliminate drawer leakage and protect landed FIFO gross margins across every transaction.</p>
+"""
+        },
+        {
+            'slug': 'eliminating-inter-branch-transfer-shrinkage',
+            'title': 'Eliminating Inter-Branch Stock Shrinkage: The Live Transfer Buffer',
+            'category': 'Multi-Store Operations',
+            'read_time': '7 min read',
+            'date': 'Nov 08, 2026',
+            'author': 'Clarity Logistics Architecture',
+            'excerpt': 'When inventory moves from Branch A to Branch B, phone calls and manual paper manifests create a dangerous blind spot where items disappear. Discover how the automated in-transit buffer closes the gap.',
+            'content': """
+<p class="lead">As retail businesses expand from a single flagship store into multiple branches across cities, the biggest source of unexplained inventory loss is neither shoplifting nor supplier shortfalls—it is the inter-branch stock transfer black hole.</p>
+
+<h3>The Traditional Dispatch Blind Spot</h3>
+<p>In standard setups, Branch A sends 50 shock absorbers to Branch B via a delivery van. Branch A deducts the 50 units from its local computer. But until Branch B manually types those items into its system hours or days later, those units exist nowhere on the company books.</p>
+<p>If 4 boxes fall off the truck, are stolen, or are misplaced in the receiving depot, each branch manager points fingers at the other. Reconciling inventory at month-end becomes impossible.</p>
+
+<h3>The Clarity Live Transfer Buffer</h3>
+<p>Clarity Retail eliminates this blind spot through an automated cloud-mediated In-Transit Buffer:</p>
+<ul>
+    <li><strong>Step 1 (Dispatch):</strong> When Branch A initiates an Inter-Branch Transfer, items leave Branch A's sellable stock and immediately enter the company's <em>In-Transit Buffer</em> in the Cloud Hub.</li>
+    <li><strong>Step 2 (Verifiable Transit State):</strong> The Cloud Hub tracks the consignment valuation, driver details, and dispatch note number in real time.</li>
+    <li><strong>Step 3 (Audited Receiving Bay Scan):</strong> When the goods arrive at Branch B, the receiving clerk scans each box into the LAN terminal. If only 46 units arrive, the system flags the 4-unit variance instantly, locks the manifest, and alerts management.</li>
+</ul>
+<p>Neither store can manipulate stock counts without an auditable digital footprint, completely safeguarding multi-branch inventory across transit routes.</p>
+"""
+        },
+        {
+            'slug': 'sub-50ms-offline-checkout-fiscal-compliance',
+            'title': 'Achieving Sub-50ms Counter Checkout with Offline ZIMRA Fiscal Compliance',
+            'category': 'Compliance & Architecture',
+            'read_time': '5 min read',
+            'date': 'Oct 28, 2026',
+            'author': 'Clarity Core Systems Engineering',
+            'excerpt': 'Why cloud-only POS systems freeze when local internet drops, and how Clarity Retail combines local database speed with automated cryptographic fiscal signing.',
+            'content': """
+<p class="lead">Commercial centers across Harare, Bulawayo, and regional towns regularly experience fiber severance, cellular mast congestion, and localized power load shedding. For a high-turnover retail business, cloud-only software is an unacceptable risk.</p>
+
+<h3>The True Cost of Cloud Latency</h3>
+<p>Every time a cloud-only POS sends an HTTP request to an overseas web server to fetch a barcode or finalize a ticket, it incurs 300ms to 2,000ms of latency. In peak traffic hours or during network throttling, cashiers stare at spinning wheels while customer lines stretch down the street.</p>
+<p>When the internet disconnects entirely, cloud systems freeze completely. Cashiers cannot ring sales, open cash drawers, or issue receipts—resulting in lost revenue and severe regulatory compliance risk.</p>
+
+<h3>Autonomous Local Architecture</h3>
+<p>Clarity Retail LAN operates completely independently on local in-store hardware using a high-performance local database engine. Counter operations—product lookup, line item calculations, discount authorization, and receipt printing—execute in <strong>under 50 milliseconds</strong> with zero internet dependency.</p>
+
+<h3>Seamless ZIMRA FDMS Compliance</h3>
+<p>Regulatory compliance is built directly into the local execution loop:</p>
+<ul>
+    <li><strong>Cryptographic Digital Signatures:</strong> Every receipt is cryptographically signed locally in accordance with tax authority standards.</li>
+    <li><strong>Verifiable Fiscal QR Codes:</strong> Receipts print complete with verified QR codes readable by customer smartphones and regulatory inspectors.</li>
+    <li><strong>Offline Queue & Silent Cloud Push:</strong> When internet connectivity is offline, fiscal events queue locally on disk. The moment connection restores, an encrypted background daemon synchronizes logs with both the tax authority gateway and the Clarity Cloud Hub.</li>
+</ul>
+<p>Your store never stops selling, your cashiers never wait on web servers, and your fiscal compliance remains 100% spotless.</p>
+"""
+        }
+    ]
+
+
+def public_pricing(request):
+    """
+    Public pricing & licensing breakdown page.
+    """
+    context = {
+        'platform_name': 'Clarity Retail',
+    }
+    return render(request, 'tenants/pricing.html', context)
+
+
+def public_requirements(request):
+    """
+    Public hardware, OS, printer, and fiscal compatibility specifications page.
+    """
+    context = {
+        'platform_name': 'Clarity Retail',
+    }
+    return render(request, 'tenants/requirements.html', context)
+
+
+def public_how_it_works(request):
+    """
+    Public architectural and 3-step onboarding walkthrough page.
+    """
+    context = {
+        'platform_name': 'Clarity Retail',
+    }
+    return render(request, 'tenants/how_it_works.html', context)
+
+
+def public_blog_list(request):
+    """
+    Public engineering & retail blog article directory.
+    """
+    posts = get_curated_blog_posts()
+    selected_category = request.GET.get('category')
+    if selected_category:
+        posts = [p for p in posts if p['category'].lower() == selected_category.lower()]
+
+    context = {
+        'platform_name': 'Clarity Retail Blog',
+        'posts': posts,
+        'selected_category': selected_category,
+    }
+    return render(request, 'tenants/blog_list.html', context)
+
+
+def public_blog_detail(request, slug):
+    """
+    Public engineering & retail article reading page.
+    """
+    posts = get_curated_blog_posts()
+    post = next((p for p in posts if p['slug'] == slug), None)
+    if not post:
+        return redirect('public_blog_list')
+
+    related_posts = [p for p in posts if p['slug'] != slug][:2]
+
+    context = {
+        'platform_name': 'Clarity Retail Blog',
+        'post': post,
+        'related_posts': related_posts,
+    }
+    return render(request, 'tenants/blog_detail.html', context)
+
 
 
 def user_login(request):
@@ -752,6 +945,8 @@ def system_admin_dashboard(request):
 
     port_str = get_platform_port_str(request)
     platforms = CommunityPlatform.objects.all().order_by('display_order', 'id')
+    pending_join_requests = BranchJoinRequest.objects.filter(status='PENDING').select_related('company').order_by('-created_at')
+    recent_join_requests = BranchJoinRequest.objects.exclude(status='PENDING').select_related('company', 'reviewed_by').order_by('-reviewed_at')[:15]
 
     context = {
         'platform_name': 'Clarity Retail Hub',
@@ -761,6 +956,9 @@ def system_admin_dashboard(request):
         'total_users_count': total_users_count,
         'active_schemas_count': active_schemas_count,
         'platforms': platforms,
+        'pending_join_requests': pending_join_requests,
+        'pending_join_requests_count': pending_join_requests.count(),
+        'recent_join_requests': recent_join_requests,
         'port_str': port_str,
         'user': request.user,
     }
@@ -918,6 +1116,516 @@ def get_community_platform_details(request, platform_id):
             'is_current_platform': platform.is_current_platform
         }
     })
+
+
+# ── Edge LAN Online Registration & Sibling Branch Approval APIs ──────────
+
+_RESERVED_SCHEMAS = {'public', 'admin', 'api', 'www', 'mail', 'app', 'hub', 'static', 'media'}
+
+
+def _unique_schema_slug(raw_val: str) -> str:
+    base = re.sub(r'[^a-z0-9_]', '_', str(raw_val or '').strip().lower().replace('-', '_')).strip('_')
+    base = re.sub(r'_+', '_', base)[:48]
+    if not base or len(base) < 3 or base in _RESERVED_SCHEMAS:
+        base = f"retail_{base}" if base else "retail_store"
+    if base[0].isdigit():
+        base = f"tenant_{base}"
+    candidate = base
+    suffix = 2
+    while Company.objects.filter(schema_name=candidate).exists() or candidate in _RESERVED_SCHEMAS:
+        candidate = f"{base[:44]}_{suffix}"
+        suffix += 1
+    return candidate
+
+
+def _primary_domain_for_company(company: Company, request=None) -> str:
+    dom = company.domains.filter(is_primary=True).first() or company.domains.first()
+    if dom and dom.domain:
+        return dom.domain
+    base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'localhost')
+    if request:
+        req_host = request.get_host().split(':')[0].lower()
+        if req_host in ('localhost', '127.0.0.1', 'host.docker.internal'):
+            return f"{company.schema_name.replace('_', '-')}.localhost"
+    if base_domain and base_domain not in ('localhost', '127.0.0.1'):
+        return f"{company.schema_name.replace('_', '-')}.{base_domain}"
+    return f"{company.schema_name.replace('_', '-')}.localhost"
+
+
+def _resolve_company_for_join(tenant_identifier: str):
+    """
+    Resolves an active Company tenant from a domain, subdomain, or schema_name.
+    """
+    ident = str(tenant_identifier or '').strip().lower()
+    if not ident:
+        return None
+    # Strip protocol and path if user pasted a URL
+    ident = re.sub(r'^https?://', '', ident).split('/')[0].split(':')[0].strip()
+    if not ident:
+        return None
+
+    with safe_schema_context('public'):
+        # 1. Exact Domain match
+        dom = Domain.objects.select_related('tenant').filter(domain__iexact=ident).first()
+        if dom and dom.tenant and dom.tenant.schema_name != 'public' and dom.tenant.is_active:
+            return dom.tenant
+
+        # 2. Exact schema_name match (or hyphen-to-underscore)
+        slug_candidate = ident.split('.')[0].replace('-', '_')
+        comp = Company.objects.exclude(schema_name='public').filter(
+            schema_name__iexact=slug_candidate,
+            is_active=True,
+        ).first()
+        if comp:
+            return comp
+
+        # 3. Domain prefix match (e.g. "acme" matches "acme.localhost" or "acme.clarityretail.co.zw")
+        dom_prefix = Domain.objects.select_related('tenant').filter(
+            domain__istartswith=f"{ident.split('.')[0]}."
+        ).first()
+        if dom_prefix and dom_prefix.tenant and dom_prefix.tenant.schema_name != 'public' and dom_prefix.tenant.is_active:
+            return dom_prefix.tenant
+
+    return None
+
+
+@csrf_exempt
+@require_POST
+def edge_register_main_branch_api(request):
+    """
+    Online registration endpoint for a Clarity Retail LAN edge node registering as
+    the Main Branch of a brand-new Company tenant (modeled on Fresh Stock's register_pos_api).
+    Endpoint: POST /api/edge/register-main/
+    """
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid JSON payload.'}, status=400)
+
+    company_name = str(payload.get('company_name') or '').strip()
+    raw_subdomain = str(payload.get('subdomain') or payload.get('schema_name') or '').strip().lower()
+    branch_code = re.sub(r'[^A-Z0-9_-]', '', str(payload.get('branch_code') or 'MAIN-01').strip().upper()) or 'MAIN-01'
+    branch_name = str(payload.get('branch_name') or 'Main Branch').strip() or 'Main Branch'
+    address = str(payload.get('address') or '').strip()
+    phone = str(payload.get('phone') or '').strip()[:50]
+    company_email = str(payload.get('company_email') or payload.get('email') or '').strip().lower()
+    tin_number = str(payload.get('tin_number') or '').strip()[:50]
+    vat_number = str(payload.get('vat_number') or '').strip()[:50]
+    prz_number = str(payload.get('prz_number') or '').strip()[:50]
+    currency_code = str(payload.get('currency_code') or 'USD').strip().upper()[:10] or 'USD'
+    currency_symbol = str(payload.get('currency_symbol') or '$').strip()[:5] or '$'
+    manager_name = str(payload.get('manager_name') or payload.get('owner_name') or '').strip()
+    hardware_fingerprint = str(payload.get('hardware_fingerprint') or '').strip()[:128]
+
+    owner_name = str(payload.get('owner_name') or '').strip()
+    owner_email = str(payload.get('owner_email') or company_email).strip().lower()
+    owner_password = str(payload.get('owner_password') or '')
+
+    if not company_name:
+        return JsonResponse({'status': 'error', 'message': 'Company name is required.'}, status=400)
+    if not owner_email or '@' not in owner_email:
+        return JsonResponse({'status': 'error', 'message': 'A valid Hub administrator email is required.'}, status=400)
+    if len(owner_password) < 6:
+        return JsonResponse({'status': 'error', 'message': 'Hub administrator password must be at least 6 characters.'}, status=400)
+
+    # Validate explicit subdomain if provided
+    if raw_subdomain:
+        clean_sub = re.sub(r'[^a-z0-9_]', '', raw_subdomain.replace('-', '_'))
+        if len(clean_sub) < 3:
+            return JsonResponse({'status': 'error', 'message': 'Workspace subdomain must be at least 3 alphanumeric characters.'}, status=400)
+        if clean_sub in _RESERVED_SCHEMAS:
+            return JsonResponse({'status': 'error', 'message': f"'{clean_sub}' is a reserved workspace name."}, status=400)
+        if clean_sub[0].isdigit():
+            clean_sub = f"tenant_{clean_sub}"
+    else:
+        clean_sub = None
+
+    with safe_schema_context('public'):
+        if clean_sub and Company.objects.filter(schema_name=clean_sub).exists():
+            return JsonResponse({
+                'status': 'error',
+                'message': f"A tenant workspace with subdomain '{raw_subdomain}' already exists. Choose another subdomain or register as a Sibling Branch to join it."
+            }, status=409)
+
+        slug = clean_sub or _unique_schema_slug(company_name)
+
+        # Protect existing portal accounts (Fresh Stock pattern: verify password if email exists)
+        is_pbkdf2 = owner_password.startswith('pbkdf2_sha256$')
+        existing_user = User.objects.filter(email__iexact=owner_email).first() or User.objects.filter(username__iexact=owner_email).first()
+        if existing_user:
+            matches = (existing_user.password == owner_password) if is_pbkdf2 else existing_user.check_password(owner_password)
+            if not matches:
+                return JsonResponse({
+                    'status': 'error',
+                    'message': 'An account with this email already exists on Retail Hub. Enter that account\'s password or use a different admin email.'
+                }, status=409)
+
+        name_parts = (owner_name or manager_name or owner_email.split('@')[0]).split(None, 1)
+        first_name = name_parts[0][:150]
+        last_name = name_parts[1][:150] if len(name_parts) > 1 else ''
+
+        try:
+            with transaction.atomic():
+                company = Company.objects.create(
+                    schema_name=slug,
+                    name=company_name[:200],
+                    trade_name=company_name[:200],
+                    tin_number=tin_number or None,
+                    vat_number=vat_number or None,
+                    prz_number=prz_number or None,
+                    email=company_email or owner_email,
+                    phone=phone or None,
+                    address=address or None,
+                    currency_code=currency_code,
+                    currency_symbol=currency_symbol,
+                    is_active=True,
+                )
+
+                base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'localhost')
+                req_host = request.get_host().split(':')[0].lower()
+                host_slug = slug.replace('_', '-')
+                if req_host in ('localhost', '127.0.0.1', 'host.docker.internal'):
+                    primary_domain = f"{host_slug}.localhost"
+                else:
+                    clean_base = base_domain if (base_domain and base_domain not in ('localhost', '127.0.0.1')) else req_host.replace('www.', '').replace('public.', '')
+                    primary_domain = f"{host_slug}.{clean_base}"
+
+                Domain.objects.create(domain=primary_domain, tenant=company, is_primary=True)
+                if not primary_domain.endswith('.localhost'):
+                    Domain.objects.get_or_create(domain=f"{host_slug}.localhost", tenant=company, is_primary=False)
+
+                user = existing_user
+                if not user:
+                    if is_pbkdf2:
+                        user = User(
+                            username=owner_email,
+                            email=owner_email,
+                            password=owner_password,
+                            first_name=first_name,
+                            last_name=last_name,
+                            is_active=True,
+                        )
+                        user.save()
+                    else:
+                        user = User.objects.create_user(
+                            username=owner_email,
+                            email=owner_email,
+                            password=owner_password,
+                            first_name=first_name,
+                            last_name=last_name,
+                            is_active=True,
+                        )
+
+                TenantMembership.objects.get_or_create(
+                    user=user,
+                    company=company,
+                    defaults={
+                        'role': 'COMPANY_MANAGER',
+                        'can_approve': True,
+                        'can_read': True,
+                        'is_active': True,
+                    }
+                )
+
+                from subscriptions.models import CompanySubscription
+                CompanySubscription.objects.get_or_create(
+                    company=company,
+                    defaults={
+                        'status': 'TRIAL',
+                        'expires_at': timezone.now().date() + timedelta(days=60),
+                        'billing_email': owner_email,
+                        'billing_phone': phone,
+                    }
+                )
+
+            # Create authoritative Main Branch inside the newly provisioned tenant schema
+            with safe_schema_context(company.schema_name):
+                from branches.models import Branch
+                branch = Branch.objects.create(
+                    branch_code=branch_code[:50],
+                    name=branch_name[:150],
+                    address=address or None,
+                    phone=phone or None,
+                    email=company_email or owner_email,
+                    manager_name=manager_name or owner_name or None,
+                    is_headquarters=True,
+                    is_main_branch=True,
+                    hardware_fingerprint=hardware_fingerprint or None,
+                    pairing_status='PAIRED_LOCKED' if hardware_fingerprint else 'UNPAIRED',
+                    paired_at=timezone.now() if hardware_fingerprint else None,
+                    status='ACTIVE',
+                )
+        except Exception as e:
+            return JsonResponse({
+                'status': 'error',
+                'message': f"Failed to provision tenant and main branch: {str(e)}"
+            }, status=500)
+
+    port_suffix = get_platform_port_str(request)
+    scheme = 'https' if request.is_secure() else request.scheme
+    portal_url = f"{scheme}://{primary_domain}{port_suffix}"
+
+    return JsonResponse({
+        'status': 'success',
+        'message': f"Tenant '{company.name}' and Main Branch '{branch.name}' [{branch.branch_code}] created successfully.",
+        'company_id': company.id,
+        'company_name': company.name,
+        'schema_name': company.schema_name,
+        'domain': primary_domain,
+        'portal_url': portal_url,
+        'branch_id': str(branch.id),
+        'branch_code': branch.branch_code,
+        'branch_name': branch.name,
+        'is_main_branch': True,
+        'sync_token': branch.sync_token,
+    }, status=201)
+
+
+@csrf_exempt
+@require_POST
+def edge_join_tenant_request_api(request):
+    """
+    Submits a sibling branch join request from a Clarity Retail LAN node to an existing Company tenant.
+    The request stays PENDING until approved on Retail Hub by a Tenant Admin (COMPANY_MANAGER) or System Admin.
+    Endpoint: POST /api/edge/join-request/
+    """
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid JSON payload.'}, status=400)
+
+    tenant_identifier = str(payload.get('tenant_domain') or payload.get('tenant_identifier') or payload.get('subdomain') or '').strip()
+    branch_code = re.sub(r'[^A-Z0-9_-]', '', str(payload.get('branch_code') or '').strip().upper())
+    branch_name = str(payload.get('branch_name') or '').strip()
+    manager_name = str(payload.get('manager_name') or '').strip()[:150]
+    phone = str(payload.get('phone') or '').strip()[:80]
+    email = str(payload.get('email') or '').strip().lower()
+    address = str(payload.get('address') or '').strip()
+    request_notes = str(payload.get('request_notes') or '').strip()
+    hardware_fingerprint = str(payload.get('hardware_fingerprint') or '').strip()[:128]
+    request_secret = str(payload.get('request_secret') or '').strip()
+
+    if not tenant_identifier:
+        return JsonResponse({'status': 'error', 'message': 'Target tenant domain or workspace subdomain is required.'}, status=400)
+    if not branch_code or not branch_name:
+        return JsonResponse({'status': 'error', 'message': 'Branch code and branch name are required.'}, status=400)
+    if len(request_secret) < 16:
+        return JsonResponse({'status': 'error', 'message': 'Valid request_secret is required.'}, status=400)
+
+    company = _resolve_company_for_join(tenant_identifier)
+    if not company:
+        return JsonResponse({
+            'status': 'error',
+            'message': f"No active tenant workspace found matching '{tenant_identifier}'. Please verify the tenant domain or subdomain."
+        }, status=404)
+
+    # Ensure branch_code does not already exist inside that tenant
+    with safe_schema_context(company.schema_name):
+        from branches.models import Branch
+        if Branch.objects.filter(branch_code__iexact=branch_code).exists():
+            return JsonResponse({
+                'status': 'error',
+                'message': f"Branch code '{branch_code}' is already registered under '{company.name}'. Please choose a unique branch code."
+            }, status=409)
+
+    with safe_schema_context('public'):
+        if BranchJoinRequest.objects.filter(company=company, branch_code__iexact=branch_code, status='PENDING').exists():
+            return JsonResponse({
+                'status': 'error',
+                'message': f"A pending join request for branch code '{branch_code}' already exists for '{company.name}'."
+            }, status=409)
+
+        join_req = BranchJoinRequest.objects.create(
+            company=company,
+            branch_code=branch_code[:50],
+            branch_name=branch_name[:150],
+            manager_name=manager_name,
+            phone=phone,
+            email=email,
+            address=address,
+            request_notes=request_notes,
+            hardware_fingerprint=hardware_fingerprint,
+            request_secret_hash=hash_join_secret(request_secret),
+            status='PENDING',
+        )
+        primary_domain = _primary_domain_for_company(company, request=request)
+
+    return JsonResponse({
+        'status': 'success',
+        'approval_status': 'PENDING',
+        'message': f"Join request submitted for '{company.name}'. Waiting for approval by a Tenant Admin or System Admin at Retail Hub.",
+        'request_id': str(join_req.id),
+        'company_name': company.name,
+        'schema_name': company.schema_name,
+        'domain': primary_domain,
+        'branch_code': join_req.branch_code,
+        'branch_name': join_req.branch_name,
+    }, status=201)
+
+
+@csrf_exempt
+@require_POST
+def edge_join_request_status_api(request):
+    """
+    Allows a requesting LAN node to check whether its pending sibling branch join request
+    has been approved or rejected. On APPROVED, returns the issued sync_token once and clears it.
+    Endpoint: POST /api/edge/join-status/
+    """
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid JSON payload.'}, status=400)
+
+    request_id = str(payload.get('request_id') or '').strip()
+    request_secret = str(payload.get('request_secret') or '').strip()
+    if not request_id or not request_secret:
+        return JsonResponse({'status': 'error', 'message': 'request_id and request_secret are required.'}, status=400)
+
+    with safe_schema_context('public'):
+        join_req = BranchJoinRequest.objects.select_related('company').filter(id=request_id).first()
+        if not join_req:
+            return JsonResponse({'status': 'error', 'message': 'Join request not found.'}, status=404)
+
+        provided_hash = hash_join_secret(request_secret)
+        if not hmac.compare_digest(join_req.request_secret_hash, provided_hash):
+            return JsonResponse({'status': 'error', 'message': 'Unauthorized: invalid request secret.'}, status=403)
+
+        primary_domain = _primary_domain_for_company(join_req.company, request=request)
+
+        if join_req.status == 'PENDING':
+            return JsonResponse({
+                'status': 'success',
+                'approval_status': 'PENDING',
+                'message': f"Still awaiting approval from '{join_req.company.name}' admins or Retail Hub System Admin.",
+                'company_name': join_req.company.name,
+                'domain': primary_domain,
+                'branch_code': join_req.branch_code,
+                'branch_name': join_req.branch_name,
+            })
+
+        if join_req.status == 'REJECTED':
+            return JsonResponse({
+                'status': 'success',
+                'approval_status': 'REJECTED',
+                'message': join_req.review_notes or 'Your branch join request was declined by the administrator.',
+                'review_notes': join_req.review_notes,
+                'company_name': join_req.company.name,
+                'domain': primary_domain,
+            })
+
+        # APPROVED: hand over issued_sync_token once and clear plaintext secret from queue
+        token_to_return = join_req.issued_sync_token
+        if token_to_return:
+            join_req.issued_sync_token = ''
+            join_req.token_claimed_at = timezone.now()
+            join_req.save(update_fields=['issued_sync_token', 'token_claimed_at', 'updated_at'])
+
+        return JsonResponse({
+            'status': 'success',
+            'approval_status': 'APPROVED',
+            'message': f"Branch '{join_req.branch_name}' [{join_req.branch_code}] approved for '{join_req.company.name}'!",
+            'company_name': join_req.company.name,
+            'schema_name': join_req.company.schema_name,
+            'domain': primary_domain,
+            'branch_id': join_req.approved_branch_id,
+            'branch_code': join_req.branch_code,
+            'branch_name': join_req.branch_name,
+            'is_main_branch': False,
+            'sync_token': token_to_return,
+            'already_claimed': not bool(token_to_return),
+        })
+
+
+def process_branch_join_decision(join_req: BranchJoinRequest, decision: str, reviewer: User, review_notes: str = ''):
+    """
+    Shared decision processor used by both Tenant Admins (COMPANY_MANAGER) and System Admins (is_superuser).
+    Returns (ok: bool, message: str, extra: dict).
+    """
+    decision = str(decision or '').strip().upper()
+    if decision not in ('APPROVED', 'REJECTED'):
+        return False, 'Decision must be APPROVED or REJECTED.', {}
+
+    if join_req.status != 'PENDING':
+        return False, f"This join request has already been {join_req.status.lower()}.", {}
+
+    now = timezone.now()
+    if decision == 'REJECTED':
+        with safe_schema_context('public'):
+            join_req.status = 'REJECTED'
+            join_req.reviewed_by = reviewer
+            join_req.reviewed_at = now
+            join_req.review_notes = review_notes or 'Declined by administrator.'
+            join_req.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'review_notes', 'updated_at'])
+        return True, f"Rejected join request for '{join_req.branch_name}' [{join_req.branch_code}].", {'status': 'REJECTED'}
+
+    # APPROVED: create sibling branch inside the target tenant schema
+    with safe_schema_context(join_req.company.schema_name):
+        from branches.models import Branch
+        if Branch.objects.filter(branch_code__iexact=join_req.branch_code).exists():
+            return False, f"Branch code '{join_req.branch_code}' already exists in '{join_req.company.name}'.", {}
+
+        branch = Branch.objects.create(
+            branch_code=join_req.branch_code,
+            name=join_req.branch_name,
+            manager_name=join_req.manager_name or None,
+            phone=join_req.phone or None,
+            email=join_req.email or None,
+            address=join_req.address or None,
+            is_headquarters=False,
+            is_main_branch=False,
+            hardware_fingerprint=join_req.hardware_fingerprint or None,
+            pairing_status='PAIRED_LOCKED' if join_req.hardware_fingerprint else 'UNPAIRED',
+            paired_at=now if join_req.hardware_fingerprint else None,
+            status='ACTIVE',
+        )
+        created_branch_id = str(branch.id)
+        created_sync_token = branch.sync_token
+
+    with safe_schema_context('public'):
+        join_req.status = 'APPROVED'
+        join_req.reviewed_by = reviewer
+        join_req.reviewed_at = now
+        join_req.review_notes = review_notes
+        join_req.approved_branch_id = created_branch_id
+        join_req.issued_sync_token = created_sync_token
+        join_req.save(update_fields=[
+            'status', 'reviewed_by', 'reviewed_at', 'review_notes',
+            'approved_branch_id', 'issued_sync_token', 'updated_at'
+        ])
+
+    return True, f"Approved '{join_req.branch_name}' [{join_req.branch_code}] as a sibling branch of '{join_req.company.name}'.", {
+        'status': 'APPROVED',
+        'branch_id': created_branch_id,
+        'branch_code': join_req.branch_code,
+    }
+
+
+@require_POST
+@login_required(login_url='user_login')
+def system_admin_review_join_request(request, request_id):
+    """
+    Allows a System Admin (is_superuser) to approve or reject any pending sibling branch join request.
+    """
+    if not request.user.is_superuser:
+        return JsonResponse({'type': 'error', 'message': 'Superuser privileges required.'}, status=403)
+
+    with safe_schema_context('public'):
+        join_req = get_object_or_404(BranchJoinRequest.objects.select_related('company'), id=request_id)
+
+    decision = (request.POST.get('decision') or '').strip().upper()
+    review_notes = (request.POST.get('notes') or '').strip()
+
+    ok, msg, extra = process_branch_join_decision(join_req, decision, request.user, review_notes)
+    if not ok:
+        return JsonResponse({'type': 'error', 'title': 'Review Failed', 'message': msg}, status=400)
+
+    return JsonResponse({
+        'type': 'success',
+        'title': f"Request {decision.capitalize()}",
+        'message': msg,
+        **extra,
+    })
+
 
 
 

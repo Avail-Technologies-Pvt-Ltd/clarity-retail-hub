@@ -672,6 +672,65 @@
             </div>
         </div>
 
+        <!-- Pending Sibling Branch Join Requests (Global Queue) -->
+        {% if pending_join_requests %}
+        <div class="hub-card" id="join-requests-section" style="border-left:4px solid #f59e0b; margin-bottom:24px;">
+            <div class="hub-card-header">
+                <div>
+                    <h3 style="font-size:1.1rem; font-weight:700; color:#f8fafc; display:flex; align-items:center; gap:8px;">
+                        <i class="fa-solid fa-code-branch" style="color:#fbbf24;"></i>
+                        Pending Sibling Branch Join Requests
+                        <span style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); font-size:.75rem; padding:2px 8px; border-radius:99px;">{{ pending_join_requests_count }}</span>
+                    </h3>
+                    <p style="color:#94a3b8; font-size:.8rem; margin-top:2px;">LAN edge installations waiting for Tenant Admin or System Admin approval to join a company workspace.</p>
+                </div>
+            </div>
+            <div class="hub-table-container">
+                <table class="hub-table">
+                    <thead>
+                        <tr>
+                            <th>Target Tenant</th>
+                            <th>Branch Code</th>
+                            <th>Branch Name</th>
+                            <th>Manager / Contact</th>
+                            <th>Notes</th>
+                            <th>Requested</th>
+                            <th style="text-align:right;">Decision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in pending_join_requests %}
+                        <tr>
+                            <td>
+                                <div style="font-weight:700; color:#f8fafc;">{{ req.company.name }}</div>
+                                <span class="schema-badge" style="font-size:.7rem;">{{ req.company.schema_name }}</span>
+                            </td>
+                            <td><code style="font-family:'JetBrains Mono',monospace; color:#fbbf24; font-weight:700;">{{ req.branch_code }}</code></td>
+                            <td style="font-weight:600; color:#e2e8f0;">{{ req.branch_name }}</td>
+                            <td style="font-size:.8rem; color:#cbd5e1;">
+                                <div>{{ req.manager_name|default:"—" }}</div>
+                                <div style="font-size:.72rem; color:#94a3b8;">{{ req.phone|default:"" }}{% if req.email %} &bull; {{ req.email }}{% endif %}</div>
+                            </td>
+                            <td style="font-size:.78rem; color:#94a3b8; max-width:220px;">{{ req.request_notes|default:"—" }}</td>
+                            <td style="font-size:.76rem; color:#94a3b8;">{{ req.created_at|timesince }} ago</td>
+                            <td style="text-align:right;">
+                                <div style="display:inline-flex; gap:6px;">
+                                    <button onclick="reviewGlobalJoinRequest('{{ req.id }}', '{{ req.branch_name|escapejs }}', '{{ req.company.name|escapejs }}', 'APPROVED')" class="btn-app-ghost" style="border-color:#10b981; color:#34d399; padding:5px 10px; font-size:.76rem;">
+                                        <i class="fa-solid fa-check"></i> Approve
+                                    </button>
+                                    <button onclick="reviewGlobalJoinRequest('{{ req.id }}', '{{ req.branch_name|escapejs }}', '{{ req.company.name|escapejs }}', 'REJECTED')" class="btn-app-ghost" style="border-color:#f43f5e; color:#fb7185; padding:5px 10px; font-size:.76rem;">
+                                        <i class="fa-solid fa-xmark"></i> Reject
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Managed Tenants Table -->
         <div class="hub-card" id="tenants-section">
             <div class="hub-card-header">
@@ -1591,6 +1650,50 @@
                 } catch (err) {
                     Swal.fire({ title: 'Error', text: err.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
                 }
+            }
+        }
+
+        async function reviewGlobalJoinRequest(requestId, branchName, companyName, decision) {
+            const isApprove = decision === 'APPROVED';
+            const result = await Swal.fire({
+                title: isApprove ? 'Approve Branch Join Request?' : 'Reject Branch Join Request?',
+                text: isApprove
+                    ? `Approve "${branchName}" to join "${companyName}" as a sibling branch and issue its sync key?`
+                    : `Reject join request from "${branchName}" for "${companyName}". Optionally enter a reason:`,
+                input: isApprove ? null : 'text',
+                inputPlaceholder: 'Reason for rejection (optional)...',
+                icon: isApprove ? 'question' : 'warning',
+                background: '#1e293b',
+                color: '#f8fafc',
+                showCancelButton: true,
+                confirmButtonColor: isApprove ? '#059669' : '#e11d48',
+                cancelButtonColor: '#475569',
+                confirmButtonText: isApprove ? 'Yes, Approve' : 'Yes, Reject',
+            });
+
+            if (!result.isConfirmed) return;
+
+            const fd = new FormData();
+            fd.append('decision', decision);
+            if (!isApprove && result.value) {
+                fd.append('notes', result.value);
+            }
+
+            try {
+                const res = await fetch(`/system-admin/join-requests/${requestId}/review/`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                    body: fd,
+                });
+                const data = await parseJsonResponse(res);
+                if (data.type === 'success') {
+                    await Swal.fire({ title: data.title || 'Done', text: data.message, icon: 'success', background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#0d9488' });
+                    window.location.reload();
+                } else {
+                    Swal.fire({ title: data.title || 'Error', text: data.message || 'Action failed.', icon: 'warning', background: '#1e293b', color: '#f8fafc' });
+                }
+            } catch (err) {
+                Swal.fire({ title: 'Error', text: err.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
             }
         }
     </script>

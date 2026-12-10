@@ -12,4 +12,5 @@ urlpatterns = [
     path('transfers/', views.transfers_buffer_view, name='transfers_buffer'),
     path('approvals/', views.approvals_list, name='approvals_list'),
     path('approvals/<int:approval_id>/review/', views.ajax_review_approval, name='review_approval'),
+    path('join-requests/<uuid:request_id>/review/', views.ajax_review_branch_join_request, name='review_branch_join_request'),
 ]

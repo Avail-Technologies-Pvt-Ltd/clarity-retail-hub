@@ -1,3 +1,5 @@
+import hashlib
+import uuid
 from django.db import models
 from django_tenants.models import TenantMixin, DomainMixin
 
@@ -111,5 +113,64 @@ class CommunityPlatform(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.server_url})"
+
+
+def hash_join_secret(raw_secret: str) -> str:
+    return hashlib.sha256(str(raw_secret or '').encode('utf-8')).hexdigest()
+
+
+class BranchJoinRequest(models.Model):
+    """
+    Shared-schema pending request submitted by a Clarity Retail LAN edge node
+    wishing to join an existing Company tenant as a sibling branch.
+    Reviewable by Tenant Admins (COMPANY_MANAGER) of that company OR System Admins (is_superuser).
+    """
+    STATUS_CHOICES = [
+        ('PENDING', 'Pending Approval'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='branch_join_requests')
+    branch_code = models.CharField(max_length=50, help_text="Requested unique branch code e.g. BYO-02")
+    branch_name = models.CharField(max_length=150, help_text="Requested store/branch name")
+    manager_name = models.CharField(max_length=150, blank=True, default='')
+    phone = models.CharField(max_length=80, blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+    address = models.TextField(blank=True, default='')
+    request_notes = models.TextField(blank=True, default='')
+    hardware_fingerprint = models.CharField(max_length=128, blank=True, default='')
+
+    # Secret hash used by the requesting LAN node to authenticate status polling & token claim
+    request_secret_hash = models.CharField(max_length=64)
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING', db_index=True)
+    reviewed_by = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_branch_join_requests'
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_notes = models.TextField(blank=True, default='')
+
+    # Populated upon approval; issued_sync_token is cleared once claimed by LAN
+    approved_branch_id = models.CharField(max_length=64, blank=True, default='')
+    issued_sync_token = models.CharField(max_length=128, blank=True, default='')
+    token_claimed_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Branch Join Request"
+        verbose_name_plural = "Branch Join Requests"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"[{self.status}] {self.branch_name} ({self.branch_code}) -> {self.company.name}"
+
 
 

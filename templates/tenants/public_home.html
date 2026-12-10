@@ -4,705 +4,1592 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Clarity Retail — Clarity Community Suite by Avail Technologies</title>
+    <title>Clarity Retail — Fast Offline In-Store, Synchronized Everywhere</title>
+    <meta name="description" content="Clarity Retail is a high-performance retail operating system. Sub-50ms offline counter checkouts and automotive part interchange, automatically synchronized with other branches and online management.">
     <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
     <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-page: #0b1120;
-            --bg-surface: #0f172a;
-            --bg-card: #1e293b;
-            --bg-card-hover: #24344d;
-            --border-color: #334155;
-            --border-highlight: #475569;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --teal-500: #14b8a6;
-            --teal-600: #0d9488;
+            --bg-body: #060913;
+            --bg-card: #0d1322;
+            --bg-surface: #0a0f1d;
+            --border-subtle: #1c2638;
+            --border-highlight: #2c3a52;
             --teal-400: #2dd4bf;
-            --sky-400: #38bdf8;
-            --sky-500: #0ea5e9;
-            --indigo-400: #818cf8;
-            --amber-400: #fbbf24;
+            --teal-500: #14b8a6;
+            --cyan-400: #38bdf8;
             --emerald-400: #34d399;
-        }
-        * { 
-            box-sizing: border-box; 
-            margin: 0; 
-            padding: 0;
-            scrollbar-width: thin;
-            scrollbar-color: #334155 transparent;
-        }
-        html {
-            scroll-behavior: smooth;
-            scrollbar-width: thin;
-            scrollbar-color: #334155 transparent;
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background-color: #334155;
-            border-radius: 99px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background-color: var(--teal-500);
-        }
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg-page);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
+            --amber-400: #fbbf24;
+            --rose-400: #fb7185;
+            --text-heading: #ffffff;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --radius-xl: 20px;
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-sm: 6px;
         }
 
-        /* Top Navigation Header - Always Sticky */
-        .header {
-            position: -webkit-sticky;
-            position: sticky;
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scrollbar-width: thin;
+            scrollbar-color: #2c3a52 transparent;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background-color: var(--bg-body);
+            overflow-x: clip;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: clip;
+            position: relative;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Ambient Glow & Grid */
+        .ambient-glow {
+            position: fixed;
             top: 0;
-            z-index: 1000;
-            background: rgba(15, 23, 42, 0.96);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border-bottom: 1px solid var(--border-color);
-            padding: 14px 40px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 0;
+            background: 
+                radial-gradient(circle at 50% -15%, rgba(20, 184, 166, 0.18) 0%, transparent 60%),
+                radial-gradient(circle at 90% 40%, rgba(14, 165, 233, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 10% 80%, rgba(99, 102, 241, 0.06) 0%, transparent 50%);
+        }
+
+        .ambient-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+            background-size: 56px 56px;
+        }
+
+        .page-wrap {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding-top: 62px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* ── Sticky Clean Header (Desktop & Mobile) ────────────────────────── */
+        .sticky-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            z-index: 9999;
+            background: rgba(6, 9, 19, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 12px 0;
+        }
+
+        .header-inner {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
-        }
-        .brand-container {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            text-decoration: none;
-        }
-        .brand-badge {
-            background: linear-gradient(135deg, #0d9488, #14b8a6);
-            color: white;
-            padding: 5px 12px;
-            border-radius: 6px;
-            font-weight: 800;
-            font-size: .85rem;
-            letter-spacing: .08em;
-        }
-        .brand-title {
-            font-size: 1.25rem;
-            font-weight: 800;
-            color: #f1f5f9;
-            letter-spacing: -0.02em;
-        }
-        .brand-sub {
-            font-size: .75rem;
-            color: var(--teal-400);
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: .05em;
-        }
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-        .btn-nav-link {
-            color: #cbd5e1;
-            text-decoration: none;
-            font-size: .88rem;
-            font-weight: 500;
-            padding: 8px 14px;
-            border-radius: 8px;
-            transition: all .15s ease;
-        }
-        .btn-nav-link:hover {
-            color: #ffffff;
-            background: rgba(255,255,255,0.05);
-        }
-        .btn-primary {
-            background-color: var(--teal-600);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            padding: 9px 20px;
-            font-size: .88rem;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all .15s ease;
-            box-shadow: 0 4px 14px -2px rgba(13, 148, 136, 0.4);
-        }
-        .btn-primary:hover {
-            background-color: var(--teal-500);
-            transform: translateY(-1px);
         }
 
-        /* Hero Section */
-        .hero {
-            padding: 80px 24px 60px;
-            text-align: center;
-            max-width: 980px;
-            margin: 0 auto;
+        .brand-link {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
         }
-        .suite-tag {
+
+        .brand-logo-img {
+            height: 34px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .btn-workspace-cta {
+            background: #ffffff;
+            color: #050811;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 7px 16px;
+            border-radius: var(--radius-sm);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+            box-shadow: 0 1px 6px rgba(255, 255, 255, 0.08);
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-workspace-cta:hover {
+            background: var(--teal-400);
+            color: #050811;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 10px rgba(45, 212, 191, 0.22);
+        }
+
+        /* ── Sentry-Inspired Bold Hero ─────────────────────────────────────── */
+        .hero {
+            padding: 80px 0 30px;
+            text-align: center;
+        }
+
+        .hero-hook {
             display: inline-flex;
             align-items: center;
             gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--teal-400);
             background: rgba(20, 184, 166, 0.12);
             border: 1px solid rgba(20, 184, 166, 0.35);
-            color: var(--teal-400);
-            font-size: .82rem;
-            font-weight: 700;
-            padding: 6px 16px;
-            border-radius: 20px;
+            padding: 5px 16px;
+            border-radius: 99px;
             margin-bottom: 24px;
-            letter-spacing: .03em;
         }
+
         .hero h1 {
-            font-size: 3.25rem;
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            line-height: 1.15;
-            margin-bottom: 20px;
-            background: linear-gradient(135deg, #ffffff 30%, #94a3b8 100%);
+            font-size: clamp(2.6rem, 6.2vw, 4.4rem);
+            font-weight: 900;
+            line-height: 1.08;
+            letter-spacing: -0.04em;
+            color: #ffffff;
+            max-width: 960px;
+            margin: 0 auto 24px;
+        }
+
+        .hero h1 .text-highlight {
+            color: var(--teal-400);
+            background: linear-gradient(135deg, #2dd4bf 0%, #38bdf8 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-        .hero h1 span {
-            color: var(--teal-400);
-            -webkit-text-fill-color: var(--teal-400);
-        }
-        .hero p {
-            font-size: 1.18rem;
+
+        .hero p.hero-sub {
+            font-size: clamp(1.05rem, 2.2vw, 1.25rem);
             color: var(--text-muted);
-            line-height: 1.65;
-            margin-bottom: 36px;
-            max-width: 780px;
-            margin-left: auto;
-            margin-right: auto;
+            max-width: 760px;
+            margin: 0 auto 34px;
+            line-height: 1.6;
+            font-weight: 400;
         }
+
         .hero-actions {
             display: flex;
+            align-items: center;
             justify-content: center;
             gap: 16px;
-            flex-wrap: wrap;
+            margin-bottom: 20px;
         }
-        .btn-large {
-            padding: 14px 32px;
-            font-size: 1rem;
-            border-radius: 10px;
+
+        .btn-hero-primary {
+            background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+            color: #ffffff;
+            font-size: 0.9rem;
             font-weight: 700;
-        }
-        .btn-secondary {
-            background: #1e293b;
-            color: #e2e8f0;
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 14px 28px;
-            font-size: 1rem;
-            font-weight: 600;
+            padding: 10px 22px;
+            border-radius: var(--radius-md);
             text-decoration: none;
             display: inline-flex;
             align-items: center;
-            gap: 10px;
-            transition: all .15s ease;
-        }
-        .btn-secondary:hover {
-            border-color: #64748b;
-            background: #273549;
-            color: white;
+            gap: 8px;
+            box-shadow: 0 2px 10px rgba(13, 148, 136, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: all 0.15s ease;
         }
 
-        /* Ecosystem Suite Section */
-        .section-container {
-            max-width: 1200px;
-            margin: 0 auto 70px;
-            padding: 0 24px;
-            width: 100%;
-        }
-        .section-title-wrap {
-            text-align: center;
-            margin-bottom: 48px;
-        }
-        .section-pretitle {
-            font-size: .8rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .1em;
-            color: var(--teal-500);
-            margin-bottom: 8px;
-        }
-        .section-title {
-            font-size: 2rem;
-            font-weight: 800;
-            color: #f8fafc;
-            letter-spacing: -0.02em;
-        }
-        .section-subtitle {
-            color: var(--text-muted);
-            font-size: .95rem;
-            margin-top: 10px;
-            max-width: 650px;
-            margin-left: auto;
-            margin-right: auto;
+        .btn-hero-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 14px rgba(20, 184, 166, 0.3);
+            background: linear-gradient(135deg, #0f766e 0%, #2dd4bf 100%);
         }
 
-        /* 5 Suite Pillars Grid */
-        .suite-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-            gap: 24px;
-            margin-bottom: 60px;
-        }
-        .suite-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 30px;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            transition: all .25s ease;
-        }
-        .suite-card:hover {
-            border-color: var(--teal-500);
-            transform: translateY(-4px);
-            box-shadow: 0 16px 32px -12px rgba(0,0,0,0.6);
-        }
-        .suite-card.featured {
-            border: 2px solid var(--teal-500);
-            background: linear-gradient(180deg, rgba(20,184,166,0.08) 0%, #1e293b 100%);
-        }
-        .suite-pill {
-            position: absolute;
-            top: -12px;
-            right: 24px;
-            background: linear-gradient(135deg, #0d9488, #14b8a6);
-            color: #fff;
-            font-size: .72rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            padding: 4px 12px;
-            border-radius: 20px;
-            letter-spacing: .06em;
-        }
-        .suite-icon {
-            width: 52px;
-            height: 52px;
-            border-radius: 12px;
+        /* Clean Single-Line Exploration Links (No Cluttered Button Columns) */
+        .hero-sub-links {
+            margin-bottom: 50px;
+            font-size: 0.88rem;
+            color: #64748b;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.5rem;
-            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 6px 12px;
         }
-        .suite-name {
-            font-size: 1.25rem;
+
+        .hero-sub-links a {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 2px 4px;
+            transition: color 0.15s ease;
+        }
+
+        .hero-sub-links a:hover {
+            color: var(--teal-400);
+            text-decoration: underline;
+        }
+
+        /* ── Hero Centerpiece: High-Fidelity Product UI Mockup ──────────────── */
+        .hero-product-stage {
+            margin-bottom: 100px;
+            position: relative;
+        }
+
+        .product-window {
+            background: #090e1a;
+            border: 1px solid var(--border-highlight);
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            box-shadow: 
+                0 30px 80px -20px rgba(0, 0, 0, 0.9),
+                0 0 0 1px rgba(255, 255, 255, 0.08);
+        }
+
+        .window-titlebar {
+            background: #111827;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .window-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .window-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+        }
+
+        .dot-close { background: #ef4444; }
+        .dot-min { background: #f59e0b; }
+        .dot-max { background: #10b981; }
+
+        .window-title {
+            font-size: 0.78rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .window-title strong {
+            color: var(--teal-400);
+        }
+
+        .window-canvas {
+            padding: 24px;
+            background: #070c17;
+        }
+
+        /* Simulated Counter POS Interior */
+        .pos-mockup-layout {
+            display: grid;
+            grid-template-columns: 2fr 1.15fr;
+            gap: 20px;
+        }
+
+        .pos-left {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .pos-search-mock {
+            background: #0f172a;
+            border: 1px solid var(--border-highlight);
+            border-radius: var(--radius-md);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .pos-search-query {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.95rem;
+            color: #ffffff;
+            flex-wrap: wrap;
+        }
+
+        .pos-search-query code {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--cyan-400);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .pos-results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .part-row {
+            background: #0d1424;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.15s ease;
+            gap: 12px;
+        }
+
+        .part-row.highlighted {
+            background: rgba(20, 184, 166, 0.08);
+            border-color: rgba(20, 184, 166, 0.45);
+        }
+
+        .part-main-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .part-brand-badge {
+            font-size: 0.65rem;
             font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 2px 7px;
+            border-radius: 4px;
+            display: inline-block;
+            width: fit-content;
+        }
+
+        .badge-oem { background: #0d9488; color: #fff; }
+        .badge-aftermarket { background: #0284c7; color: #fff; }
+
+        .part-title-text {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .part-sub-code {
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--cyan-400);
+        }
+
+        .part-stock-bin {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .part-price-tag {
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: #34d399;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .bin-coord {
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: var(--amber-400);
+            background: rgba(251, 191, 36, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid rgba(251, 191, 36, 0.25);
+            white-space: nowrap;
+        }
+
+        /* Right Cart & Payment Panel */
+        .pos-right-cart {
+            background: #0d1424;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .cart-header {
+            font-size: 0.8rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
             color: #f1f5f9;
+        }
+
+        .totals-block {
+            border-top: 1px solid rgba(51, 65, 85, 0.5);
+            padding-top: 14px;
+            margin-top: 20px;
+        }
+
+        .total-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
             margin-bottom: 6px;
         }
-        .suite-role {
-            font-size: .8rem;
-            font-weight: 600;
+
+        .total-usd {
+            font-size: 1.5rem;
+            font-weight: 900;
+            font-family: 'JetBrains Mono', monospace;
+            color: #ffffff;
+        }
+
+        .total-zig {
+            font-size: 0.95rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--cyan-400);
+        }
+
+        .fiscal-badge {
+            background: rgba(20, 184, 166, 0.12);
+            border: 1px solid rgba(20, 184, 166, 0.35);
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.74rem;
+        }
+
+        /* ── Sentry-Style Feature Stories ─────────────────────────────────── */
+        .feature-story {
+            padding: 90px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .story-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 56px;
+            align-items: center;
+        }
+
+        .story-row.reverse {
+            direction: rtl;
+        }
+
+        .story-row.reverse > * {
+            direction: ltr;
+        }
+
+        .story-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .story-eyebrow {
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--teal-400);
+        }
+
+        .story-heading {
+            font-size: clamp(2rem, 3.8vw, 2.9rem);
+            font-weight: 900;
+            line-height: 1.15;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+        }
+
+        .story-desc {
+            font-size: 1.08rem;
+            color: var(--text-muted);
+            line-height: 1.65;
+        }
+
+        /* ── Vertically Stacked Feature Points (Heading Top, Description Bottom) ── */
+        .feature-points-list {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            margin-top: 10px;
+        }
+
+        .feature-point-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .point-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.015em;
+        }
+
+        .point-header i {
+            color: var(--teal-400);
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .point-description {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            line-height: 1.6;
+            padding-left: 26px;
+        }
+
+        /* Story Visual Mockup Cards */
+        .story-visual-card {
+            background: #090e1a;
+            border: 1px solid var(--border-highlight);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        }
+
+        .story-visual-header {
+            background: #0f172a;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: #94a3b8;
+        }
+
+        .story-visual-body {
+            padding: 24px;
+        }
+
+        /* ── Reality Comparison Table ──────────────────────────────────────── */
+        .comparison-section {
+            padding: 90px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .comparison-header {
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto 50px;
+        }
+
+        .comparison-header h2 {
+            font-size: clamp(2rem, 4vw, 2.9rem);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            color: #ffffff;
             margin-bottom: 14px;
         }
-        .suite-desc {
-            font-size: .88rem;
+
+        .comparison-header p {
+            font-size: 1.08rem;
             color: var(--text-muted);
-            line-height: 1.6;
-            margin-bottom: 20px;
+        }
+
+        .table-responsive-wrap {
+            background: #090e1a;
+            border: 1px solid var(--border-highlight);
+            border-radius: var(--radius-lg);
+            overflow-x: auto;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        .clean-table {
+            width: 100%;
+            min-width: 680px;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+
+        .clean-table th {
+            padding: 16px 20px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            background: #0f172a;
+            border-bottom: 2px solid var(--border-subtle);
+        }
+
+        .clean-table td {
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+            vertical-align: middle;
+        }
+
+        .col-req { font-weight: 800; color: #ffffff; width: 26%; }
+        .col-generic { color: #f87171; width: 37%; line-height: 1.5; }
+        .col-clarity { color: var(--teal-400); font-weight: 600; width: 37%; line-height: 1.5; }
+
+        /* ── From the Engineering & Retail Blog ────────────────────────────── */
+        .blog-section {
+            padding: 90px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .blog-header {
+            text-align: center;
+            max-width: 760px;
+            margin: 0 auto 50px;
+        }
+
+        .blog-header h2 {
+            font-size: clamp(2rem, 3.8vw, 2.8rem);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+            margin-bottom: 12px;
+        }
+
+        .blog-header p {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+        }
+
+        .blog-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+            margin-bottom: 34px;
+        }
+
+        .blog-card-item {
+            background: #090e1a;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 28px 24px;
+            display: flex;
+            flex-direction: column;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .blog-card-item:hover {
+            border-color: var(--teal-500);
+            transform: translateY(-4px);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+        }
+
+        .blog-card-cat {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--teal-400);
+            margin-bottom: 10px;
+        }
+
+        .blog-card-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 12px;
+            line-height: 1.35;
+        }
+
+        .blog-card-excerpt {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.55;
+            margin-bottom: 22px;
             flex: 1;
         }
-        .suite-features {
+
+        .blog-card-footer {
+            border-top: 1px solid rgba(51, 65, 85, 0.4);
+            padding-top: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+
+        /* ── Final Call to Action ──────────────────────────────────────────── */
+        .cta-bottom-section {
+            padding: 70px 0 90px;
+        }
+
+        .cta-box {
+            background: radial-gradient(circle at 50% 0%, rgba(20, 184, 166, 0.22) 0%, rgba(13, 19, 34, 0.96) 80%);
+            border: 1px solid rgba(20, 184, 166, 0.4);
+            border-radius: var(--radius-xl);
+            padding: 64px 36px;
+            text-align: center;
+            box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9);
+        }
+
+        .cta-box h2 {
+            font-size: clamp(2.2rem, 4.5vw, 3.2rem);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+            margin-bottom: 16px;
+        }
+
+        .cta-box p {
+            font-size: 1.15rem;
+            color: #cbd5e1;
+            max-width: 660px;
+            margin: 0 auto 36px;
+            line-height: 1.6;
+        }
+
+        /* ── Site Footer ───────────────────────────────────────────────────── */
+        .site-footer {
+            background: #050811;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 50px 0 30px;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .footer-brand p {
+            margin-top: 14px;
+            color: #94a3b8;
+            font-size: 0.88rem;
+            line-height: 1.6;
+            max-width: 360px;
+        }
+
+        .footer-col h5 {
+            color: #f1f5f9;
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 16px;
+        }
+
+        .footer-col ul {
             list-style: none;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            font-size: .82rem;
-            color: #cbd5e1;
-            padding-top: 16px;
-            border-top: 1px solid var(--border-color);
-        }
-        .suite-features li {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .suite-features li i {
-            font-size: .75rem;
+            gap: 10px;
         }
 
-        /* Architecture Flow Diagram */
-        .arch-diagram {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 18px;
-            padding: 36px 28px;
-            margin-bottom: 60px;
-        }
-        .arch-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-            position: relative;
-        }
-        .arch-step {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            text-align: center;
-        }
-        .arch-step-num {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            background: var(--teal-600);
-            color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: .8rem;
-            font-weight: 800;
-            margin: 0 auto 12px;
-        }
-        .arch-step-title {
-            font-size: .95rem;
-            font-weight: 700;
-            color: #f1f5f9;
-            margin-bottom: 6px;
-        }
-        .arch-step-desc {
-            font-size: .78rem;
-            color: var(--text-muted);
-            line-height: 1.45;
-        }
-
-        /* Active Enterprises Grid */
-        .tenants-section {
-            background: var(--bg-surface);
-            border-radius: 18px;
-            border: 1px solid var(--border-color);
-            padding: 36px;
-            margin-bottom: 60px;
-        }
-        .tenants-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 18px;
-            margin-top: 24px;
-        }
-        .company-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 18px;
-            transition: all .15s ease;
-        }
-        .company-card:hover {
-            border-color: var(--teal-500);
-            transform: translateY(-2px);
-        }
-
-        /* Footer */
-        .footer {
-            margin-top: auto;
-            border-top: 1px solid var(--border-color);
-            background: var(--bg-surface);
-            padding: 36px 40px;
-            text-align: center;
-            font-size: .84rem;
-            color: #64748b;
-        }
-        .footer a {
-            color: var(--teal-400);
+        .footer-col a {
+            color: #94a3b8;
             text-decoration: none;
+            transition: color 0.15s ease;
         }
 
-        /* ── Comprehensive Mobile Responsiveness ────────────────── */
+        .footer-col a:hover {
+            color: var(--teal-400);
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(51, 65, 85, 0.4);
+            padding-top: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        /* ── Responsive Refinements ────────────────────────────────────────── */
         @media (max-width: 900px) {
-            .header {
-                padding: 12px 20px;
+            .story-row, .story-row.reverse {
+                grid-template-columns: 1fr;
+                gap: 40px;
+                direction: ltr !important;
+            }
+            .story-row.reverse > * {
+                direction: ltr !important;
+            }
+            .pos-mockup-layout {
+                grid-template-columns: 1fr;
+            }
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+            /* Skip the heavy POS desktop mockup on mobile & tablet viewports */
+            .hero-product-stage {
+                display: none !important;
             }
             .hero {
-                padding: 50px 20px 40px;
-            }
-            .hero h1 {
-                font-size: 2.35rem;
-            }
-            .hero p {
-                font-size: 1.05rem;
-            }
-            .suite-grid {
-                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-                gap: 18px;
-            }
-            .section-container {
-                padding: 0 20px;
-                margin-bottom: 50px;
+                padding: 40px 0 24px;
             }
         }
 
         @media (max-width: 680px) {
-            .header {
-                padding: 10px 14px;
+            .page-wrap {
+                padding-top: 50px;
             }
-            .brand-sub {
-                display: none;
+            .sticky-header {
+                padding: 9px 0;
             }
-            .brand-title {
-                font-size: 1.05rem;
+            .brand-logo-img {
+                height: 26px;
             }
-            .nav-links .btn-nav-link {
-                display: none;
-            }
-            .btn-primary {
-                padding: 7px 14px;
-                font-size: .82rem;
+            .btn-workspace-cta {
+                padding: 6px 12px;
+                font-size: 0.76rem;
+                gap: 5px;
+                box-shadow: 0 1px 4px rgba(255, 255, 255, 0.08);
             }
             .hero {
-                padding: 36px 14px 30px;
-            }
-            .suite-tag {
-                font-size: .72rem;
-                padding: 4px 12px;
-                margin-bottom: 16px;
+                padding: 28px 0 16px;
             }
             .hero h1 {
-                font-size: 1.85rem;
-                letter-spacing: -0.02em;
+                font-size: 1.95rem;
             }
-            .hero p {
-                font-size: .92rem;
-                margin-bottom: 24px;
+            .hero p.hero-sub {
+                font-size: 0.92rem;
+                margin-bottom: 20px;
             }
-            .hero-actions {
-                display: flex;
-                flex-direction: row;
-                flex-wrap: wrap;
+            .story-heading {
+                font-size: 1.65rem;
+            }
+            .story-desc {
+                font-size: 0.92rem;
+            }
+            .feature-story {
+                padding: 38px 0;
+            }
+            .point-header {
+                font-size: 0.98rem;
+            }
+            .point-description {
+                font-size: 0.86rem;
+                padding-left: 0;
+                margin-top: 4px;
+            }
+            .cta-box {
+                padding: 30px 16px;
+            }
+            .btn-hero-primary {
+                width: auto;
+                max-width: 100%;
                 justify-content: center;
-                align-items: center;
-                gap: 10px;
-                margin-top: 16px;
-            }
-            .hero-actions .btn-primary,
-            .hero-actions .btn-large,
-            .hero-actions .btn-secondary {
-                width: auto !important;
-                min-width: 140px;
-                max-width: 90vw;
-                justify-content: center;
-                padding: 10px 20px;
-                font-size: .84rem;
-                border-radius: 99px;
-            }
-            .section-container {
-                padding: 0 14px;
-                margin-bottom: 40px;
-            }
-            .section-title {
-                font-size: 1.45rem;
-            }
-            .section-subtitle {
-                font-size: .85rem;
-            }
-            .suite-grid {
-                grid-template-columns: 1fr;
-            }
-            .suite-card {
-                padding: 22px 18px;
-            }
-            .arch-diagram {
-                padding: 24px 16px;
-            }
-            .arch-grid {
-                grid-template-columns: 1fr;
-            }
-            .tenants-section {
-                padding: 22px 16px;
-            }
-            .tenants-grid {
-                grid-template-columns: 1fr;
-            }
-            .footer {
-                padding: 24px 16px;
-                font-size: .78rem;
+                padding: 9px 20px;
+                font-size: 0.86rem;
+                box-shadow: 0 2px 8px rgba(13, 148, 136, 0.2);
             }
         }
     </style>
 </head>
 <body>
+    <div class="ambient-glow"></div>
+    <div class="ambient-grid"></div>
 
-    <!-- Header Navigation -->
-    <header class="header">
-        <a href="/" class="brand-container" style="display:flex; align-items:center; gap:12px; text-decoration:none;">
-            <img src="{% static 'images/clarity-retail-logo.png' %}" alt="Clarity Retail" style="height:36px; width:auto; object-fit:contain; filter:drop-shadow(0 2px 8px rgba(0,0,0,0.4));">
-            <span style="font-size:.72rem; background:rgba(20,184,166,0.16); color:#2dd4bf; border:1px solid rgba(20,184,166,0.35); padding:2px 8px; border-radius:4px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;">Cloud Hub</span>
-        </a>
+    <div class="page-wrap">
+        <!-- ── Sticky Header (Logo + Workspace CTA Only) ───────────────────── -->
+        <header class="sticky-header">
+            <div class="container">
+                <div class="header-inner">
+                    <a href="/" class="brand-link">
+                        <img src="{% static 'images/clarity-retail-logo.png' %}" alt="Clarity Retail" class="brand-logo-img">
+                    </a>
 
-        <div class="nav-links">
-            <a href="#how-it-works" class="btn-nav-link"><i class="fa-solid fa-circle-info mr-1"></i> How System Works</a>
-            <a href="#suite" class="btn-nav-link">Community Suite</a>
-            {% if request.user.is_authenticated %}
-            <a href="{% url 'workspaces_list' %}" class="btn-primary">
-                <i class="fa-solid fa-layer-group"></i> My Workspaces
-            </a>
-            {% else %}
-            <a href="{% url 'user_login' %}" class="btn-primary">
-                <i class="fa-solid fa-right-to-bracket"></i> Sign In to System
-            </a>
-            {% endif %}
-        </div>
-    </header>
-
-    <!-- Hero Section -->
-    <section class="hero">
-        <div style="margin-bottom: 22px; display: flex; justify-content: center;">
-            <img src="{% static 'images/clarity-retail-logo.png' %}" alt="Clarity Retail" style="max-height: 75px; width: auto; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(0,0,0,0.6));">
-        </div>
-        <div class="suite-tag">
-            <i class="fa-solid fa-cube"></i> AVAIL TECHNOLOGIES CLARITY COMMUNITY SUITE
-        </div>
-        <h1>Unified Enterprise Retail &amp; <span>Cloud Chain Intelligence</span></h1>
-        <p>
-            Clarity Retail bridges offline-first store Point-of-Sale terminals with real-time multi-branch cloud analytics, cross-enterprise B2B replenishment, and logistics orchestration across the Clarity Community.
-        </p>
-
-        <div class="hero-actions">
-            {% if request.user.is_authenticated %}
-            <a href="{% url 'workspaces_list' %}" class="btn-primary btn-large">
-                <i class="fa-solid fa-layer-group"></i> Open My Workspaces
-            </a>
-            {% else %}
-            <a href="{% url 'user_login' %}" class="btn-primary btn-large">
-                <i class="fa-solid fa-right-to-bracket"></i> Proceed to Login
-            </a>
-            {% endif %}
-            <a href="#how-it-works" class="btn-secondary">
-                <i class="fa-solid fa-circle-question"></i> How the System Works
-            </a>
-        </div>
-    </section>
-
-    <!-- How The System Works: View Reports & Order Stock -->
-    <div id="how-it-works" class="section-container" style="margin-bottom: 50px;">
-        <div class="arch-diagram" style="margin-top:0;">
-            <div style="text-align: center; margin-bottom: 28px;">
-                <div style="font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--teal-500); margin-bottom: 6px;">
-                    What You Can Do
-                </div>
-                <h3 style="font-size: 1.65rem; font-weight: 800; color: #f1f5f9;">Chain Reports &amp; Stock Ordering</h3>
-                <p style="color: #94a3b8; font-size: .92rem; margin-top: 6px;">Everything you need to monitor store performance and replenish branch inventory</p>
-            </div>
-
-            <div class="arch-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
-                <div class="arch-step">
-                    <div class="arch-step-num"><i class="fa-solid fa-chart-line"></i></div>
-                    <div class="arch-step-title">View Consolidated Reports</div>
-                    <div class="arch-step-desc">Inspect multi-branch sales turnover, gross margins, inventory valuation, and cashier KPIs in real time across all physical stores.</div>
-                </div>
-
-                <div class="arch-step">
-                    <div class="arch-step-num"><i class="fa-solid fa-cart-flatbed"></i></div>
-                    <div class="arch-step-title">Order Stock from Central Nerve</div>
-                    <div class="arch-step-desc">Directly place B2B wholesale replenishment orders through the Clarity Exchange network, linking verified suppliers, manufacturers, and transporters.</div>
-                </div>
-            </div>
-            
-            <div style="text-align:center; margin-top:30px; padding-top:20px; border-top:1px solid rgba(51,65,85,0.6);">
-                <a href="{% url 'user_login' %}" class="btn-primary" style="padding:10px 24px; font-size:.9rem; border-radius:99px; display:inline-flex; width:auto; max-width:240px; justify-content:center;">
-                    <i class="fa-solid fa-right-to-bracket"></i> Sign In to System
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <!-- The 5 Pillars of Clarity Community Suite -->
-    <div id="suite" class="section-container">
-        <div class="section-title-wrap">
-            <div class="section-pretitle">Unified Digital Supply Chain</div>
-            <h2 class="section-title">The Clarity Community Suite Ecosystem</h2>
-            <p class="section-subtitle">
-                Engineered by Avail Technologies to eliminate retail supply friction from checkout counters to wholesale depots and delivery fleets.
-            </p>
-        </div>
-
-        <div class="suite-grid">
-            {% for p in platforms %}
-            <div class="suite-card {% if p.is_current_platform %}featured{% endif %}">
-                {% if p.badge_label %}
-                <div class="suite-pill" style="{% if not p.is_current_platform %}background:#334155; color:#cbd5e1; border:1px solid #475569;{% endif %}">
-                    {{ p.badge_label }}
-                </div>
-                {% endif %}
-
-                <div class="suite-icon" style="background: rgba(255,255,255,0.06); color: {{ p.accent_color }};">
-                    <i class="{{ p.icon_class }}"></i>
-                </div>
-
-                <h3 class="suite-name">{{ p.name }}</h3>
-                <div class="suite-role" style="color: {{ p.accent_color }};">{{ p.role_title }}</div>
-                <p class="suite-desc">{{ p.description }}</p>
-
-                <ul class="suite-features" style="margin-bottom: 20px;">
-                    {% if p.feature_1 %}
-                    <li><i class="fa-solid fa-circle-check" style="color:{{ p.accent_color }};"></i> {{ p.feature_1 }}</li>
-                    {% endif %}
-                    {% if p.feature_2 %}
-                    <li><i class="fa-solid fa-circle-check" style="color:{{ p.accent_color }};"></i> {{ p.feature_2 }}</li>
-                    {% endif %}
-                    {% if p.feature_3 %}
-                    <li><i class="fa-solid fa-circle-check" style="color:{{ p.accent_color }};"></i> {{ p.feature_3 }}</li>
-                    {% endif %}
-                </ul>
-
-                <!-- Server Link Controlled in Admin -->
-                <div style="margin-top:auto; padding-top:14px; border-top:1px solid var(--border-color);">
-                    {% if p.is_current_platform %}
-                        {% if request.user.is_authenticated %}
-                        <a href="{% url 'workspaces_list' %}" class="btn-primary" style="width:100%; justify-content:center; text-align:center;">
-                            <i class="fa-solid fa-arrow-right-to-bracket"></i> {{ p.server_label|default:"Access Workspaces" }}
-                        </a>
-                        {% else %}
-                        <a href="{% url 'user_login' %}" class="btn-primary" style="width:100%; justify-content:center; text-align:center;">
-                            <i class="fa-solid fa-right-to-bracket"></i> Sign In to Workspaces
-                        </a>
-                        {% endif %}
+                    {% if request.user.is_authenticated %}
+                    <a href="{% url 'workspaces_list' %}" class="btn-workspace-cta">
+                        <i class="fa-solid fa-layer-group"></i> My Workspaces
+                    </a>
                     {% else %}
-                    <a href="{{ p.server_url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="width:100%; justify-content:center; text-align:center; padding:10px 14px; font-size:.88rem; border-color:var(--border-color);">
-                        <i class="fa-solid fa-arrow-up-right-from-square" style="color:{{ p.accent_color }};"></i>
-                        <span>{{ p.server_label|default:"Launch Platform Server" }}</span>
+                    <a href="{% url 'user_login' %}" class="btn-workspace-cta">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Workspaces
                     </a>
                     {% endif %}
                 </div>
             </div>
-            {% empty %}
-            <div style="grid-column: 1/-1; text-align:center; padding:32px; color:#64748b;">
-                No community platform servers listed yet.
-            </div>
-            {% endfor %}
-        </div>
-    </div>
+        </header>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div style="margin-bottom: 8px;">
-            <strong>Clarity Community Suite</strong> &bull; Crafted by <a href="#">Avail Technologies (Pvt) Ltd</a>
-        </div>
-        <div>
-            Clarity Retail LAN &bull; Clarity Retail Hub &bull; Clarity Wholesale &bull; Clarity Transporter &bull; Clarity Exchange
-        </div>
-    </footer>
+        <!-- ── Sentry-Style Hero Section ────────────────────────────────────── -->
+        <section class="hero">
+            <div class="container">
+                <div class="hero-hook">
+                    <i class="fa-solid fa-bolt"></i> The In-Store Counter &amp; Cloud Retail Operating System
+                </div>
+
+                <h1>
+                    Your store counter, connected everywhere.<br>
+                    <span class="text-highlight">Fast offline. Synchronized online.</span>
+                </h1>
+
+                <p class="hero-sub">
+                    Clarity Retail is a single, complete system. It installs directly on your store counters for sub-50ms offline checkouts, automotive part lookups, and thermal receipts—and automatically synchronizes with your other branches and online portal so you can monitor cash flow, track stock transfers, and oversee your business from anywhere.
+                </p>
+
+                <div class="hero-actions">
+                    {% if request.user.is_authenticated %}
+                    <a href="{% url 'workspaces_list' %}" class="btn-hero-primary">
+                        <i class="fa-solid fa-layer-group"></i> Open Your Workspaces
+                    </a>
+                    {% else %}
+                    <a href="{% url 'user_login' %}" class="btn-hero-primary">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Workspaces
+                    </a>
+                    {% endif %}
+                </div>
+
+                <!-- Clean Single-Line Navigation Links (No Cluttered Columns of Buttons) -->
+                <div class="hero-sub-links">
+                    <span>Explore Platform:</span>
+                    <a href="{% url 'public_pricing' %}">Pricing &amp; Plans</a> &bull;
+                    <a href="{% url 'public_requirements' %}">Hardware Specs</a> &bull;
+                    <a href="{% url 'public_how_it_works' %}">Architecture</a> &bull;
+                    <a href="{% url 'public_blog_list' %}">Retail Blog</a>
+                </div>
+
+                <!-- ── Hero Centerpiece: High-Fidelity Product UI Mockup ───────── -->
+                <div class="hero-product-stage">
+                    <div class="product-window">
+                        <div class="window-titlebar">
+                            <div class="window-dots">
+                                <span class="window-dot dot-close"></span>
+                                <span class="window-dot dot-min"></span>
+                                <span class="window-dot dot-max"></span>
+                            </div>
+                            <div class="window-title">
+                                <span>HARARE MAIN STORE &bull; COUNTER TERMINAL #01</span>
+                                <span>&bull;</span>
+                                <span>ENGINE: <strong>LOCAL (SUB-50ms)</strong></span>
+                                <span>&bull;</span>
+                                <span>SYNC: <strong style="color:var(--cyan-400);">ACTIVE</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="window-canvas">
+                            <div class="pos-mockup-layout">
+                                <!-- POS Search & Results -->
+                                <div class="pos-left">
+                                    <div class="pos-search-mock">
+                                        <div class="pos-search-query">
+                                            <i class="fa-solid fa-magnifying-glass" style="color:var(--teal-400);"></i>
+                                            <span>Lookup:</span>
+                                            <code>04465-0K360</code>
+                                            <span style="color:#64748b;">&bull; Toyota Hilux GD-6 Front Brake Pads</span>
+                                        </div>
+                                        <span style="font-size:0.75rem; color:#10b981; font-family:'JetBrains Mono', monospace; font-weight:700;">
+                                            &lt; 18ms latency
+                                        </span>
+                                    </div>
+
+                                    <div class="pos-results-list">
+                                        <!-- Row 1: Highlighted OEM -->
+                                        <div class="part-row highlighted">
+                                            <div class="part-main-info">
+                                                <span class="part-brand-badge badge-oem">Toyota Genuine OEM</span>
+                                                <div class="part-title-text">Front Brake Pad Set (Hilux GD-6 / Fortuner)</div>
+                                                <div class="part-sub-code">Part #: 04465-0K360 &bull; 6 sets in stock</div>
+                                            </div>
+                                            <div class="part-stock-bin">
+                                                <div class="part-price-tag">$85.00</div>
+                                                <div class="bin-coord"><i class="fa-solid fa-location-dot"></i> Aisle B &bull; Bin 14</div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Row 2: Premium Interchange -->
+                                        <div class="part-row">
+                                            <div class="part-main-info">
+                                                <span class="part-brand-badge badge-aftermarket">Ferodo Premier</span>
+                                                <div class="part-title-text">Ferodo Premier Ceramic Brake Pads</div>
+                                                <div class="part-sub-code">Cross: FDB4681 / D1354 &bull; 18 sets in stock</div>
+                                            </div>
+                                            <div class="part-stock-bin">
+                                                <div class="part-price-tag">$45.00</div>
+                                                <div class="bin-coord"><i class="fa-solid fa-location-dot"></i> Aisle B &bull; Bin 16</div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Row 3: Value Interchange -->
+                                        <div class="part-row">
+                                            <div class="part-main-info">
+                                                <span class="part-brand-badge" style="background:#475569; color:#fff;">Safeline Fleet</span>
+                                                <div class="part-title-text">Safeline Heavy Duty Brake Pads</div>
+                                                <div class="part-sub-code">Cross: D1102 / GDB3364 &bull; 32 sets in stock</div>
+                                            </div>
+                                            <div class="part-stock-bin">
+                                                <div class="part-price-tag">$28.00</div>
+                                                <div class="bin-coord"><i class="fa-solid fa-location-dot"></i> Aisle B &bull; Bin 20</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- POS Cart & Checkout Panel -->
+                                <div class="pos-right-cart">
+                                    <div>
+                                        <div class="cart-header">
+                                            <span>Active Ticket #1042</span>
+                                            <span style="color:#22c55e;">Counter #01</span>
+                                        </div>
+                                        <div class="cart-item">
+                                            <span>1x Toyota Brake Pad Set</span>
+                                            <strong>$85.00</strong>
+                                        </div>
+                                        <div class="cart-item" style="color:#94a3b8; font-size:0.78rem;">
+                                            <span>&bull; Pick Slip: Runner Aisle B-14</span>
+                                            <span style="color:#38bdf8;">Printed</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="totals-block">
+                                        <div class="total-line">
+                                            <span style="font-size:0.85rem; color:#94a3b8;">Total (USD):</span>
+                                            <span class="total-usd">$85.00</span>
+                                        </div>
+                                        <div class="total-line">
+                                            <span style="font-size:0.85rem; color:#94a3b8;">Dual Tender (ZiG):</span>
+                                            <span class="total-zig">ZiG 1,190.00</span>
+                                        </div>
+                                        <div style="font-size:0.75rem; color:#cbd5e1; margin-top:8px;">
+                                            Settled: <strong>$50.00 USD Cash + ZiG 490 EcoCash</strong>
+                                        </div>
+
+                                        <div class="fiscal-badge">
+                                            <i class="fa-solid fa-qrcode" style="font-size:1.4rem; color:var(--teal-400);"></i>
+                                            <div>
+                                                <strong style="color:#fff; display:block;">ZIMRA FDMS SIGNED</strong>
+                                                <span style="color:#94a3b8;">Sig: 7f3a9e2d... &bull; Verified</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Feature Story 1: Sub-50ms Counter Speed & Offline Autonomy ────── -->
+        <section class="feature-story">
+            <div class="container">
+                <div class="story-row">
+                    <div class="story-copy">
+                        <div class="story-eyebrow">Local Counter Performance</div>
+                        <h2 class="story-heading">Your internet drops.<br>Your counter never notices.</h2>
+                        <p class="story-desc">
+                            Generic cloud-only POS systems send every barcode scan to a remote server. When your fiber cable is severed or cellular data lags, your cashiers stare at spinning wheels and queues spill out into the street.
+                        </p>
+
+                        <!-- Vertically Stacked Feature Points (Heading Top, Description Bottom) -->
+                        <div class="feature-points-list">
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Sub-50ms Local Execution
+                                </div>
+                                <div class="point-description">
+                                    Local database engine processes ticket items, discounts, and thermal receipt printing in milliseconds with zero network roundtrips.
+                                </div>
+                            </div>
+
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> 100% Offline Autonomy
+                                </div>
+                                <div class="point-description">
+                                    Sell, issue receipts, and run your store with zero internet connection for days or weeks. Local execution never halts during ISP cuts.
+                                </div>
+                            </div>
+
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Silent Background Cloud Push
+                                </div>
+                                <div class="point-description">
+                                    Once internet connection restores, an encrypted background daemon streams transactions to your online dashboard without interrupting cashiers.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Screenshot Mockup: Local Engine Status -->
+                    <div class="story-visual-card">
+                        <div class="story-visual-header">
+                            <span><i class="fa-solid fa-server mr-1"></i> STANDALONE IN-STORE ENGINE</span>
+                            <span style="color:#22c55e;"><i class="fa-solid fa-circle mr-1"></i> ZERO NETWORK LAG</span>
+                        </div>
+                        <div class="story-visual-body">
+                            <div style="background:#0f172a; border:1px solid var(--border-subtle); border-radius:8px; padding:16px; margin-bottom:14px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                    <span style="font-size:0.8rem; font-weight:700; color:#94a3b8;">INTERNAL NETWORK STATUS:</span>
+                                    <span style="font-size:0.75rem; background:#1e293b; color:#38bdf8; padding:2px 8px; border-radius:4px; font-family:'JetBrains Mono', monospace;">ISP FIBER OFFLINE</span>
+                                </div>
+                                <div style="font-size:1.1rem; font-weight:800; color:#ffffff;">
+                                    Terminal Operating at Full Capacity
+                                </div>
+                                <div style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">
+                                    All checkouts, ESC/POS thermal printing, and ZIMRA cryptographic signings executing locally.
+                                </div>
+                            </div>
+
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                                <div style="background:#0d1424; border:1px solid var(--border-subtle); border-radius:8px; padding:14px;">
+                                    <div style="font-size:0.72rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Counter Latency</div>
+                                    <div style="font-size:1.6rem; font-weight:900; color:#34d399; font-family:'JetBrains Mono', monospace;">14ms</div>
+                                </div>
+                                <div style="background:#0d1424; border:1px solid var(--border-subtle); border-radius:8px; padding:14px;">
+                                    <div style="font-size:0.72rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Queued Cloud Deltas</div>
+                                    <div style="font-size:1.6rem; font-weight:900; color:var(--cyan-400); font-family:'JetBrains Mono', monospace;">42 tickets</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Feature Story 2: Motor Spares Part Number Interchange ─────────── -->
+        <section class="feature-story">
+            <div class="container">
+                <div class="story-row reverse">
+                    <div class="story-copy">
+                        <div class="story-eyebrow">Intelligent Part Lookup</div>
+                        <h2 class="story-heading">Never turn a customer away because an OEM code changed.</h2>
+                        <p class="story-desc">
+                            General retail barcode scanners fail in motor spares and technical retail because one part fits dozens of vehicles under multiple brand references. Clarity indexes over 60,000 automotive cross-references directly on the counter screen.
+                        </p>
+
+                        <!-- Vertically Stacked Feature Points (Heading Top, Description Bottom) -->
+                        <div class="feature-points-list">
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Multi-Brand Part Cross-Referencing
+                                </div>
+                                <div class="point-description">
+                                    Instant live search across OEM codes, superseded parts, and aftermarket alternatives (Bosch, Ferodo, NGK, GMB, Denso).
+                                </div>
+                            </div>
+
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Vehicle Fitment Matcher
+                                </div>
+                                <div class="point-description">
+                                    Filter parts by Make, Model, Year, and Engine Code to eliminate wrong-part customer returns and restocking disputes.
+                                </div>
+                            </div>
+
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Aisle, Rack &amp; Bin Warehouse Locators
+                                </div>
+                                <div class="point-description">
+                                    Shelf and bin coordinates print directly on runner pick slips, cutting customer counter waiting times from minutes down to 30 seconds.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Screenshot Mockup: Part Interchange & Bin Slot -->
+                    <div class="story-visual-card">
+                        <div class="story-visual-header">
+                            <span><i class="fa-solid fa-car-burst mr-1"></i> PART INTERCHANGE &amp; BIN LOCATOR</span>
+                            <span style="color:var(--amber-400);"><i class="fa-solid fa-location-dot mr-1"></i> RUNNER PICK SLIP</span>
+                        </div>
+                        <div class="story-visual-body">
+                            <div style="background:#0f172a; border:1px solid var(--border-subtle); border-radius:8px; padding:14px; margin-bottom:12px;">
+                                <div style="font-size:0.75rem; color:#38bdf8; font-family:'JetBrains Mono', monospace; margin-bottom:4px;">FITMENT VERIFIED: TOYOTA HILUX / FORTUNER 2.8 D-4D (2016-2023)</div>
+                                <div style="font-size:1.05rem; font-weight:800; color:#ffffff;">Compatible Interchange Stock:</div>
+                            </div>
+
+                            <div style="display:flex; flex-direction:column; gap:8px;">
+                                <div style="background:#0d1424; border:1px solid var(--border-subtle); border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
+                                    <div>
+                                        <div style="font-size:0.85rem; font-weight:700; color:#fff;">Toyota Genuine 04465-0K360</div>
+                                        <div style="font-size:0.72rem; color:#94a3b8;">6 in stock</div>
+                                    </div>
+                                    <span style="background:rgba(251,191,36,0.15); color:var(--amber-400); padding:3px 8px; border-radius:4px; font-size:0.75rem; font-weight:800;">
+                                        Aisle B &bull; Bin 14
+                                    </span>
+                                </div>
+
+                                <div style="background:#0d1424; border:1px solid var(--border-subtle); border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
+                                    <div>
+                                        <div style="font-size:0.85rem; font-weight:700; color:#fff;">Ferodo Premier FDB4681</div>
+                                        <div style="font-size:0.72rem; color:#94a3b8;">18 in stock</div>
+                                    </div>
+                                    <span style="background:rgba(251,191,36,0.15); color:var(--amber-400); padding:3px 8px; border-radius:4px; font-size:0.75rem; font-weight:800;">
+                                        Aisle B &bull; Bin 16
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Feature Story 3: Multi-Branch Sync & In-Transit Buffer ─────────── -->
+        <section class="feature-story">
+            <div class="container">
+                <div class="story-row">
+                    <div class="story-copy">
+                        <div class="story-eyebrow">Multi-Branch Control</div>
+                        <h2 class="story-heading">What leaves the dispatch bay stays accounted for.</h2>
+                        <p class="story-desc">
+                            When stock moves between branches, manual phone calls and paper manifests create a black hole where inventory disappears. Clarity Retail locks dispatched goods into an audited, real-time Cloud Transfer Buffer.
+                        </p>
+
+                        <!-- Vertically Stacked Feature Points (Heading Top, Description Bottom) -->
+                        <div class="feature-points-list">
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Live In-Transit Transfer Buffer
+                                </div>
+                                <div class="point-description">
+                                    Dispatched items leave source stock and enter an audited in-transit cloud buffer, remaining fully accounted for while in transit.
+                                </div>
+                            </div>
+
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Zero-Shrinkage Receiving Verification
+                                </div>
+                                <div class="point-description">
+                                    Receiving branch clerks scan barcodes upon delivery. Any variance instantly locks the consignment manifest and alerts management.
+                                </div>
+                            </div>
+
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Consolidated Multi-Store Control
+                                </div>
+                                <div class="point-description">
+                                    Monitor live gross sales, margins, and branch comparative rankings across every store from your smartphone or laptop.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Screenshot Mockup: Live In-Transit Buffer -->
+                    <div class="story-visual-card">
+                        <div class="story-visual-header">
+                            <span><i class="fa-solid fa-boxes-packing mr-1"></i> CLOUD HUB &bull; TRANSFER BUFFER</span>
+                            <span style="color:#fbbf24;"><i class="fa-solid fa-truck-fast mr-1"></i> IN-TRANSIT</span>
+                        </div>
+                        <div class="story-visual-body">
+                            <div style="background:#0f172a; border:1px solid var(--border-subtle); border-radius:8px; padding:16px; margin-bottom:14px;">
+                                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                                    <span style="font-size:0.75rem; font-family:'JetBrains Mono', monospace; color:var(--cyan-400);">MANIFEST #TRF-2026-089</span>
+                                    <span style="font-size:0.75rem; color:#fbbf24; font-weight:800;">BUFFER VALUATION: $1,400.00</span>
+                                </div>
+                                <div style="font-size:1.05rem; font-weight:800; color:#fff;">
+                                    Harare Main &rarr; Bulawayo Distribution Depot
+                                </div>
+                                <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">
+                                    50x Ferodo Premier Pads &bull; 20x KYB Shock Absorbers &bull; Driver: T. Moyo
+                                </div>
+                            </div>
+
+                            <div style="background:#0d1424; border:1px solid rgba(20,184,166,0.3); border-radius:8px; padding:12px 16px; font-size:0.82rem; color:#cbd5e1; display:flex; align-items:center; justify-content:space-between;">
+                                <span><i class="fa-solid fa-barcode mr-2" style="color:var(--teal-400);"></i> Receiving Bay Barcode Verification</span>
+                                <span style="color:#34d399; font-weight:700;">Awaiting Scan</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Feature Story 4: Dual-Currency Split Cash Drawers ──────────────── -->
+        <section class="feature-story">
+            <div class="container">
+                <div class="story-row reverse">
+                    <div class="story-copy">
+                        <div class="story-eyebrow">Financial Accuracy</div>
+                        <h2 class="story-heading">Zero drawer shortages. Native split-tender balancing.</h2>
+                        <p class="story-desc">
+                            Multi-currency retail in Zimbabwe requires more than a currency toggle. Clarity Retail balances independent physical vaults for USD Cash, ZiG, Nostro Swipe, and EcoCash to protect your gross margins.
+                        </p>
+
+                        <!-- Vertically Stacked Feature Points (Heading Top, Description Bottom) -->
+                        <div class="feature-points-list">
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Independent Cash Vault Drawers
+                                </div>
+                                <div class="point-description">
+                                    Physical USD notes and local ZiG cash are counted and reconciled in separate drawers with independent shift closure balancing.
+                                </div>
+                            </div>
+
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Seamless Multi-Tender Settlement
+                                </div>
+                                <div class="point-description">
+                                    Accept partial payment in USD cash and the remainder in ZiG EcoCash or Nostro Swipe on the same ticket without manual conversions.
+                                </div>
+                            </div>
+
+                            <div class="feature-point-item">
+                                <div class="point-header">
+                                    <i class="fa-solid fa-circle-check"></i> Protected FIFO Landed Margins
+                                </div>
+                                <div class="point-description">
+                                    Discrete batch consignment costing shields your profit margins from exchange rate swings on imported automotive stock.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Screenshot Mockup: Dual Currency Cash Vault -->
+                    <div class="story-visual-card">
+                        <div class="story-visual-header">
+                            <span><i class="fa-solid fa-money-bill-transfer mr-1"></i> CASH DRAWER VAULT RECONCILIATION</span>
+                            <span style="color:#34d399;"><i class="fa-solid fa-check mr-1"></i> ZERO VARIANCE</span>
+                        </div>
+                        <div class="story-visual-body">
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                                <div style="background:#0f172a; border:1px solid var(--border-subtle); border-radius:8px; padding:14px;">
+                                    <div style="font-size:0.74rem; color:#94a3b8; font-weight:700; text-transform:uppercase;">Physical USD Vault</div>
+                                    <div style="font-size:1.45rem; font-weight:900; color:#ffffff; font-family:'JetBrains Mono', monospace; margin:4px 0;">$3,420.00</div>
+                                    <div style="font-size:0.72rem; color:#34d399;">Balanced &bull; 0.00 variance</div>
+                                </div>
+                                <div style="background:#0f172a; border:1px solid var(--border-subtle); border-radius:8px; padding:14px;">
+                                    <div style="font-size:0.74rem; color:#94a3b8; font-weight:700; text-transform:uppercase;">Physical ZiG Vault</div>
+                                    <div style="font-size:1.45rem; font-weight:900; color:var(--cyan-400); font-family:'JetBrains Mono', monospace; margin:4px 0;">ZiG 47,880</div>
+                                    <div style="font-size:0.72rem; color:#34d399;">Balanced &bull; 0.00 variance</div>
+                                </div>
+                            </div>
+
+                            <div style="background:#0d1424; border:1px solid var(--border-subtle); border-radius:6px; padding:10px 14px; font-size:0.78rem; color:#94a3b8; display:flex; justify-content:space-between;">
+                                <span>Electronic Tenders (Nostro / EcoCash):</span>
+                                <strong style="color:#fff;">USD $1,850.00 &bull; EcoCash ZiG 18,200</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Reality Check: Comparison Table ──────────────────────────────── -->
+        <section class="comparison-section">
+            <div class="container">
+                <div class="comparison-header">
+                    <h2>Why Generic POS Fails in Spares &amp; Retail</h2>
+                    <p>
+                        Supermarket software and pure-cloud apps fail when internet cables drop or cashiers must find substitute vehicle parts.
+                    </p>
+                </div>
+
+                <div class="table-responsive-wrap">
+                    <table class="clean-table">
+                        <thead>
+                            <tr>
+                                <th style="width:26%;">Operational Requirement</th>
+                                <th style="width:37%; color:#f87171;"><i class="fa-solid fa-xmark mr-1"></i> Generic Supermarket / Pure-Cloud POS</th>
+                                <th style="width:37%; color:#34d399;"><i class="fa-solid fa-check mr-1"></i> Clarity Retail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="col-req">Internet Downtime Resilience</td>
+                                <td class="col-generic">Freezes counter checkout immediately when fiber or cellular data lags. Sales are lost.</td>
+                                <td class="col-clarity">100% Autonomous local engine. Cashiers continue selling and printing receipts at sub-50ms speed offline.</td>
+                            </tr>
+                            <tr>
+                                <td class="col-req">Part Number &amp; Interchange Lookup</td>
+                                <td class="col-generic">Single barcode scan only. If a customer provides a part code or barcode is missing, cashiers are blind.</td>
+                                <td class="col-clarity">Instant multi-query lookup across OEM codes, aftermarket crosses (Ferodo, Bosch, NGK), and vehicle fitments.</td>
+                            </tr>
+                            <tr>
+                                <td class="col-req">Warehouse Stock Retrieval</td>
+                                <td class="col-generic">No bin slots. Counter staff must walk back into dark warehouse aisles and search boxes manually.</td>
+                                <td class="col-clarity">Exact Aisle, Rack, Shelf, and Bin Slot displayed on the counter screen and printed on runner pick slips.</td>
+                            </tr>
+                            <tr>
+                                <td class="col-req">Multi-Branch Stock Transfers</td>
+                                <td class="col-generic">Manual phone calls or spreadsheets. Stock disappears in transit between stores without accountability.</td>
+                                <td class="col-clarity">Live In-Transit Buffer. Stock stays tracked and visible until verified and received at destination store.</td>
+                            </tr>
+                            <tr>
+                                <td class="col-req">Multi-Currency &amp; Split Payments</td>
+                                <td class="col-generic">Single currency locked or awkward manual calculator conversions resulting in drawer shortages.</td>
+                                <td class="col-clarity">Native dual-drawer tracking for USD Cash, ZiG, Swipe, and EcoCash with real-time cross-rates.</td>
+                            </tr>
+                            <tr>
+                                <td class="col-req">Fiscal Tax Authority Signing</td>
+                                <td class="col-generic">Expensive clunky external hardware required; fails to sync when network connection fluctuates.</td>
+                                <td class="col-clarity">Integrated ZIMRA FDMS cryptographic signing with automated offline event queuing and verifiable QR receipts.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── From the Engineering & Retail Blog ────────────────────────────── -->
+        <section class="blog-section">
+            <div class="container">
+                <div class="blog-header">
+                    <div style="font-size:0.8rem; font-weight:800; color:var(--teal-400); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">
+                        Engineering Insights
+                    </div>
+                    <h2>From the Clarity Retail Blog</h2>
+                    <p>
+                        Practical engineering guides and real-world operational strategies for retail and automotive motor spares businesses.
+                    </p>
+                </div>
+
+                <div class="blog-cards-grid">
+                    {% for post in blog_posts %}
+                    <a href="{% url 'public_blog_detail' slug=post.slug %}" class="blog-card-item">
+                        <div class="blog-card-cat"><i class="fa-solid fa-tag mr-1"></i> {{ post.category }}</div>
+                        <h3 class="blog-card-title">{{ post.title }}</h3>
+                        <p class="blog-card-excerpt">{{ post.excerpt }}</p>
+                        <div class="blog-card-footer">
+                            <span><i class="fa-solid fa-clock mr-1"></i> {{ post.read_time }}</span>
+                            <span style="color:var(--teal-400); font-weight:700;">Read Article &rarr;</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+
+                <div style="text-align:center;">
+                    <a href="{% url 'public_blog_list' %}" style="display:inline-flex; align-items:center; gap:8px; font-size:0.9rem; font-weight:700; color:var(--teal-400); text-decoration:none; padding:10px 20px; border-radius:99px; border:1px solid rgba(20,184,166,0.3); background:rgba(20,184,166,0.08);">
+                        <i class="fa-solid fa-book-open"></i> Browse All Engineering Articles &rarr;
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Final Call to Action ──────────────────────────────────────────── -->
+        <section class="cta-bottom-section">
+            <div class="container">
+                <div class="cta-box">
+                    <h2>Deploy Clarity Retail in Your Stores</h2>
+                    <p>
+                        Experience the unbreakable speed of an autonomous counter terminal combined with the command of live cloud multi-branch synchronization.
+                    </p>
+
+                    <div>
+                        {% if request.user.is_authenticated %}
+                        <a href="{% url 'workspaces_list' %}" class="btn-hero-primary">
+                            <i class="fa-solid fa-layer-group"></i> Open Your Workspaces
+                        </a>
+                        {% else %}
+                        <a href="{% url 'user_login' %}" class="btn-hero-primary">
+                            <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Workspaces
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Site Footer ───────────────────────────────────────────────────── -->
+        <footer class="site-footer">
+            <div class="container">
+                <div class="footer-grid">
+                    <div class="footer-brand">
+                        <img src="{% static 'images/clarity-retail-logo.png' %}" alt="Clarity Retail" style="height:32px; width:auto;">
+                        <p>
+                            Clarity Retail is a high-resilience retail and automotive operating system crafted by <strong>Avail Technologies (Pvt) Ltd</strong>. Fast offline at the store counter, synchronized online across every branch.
+                        </p>
+                    </div>
+
+                    <div class="footer-col">
+                        <h5>Platform Details</h5>
+                        <ul>
+                            <li><a href="{% url 'public_pricing' %}"><i class="fa-solid fa-tag mr-1"></i> Pricing &amp; Plans</a></li>
+                            <li><a href="{% url 'public_requirements' %}"><i class="fa-solid fa-microchip mr-1"></i> Hardware &amp; Printer Specs</a></li>
+                            <li><a href="{% url 'public_how_it_works' %}"><i class="fa-solid fa-network-wired mr-1"></i> How Setup &amp; Sync Works</a></li>
+                            <li><a href="{% url 'public_blog_list' %}"><i class="fa-solid fa-book-open mr-1"></i> Engineering &amp; Retail Blog</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="footer-col">
+                        <h5>Avail Technologies</h5>
+                        <ul>
+                            <li><a href="tel:+263784851863"><i class="fa-solid fa-phone mr-1"></i> +263 78 485 1863</a></li>
+                            <li><a href="https://wa.me/263786106154" target="_blank"><i class="fa-brands fa-whatsapp mr-1" style="color:#22c55e;"></i> WhatsApp Desk</a></li>
+                            <li><a href="mailto:info@avail.co.zw"><i class="fa-solid fa-envelope mr-1"></i> info@avail.co.zw</a></li>
+                            <li><span><i class="fa-solid fa-location-dot mr-1"></i> Marondera, Zimbabwe</span></li>
+                            <li><a href="https://avail.co.zw" target="_blank"><i class="fa-solid fa-globe mr-1"></i> avail.co.zw</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="footer-bottom">
+                    <div>
+                        &copy; 2026 <strong>Avail Technologies (Pvt) Ltd</strong>. All rights reserved.
+                    </div>
+                    <div>
+                        Clarity Retail &bull; Fast Offline Counter Terminal &amp; Synchronized Cloud Platform
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
 </body>
 </html>

@@ -124,22 +124,60 @@ class Command(BaseCommand):
                     d_obj.save()
             self.stdout.write(self.style.SUCCESS(f"[OK] Demo tenant primary domain set to {primary_demo_domain}."))
 
-        # 4. Create or verify universal testing root superuser
+        # 4. Remove legacy default test accounts and seed/verify master superusers
         from django.contrib.auth.models import User
-        root_user = User.objects.filter(username='root').first()
-        if not root_user:
-            root_user = User.objects.create_superuser(
-                username='root',
-                email='root@gmail.com',
-                password='toor',
-                first_name='Master',
-                last_name='Root'
-            )
-            self.stdout.write(self.style.SUCCESS("[OK] Universal root superuser created (Username: root, Pass: toor)."))
-        else:
-            root_user.email = 'root@gmail.com'
-            root_user.set_password('toor')
-            root_user.is_superuser = True
-            root_user.is_staff = True
-            root_user.save()
-            self.stdout.write(self.style.NOTICE("[OK] Universal root superuser credentials confirmed."))
+        from django.db import connection
+        from tenants.models import TenantMembership
+        from tenants.views import safe_schema_context
+
+        legacy_usernames = ['root', 'admin', 'manager', 'cashier']
+        legacy_ids = list(
+            User.objects.filter(username__in=legacy_usernames).values_list('id', flat=True)
+        )
+        if legacy_ids:
+            for comp in Company.objects.exclude(schema_name='public'):
+                try:
+                    with safe_schema_context(comp.schema_name):
+                        from accounts_hub.models import HubUserProfile
+                        HubUserProfile.objects.filter(user_id__in=legacy_ids).delete()
+                except Exception:
+                    pass
+            with safe_schema_context('public'):
+                TenantMembership.objects.filter(user_id__in=legacy_ids).delete()
+                with connection.cursor() as cur:
+                    placeholders = ','.join(['%s'] * len(legacy_ids))
+                    for tbl in ('django_admin_log', 'auth_user_groups', 'auth_user_user_permissions'):
+                        try:
+                            cur.execute(f"DELETE FROM {tbl} WHERE user_id IN ({placeholders})", legacy_ids)
+                        except Exception:
+                            pass
+                    cur.execute(f"DELETE FROM auth_user WHERE id IN ({placeholders})", legacy_ids)
+            self.stdout.write(self.style.WARNING(f"[OK] Removed {len(legacy_ids)} legacy test account(s)."))
+
+        seed_superusers = [
+            ('info@clarityretail.co.zw', 'recusantm181103C.', 'Clarity', 'Admin'),
+            ('tinashemphisa45@gmail.co.zw', 'recusantm181103C.', 'Tinashe', 'Mphisa'),
+        ]
+        for email, pwd, first_name, last_name in seed_superusers:
+            su = User.objects.filter(username__iexact=email).first() or User.objects.filter(email__iexact=email).first()
+            if not su:
+                User.objects.create_superuser(
+                    username=email,
+                    email=email,
+                    password=pwd,
+                    first_name=first_name,
+                    last_name=last_name,
+                )
+                self.stdout.write(self.style.SUCCESS(f"[OK] Superuser created: {email}"))
+            else:
+                su.username = email
+                su.email = email
+                su.first_name = first_name
+                su.last_name = last_name
+                su.is_superuser = True
+                su.is_staff = True
+                su.is_active = True
+                if not su.check_password(pwd):
+                    su.set_password(pwd)
+                su.save()
+                self.stdout.write(self.style.NOTICE(f"[OK] Superuser verified: {email}"))

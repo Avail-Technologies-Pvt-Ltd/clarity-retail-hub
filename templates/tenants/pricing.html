@@ -1,0 +1,313 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing &amp; Licensing Plans — Clarity Retail</title>
+    <meta name="description" content="Transparent, predictable pricing for Clarity Retail: store counter LAN licenses and multi-branch cloud synchronization.">
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #050811;
+            --bg-card: #0f172a;
+            --bg-card-hover: #162036;
+            --border-subtle: #1e293b;
+            --border-highlight: #334155;
+            --teal-400: #2dd4bf;
+            --teal-500: #14b8a6;
+            --cyan-400: #38bdf8;
+            --emerald-400: #34d399;
+            --amber-400: #fbbf24;
+            --text-heading: #ffffff;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.6;
+        }
+        .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+        .sticky-header {
+            position: -webkit-sticky;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(8, 14, 26, 0.95);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 14px 0;
+        }
+        .header-inner { display: flex; align-items: center; justify-content: space-between; }
+        .brand-link { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .brand-logo-img { height: 36px; width: auto; object-fit: contain; }
+        .header-actions { display: flex; align-items: center; gap: 14px; }
+        .btn-ghost {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(15, 23, 42, 0.6);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-ghost:hover { background: #1e293b; color: #fff; }
+        .btn-primary {
+            background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 700;
+            padding: 9px 20px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 16px rgba(13, 148, 136, 0.35);
+            transition: all 0.2s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 22px rgba(20, 184, 166, 0.5);
+        }
+        .page-hero {
+            padding: 70px 0 50px;
+            text-align: center;
+        }
+        .page-hero h1 {
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            margin-bottom: 16px;
+            color: #ffffff;
+        }
+        .page-hero p {
+            color: var(--text-muted);
+            font-size: 1.15rem;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 28px;
+            margin-bottom: 60px;
+        }
+        .pricing-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 36px 30px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: all 0.25s ease;
+        }
+        .pricing-card:hover {
+            border-color: var(--teal-500);
+            transform: translateY(-4px);
+            box-shadow: 0 16px 36px rgba(0,0,0,0.6);
+        }
+        .pricing-card.featured {
+            border: 2px solid var(--teal-500);
+            background: linear-gradient(180deg, rgba(20, 184, 166, 0.08) 0%, #0f172a 100%);
+        }
+        .pricing-pill {
+            position: absolute;
+            top: -12px;
+            right: 28px;
+            background: linear-gradient(135deg, #0d9488, #14b8a6);
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 4px 14px;
+            border-radius: 99px;
+            letter-spacing: 0.06em;
+        }
+        .plan-name { font-size: 1.35rem; font-weight: 800; color: #fff; margin-bottom: 6px; }
+        .plan-tagline { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 22px; }
+        .plan-price-wrap {
+            margin-bottom: 24px;
+            padding-bottom: 22px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+        }
+        .plan-price { font-size: 2.75rem; font-weight: 900; color: #fff; font-family: 'JetBrains Mono', monospace; }
+        .plan-price span { font-size: 0.95rem; color: var(--text-muted); font-weight: 400; }
+        .plan-features { list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 0.88rem; color: #cbd5e1; margin-bottom: 30px; flex: 1; }
+        .plan-features li { display: flex; align-items: flex-start; gap: 10px; }
+        .plan-features li i { color: var(--teal-400); margin-top: 4px; font-size: 0.85rem; }
+        .faq-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 40px 36px;
+            margin-bottom: 70px;
+        }
+        .faq-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 26px;
+            margin-top: 26px;
+        }
+        .faq-item h4 { font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 8px; }
+        .faq-item p { font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; }
+        .site-footer {
+            background: #080d19;
+            border-top: 1px solid var(--border-subtle);
+            padding: 36px 0;
+            margin-top: auto;
+            color: #64748b;
+            font-size: 0.84rem;
+            text-align: center;
+        }
+        @media (max-width: 768px) {
+            .page-hero h1 { font-size: 2.1rem; }
+            .pricing-card { padding: 26px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="sticky-header">
+        <div class="container">
+            <div class="header-inner">
+                <a href="/" class="brand-link">
+                    <img src="{% static 'images/clarity-retail-logo.png' %}" alt="Clarity Retail" class="brand-logo-img">
+                </a>
+                <div class="header-actions">
+                    <a href="/" class="btn-ghost"><i class="fa-solid fa-arrow-left"></i> Overview</a>
+                    {% if request.user.is_authenticated %}
+                    <a href="{% url 'workspaces_list' %}" class="btn-primary"><i class="fa-solid fa-layer-group"></i> My Workspaces</a>
+                    {% else %}
+                    <a href="{% url 'user_login' %}" class="btn-primary"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Workspaces</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-hero">
+            <div style="display:inline-flex; align-items:center; gap:8px; font-size:.78rem; font-weight:800; color:var(--teal-400); text-transform:uppercase; letter-spacing:.08em; background:rgba(20,184,166,0.12); padding:4px 14px; border-radius:99px; border:1px solid rgba(20,184,166,0.3); margin-bottom:18px;">
+                Transparent Licensing &amp; Subscriptions
+            </div>
+            <h1>Predictable Pricing Built for Retail Growth</h1>
+            <p>
+                A simple, honest pricing model: a flat monthly counter fee for the offline LAN engine, plus flexible cloud sync tokens for multi-branch inter-store transfers and executive analytics.
+            </p>
+        </div>
+
+        <!-- Pricing Grid -->
+        <div class="pricing-grid">
+            <!-- Tier 1 -->
+            <div class="pricing-card">
+                <div class="plan-name">Single Store Counter</div>
+                <div class="plan-tagline">Autonomous high-speed POS for single retail &amp; spares locations</div>
+                <div class="plan-price-wrap">
+                    <div class="plan-price">$35 <span>/ counter / month</span></div>
+                    <div style="font-size:0.75rem; color:#34d399; margin-top:4px; font-weight:700;"><i class="fa-solid fa-gift mr-1"></i> First 2 months free grace period</div>
+                </div>
+                <ul class="plan-features">
+                    <li><i class="fa-solid fa-circle-check"></i> Sub-50ms offline database counter checkout</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Full automotive part cross-reference &amp; fitment engine</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Aisle, Rack, Shelf &amp; Bin warehouse locators</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Native USD Cash &amp; ZiG dual-currency drawers</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Automated ZIMRA FDMS cryptographic QR signing</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Unlimited local transactions &amp; receipt printing</li>
+                </ul>
+                <a href="{% url 'user_login' %}" class="btn-ghost" style="width:100%; justify-content:center; text-align:center;">
+                    Get Started with Single Store
+                </a>
+            </div>
+
+            <!-- Tier 2: Multi-Branch Synchronized -->
+            <div class="pricing-card featured">
+                <div class="pricing-pill">Most Popular</div>
+                <div class="plan-name">Multi-Branch Synchronized</div>
+                <div class="plan-tagline">Complete multi-store chain visibility, transfer buffer &amp; cloud analytics</div>
+                <div class="plan-price-wrap">
+                    <div class="plan-price">$65 <span>/ branch / month</span></div>
+                    <div style="font-size:0.75rem; color:#38bdf8; margin-top:4px; font-weight:700;">Includes 5,000 monthly cloud sync tokens</div>
+                </div>
+                <ul class="plan-features">
+                    <li><i class="fa-solid fa-circle-check"></i> <strong>Everything in Single Store Counter</strong></li>
+                    <li><i class="fa-solid fa-circle-check"></i> Live real-time Cloud Hub executive dashboard</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Inter-Branch Stock Transfer Buffer (Zero shrinkage)</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Centralized Master Catalog &amp; price syndication</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Mobile executive pulse on smartphone / laptop</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Automated emergency overdraft protection on sync tokens</li>
+                </ul>
+                <a href="{% url 'user_login' %}" class="btn-primary" style="width:100%; justify-content:center; text-align:center;">
+                    Deploy Multi-Branch Hub
+                </a>
+            </div>
+
+            <!-- Tier 3: Enterprise Retail Network -->
+            <div class="pricing-card">
+                <div class="plan-name">Enterprise Chain</div>
+                <div class="plan-tagline">For regional retail chains, motor spares wholesale groups &amp; franchises</div>
+                <div class="plan-price-wrap">
+                    <div class="plan-price">Custom <span>/ enterprise</span></div>
+                    <div style="font-size:0.75rem; color:#cbd5e1; margin-top:4px;">Volume pricing across 5+ stores</div>
+                </div>
+                <ul class="plan-features">
+                    <li><i class="fa-solid fa-circle-check"></i> Unlimited counters and branch nodes</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Dedicated cloud server instance with isolated database</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Automated B2B catalog syndication with suppliers</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Custom ERP integrations and legacy database migration</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Dedicated Avail Technologies engineering lead &amp; SLA</li>
+                </ul>
+                <a href="https://wa.me/263786106154?text=Hello%20Avail%20Technologies,%20I%20would%20like%20to%20inquire%20about%20Clarity%20Retail%20Enterprise%20pricing." target="_blank" class="btn-ghost" style="width:100%; justify-content:center; text-align:center;">
+                    <i class="fa-brands fa-whatsapp mr-1"></i> Contact Enterprise Sales
+                </a>
+            </div>
+        </div>
+
+        <!-- FAQ Section -->
+        <div class="faq-section">
+            <h3 style="font-size:1.6rem; font-weight:800; color:#fff; text-align:center;">Frequently Asked Licensing Questions</h3>
+            <div class="faq-grid">
+                <div class="faq-item">
+                    <h4>What happens if our internet drops? Does our license stop?</h4>
+                    <p>No. Clarity Retail is architected specifically so your counters never freeze. Counter LANs operate continuously with full checkout, receipt printing, and catalog lookups even if disconnected for weeks. You receive a 2-month grace window during initial onboarding.</p>
+                </div>
+                <div class="faq-item">
+                    <h4>How do Cloud Sync Tokens work?</h4>
+                    <p>Sync tokens are consumed for cloud transactions (such as real-time multi-branch stock transfer dispatches and cloud catalog pushes). Each multi-branch plan includes 5,000 monthly tokens, with automated emergency overdraft so your store operations are never interrupted.</p>
+                </div>
+                <div class="faq-item">
+                    <h4>Do we need new computers or specialized POS terminals?</h4>
+                    <p>No. Clarity Retail runs on standard Windows 10/11 or Linux PC hardware (Core i3, 4GB RAM) and connects with your existing thermal receipt printers, USB barcode scanners, and cash drawers.</p>
+                </div>
+                <div class="faq-item">
+                    <h4>How do we get started?</h4>
+                    <p>You can sign into your workspace directly or contact our technical team at <strong>+263 78 485 1863</strong> or <strong>info@avail.co.zw</strong> for physical in-store installation and data migration.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container">
+            &copy; 2026 <strong>Avail Technologies (Pvt) Ltd</strong> &bull; Clarity Retail LAN &amp; Hub Licensing &bull; <a href="/" style="color:var(--teal-400); text-decoration:none;">Back to Overview</a>
+        </div>
+    </footer>
+</body>
+</html>

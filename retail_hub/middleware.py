@@ -35,8 +35,8 @@ class RetailHubTenantMiddleware(TenantMainMiddleware):
         domain_model = get_tenant_domain_model()
         tenant_model = get_tenant_model()
 
-        # If accessed via root host (localhost or 127.0.0.1)
-        if hostname in ['localhost', '127.0.0.1']:
+        # If accessed via root host (localhost, 127.0.0.1, or host.docker.internal)
+        if hostname in ['localhost', '127.0.0.1', 'host.docker.internal']:
             # Fallback to public tenant on localhost (Option 1: Subdomain routing)
             # The root host (localhost:8003) is strictly reserved for the public portal,
             # system authentication, and the workspaces selection portal.
@@ -78,6 +78,10 @@ class HostNormalizationMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # Never 302-redirect programmatic edge/sync API calls (preserves POST bodies)
+        if request.path.startswith('/api/edge/') or request.path.startswith('/sync/'):
+            return self.get_response(request)
+
         host_header = request.get_host().split(':')[0]
         if host_header == '127.0.0.1':
             port_suffix = get_platform_port_str(request)

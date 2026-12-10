@@ -38,12 +38,25 @@ def branches_page(request):
     from django.db.models import Max
     max_version = branches.aggregate(max_v=Max('version'))['max_v'] or 1
 
+    # Query pending sibling branch join requests for this tenant (stored in shared public schema)
+    pending_join_requests = []
+    tenant = getattr(request, 'tenant', None)
+    if tenant and getattr(tenant, 'schema_name', None) != 'public':
+        from tenants.models import BranchJoinRequest
+        from tenants.views import safe_schema_context
+        with safe_schema_context('public'):
+            pending_join_requests = list(
+                BranchJoinRequest.objects.filter(company=tenant, status='PENDING').order_by('-created_at')
+            )
+
     context = {
         'branches': branches.select_related('directory_sync_state'),
         'total_count': branches.count(),
         'active_count': active_count,
         'main_branch': main_branch,
         'max_version': max_version,
+        'pending_join_requests': pending_join_requests,
+        'pending_join_requests_count': len(pending_join_requests),
         'tenant_name': getattr(request.tenant, 'name', 'Retail Workspace'),
     }
     return render(request, 'branches/branches_list.html', context)
@@ -288,3 +301,30 @@ def ajax_review_approval(request, approval_id):
         f"Transaction {decision.capitalize()}",
         f"Approval #{approval.reference} has been marked as {decision}."
     )
+
+
+@require_POST
+@company_manager_required
+def ajax_review_branch_join_request(request, request_id):
+    """
+    Allows Tenant Admins (COMPANY_MANAGER) or Superusers to approve or reject
+    a pending sibling branch join request for the current tenant workspace.
+    """
+    from tenants.models import BranchJoinRequest
+    from tenants.views import safe_schema_context, process_branch_join_decision
+
+    tenant = getattr(request, 'tenant', None)
+    with safe_schema_context('public'):
+        join_req = get_object_or_404(BranchJoinRequest.objects.select_related('company'), id=request_id)
+        if tenant and getattr(tenant, 'schema_name', None) != 'public' and join_req.company_id != tenant.id:
+            return _err('Access Denied', 'This join request does not belong to your company workspace.', status=403)
+
+    decision = (request.POST.get('decision') or '').strip().upper()
+    review_notes = (request.POST.get('notes') or '').strip()
+
+    ok, msg, extra = process_branch_join_decision(join_req, decision, request.user, review_notes)
+    if not ok:
+        return _err('Review Failed', msg, status=400)
+
+    return _ok(f"Request {decision.capitalize()}", msg, **extra)
+

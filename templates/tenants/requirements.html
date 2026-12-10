@@ -1,0 +1,154 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hardware &amp; System Requirements — Clarity Retail</title>
+    <meta name="description" content="Technical specifications, supported operating systems, thermal printers, barcode scanners, and ZIMRA FDMS fiscal hardware for Clarity Retail.">
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #050811;
+            --bg-card: #0f172a;
+            --border-subtle: #1e293b;
+            --teal-400: #2dd4bf;
+            --teal-500: #14b8a6;
+            --cyan-400: #38bdf8;
+            --amber-400: #fbbf24;
+            --emerald-400: #34d399;
+            --text-heading: #ffffff;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --radius-lg: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-body); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; line-height: 1.6; }
+        .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+        .sticky-header { position: -webkit-sticky; position: sticky; top: 0; z-index: 1000; background: rgba(8, 14, 26, 0.95); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 14px 0; }
+        .header-inner { display: flex; align-items: center; justify-content: space-between; }
+        .brand-logo-img { height: 36px; width: auto; object-fit: contain; }
+        .header-actions { display: flex; align-items: center; gap: 14px; }
+        .btn-ghost { color: #cbd5e1; text-decoration: none; font-size: 0.88rem; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.6); transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-ghost:hover { background: #1e293b; color: #fff; }
+        .btn-primary { background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%); color: #ffffff; text-decoration: none; font-size: 0.88rem; font-weight: 700; padding: 9px 20px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 16px rgba(13, 148, 136, 0.35); transition: all 0.2s ease; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(20, 184, 166, 0.5); }
+        .page-hero { padding: 70px 0 50px; text-align: center; }
+        .page-hero h1 { font-size: 3rem; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 16px; color: #ffffff; }
+        .page-hero p { color: var(--text-muted); font-size: 1.15rem; max-width: 760px; margin: 0 auto; }
+        .specs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; margin-bottom: 60px; }
+        .spec-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 32px 28px; display: flex; flex-direction: column; transition: all 0.2s ease; }
+        .spec-card:hover { border-color: var(--teal-500); transform: translateY(-3px); }
+        .spec-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; margin-bottom: 20px; }
+        .icon-teal { background: rgba(20, 184, 166, 0.15); color: var(--teal-400); }
+        .icon-cyan { background: rgba(14, 165, 233, 0.15); color: var(--cyan-400); }
+        .icon-amber { background: rgba(251, 191, 36, 0.15); color: var(--amber-400); }
+        .icon-emerald { background: rgba(52, 211, 153, 0.15); color: var(--emerald-400); }
+        .spec-title { font-size: 1.25rem; font-weight: 800; color: #fff; margin-bottom: 12px; }
+        .spec-list { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 0.88rem; color: #cbd5e1; }
+        .spec-list li { display: flex; align-items: flex-start; gap: 10px; }
+        .spec-list li strong { color: #fff; min-width: 130px; }
+        .spec-list li span { color: #94a3b8; }
+        .site-footer { background: #080d19; border-top: 1px solid var(--border-subtle); padding: 36px 0; margin-top: auto; color: #64748b; font-size: 0.84rem; text-align: center; }
+        @media (max-width: 768px) {
+            .page-hero h1 { font-size: 2.1rem; }
+            .spec-list li { flex-direction: column; gap: 2px; }
+            .spec-list li strong { min-width: auto; }
+        }
+    </style>
+</head>
+<body>
+    <header class="sticky-header">
+        <div class="container">
+            <div class="header-inner">
+                <a href="/" style="text-decoration:none;">
+                    <img src="{% static 'images/clarity-retail-logo.png' %}" alt="Clarity Retail" class="brand-logo-img">
+                </a>
+                <div class="header-actions">
+                    <a href="/" class="btn-ghost"><i class="fa-solid fa-arrow-left"></i> Overview</a>
+                    {% if request.user.is_authenticated %}
+                    <a href="{% url 'workspaces_list' %}" class="btn-primary"><i class="fa-solid fa-layer-group"></i> My Workspaces</a>
+                    {% else %}
+                    <a href="{% url 'user_login' %}" class="btn-primary"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Workspaces</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-hero">
+            <div style="display:inline-flex; align-items:center; gap:8px; font-size:.78rem; font-weight:800; color:var(--teal-400); text-transform:uppercase; letter-spacing:.08em; background:rgba(20,184,166,0.12); padding:4px 14px; border-radius:99px; border:1px solid rgba(20,184,166,0.3); margin-bottom:18px;">
+                Compatibility &amp; Specifications
+            </div>
+            <h1>Hardware &amp; System Requirements</h1>
+            <p>
+                Clarity Retail was engineered for maximum compatibility. It installs directly on standard desktop computers, POS all-in-one touch units, and interfaces with your existing thermal receipt printers and barcode scanners.
+            </p>
+        </div>
+
+        <div class="specs-grid">
+            <!-- Spec 1: Computer Hardware -->
+            <div class="spec-card">
+                <div class="spec-icon icon-teal"><i class="fa-solid fa-desktop"></i></div>
+                <h3 class="spec-title">Counter Computer Hardware</h3>
+                <ul class="spec-list">
+                    <li><strong>Operating System:</strong> <span>Windows 10 / 11 (64-bit), Ubuntu / Debian Linux</span></li>
+                    <li><strong>Processor:</strong> <span>Intel Core i3 or AMD Ryzen 3 or higher (2.0 GHz+)</span></li>
+                    <li><strong>Memory (RAM):</strong> <span>4 GB minimum (8 GB recommended for large catalogs)</span></li>
+                    <li><strong>Storage:</strong> <span>20 GB SSD (Solid State Drive strongly recommended)</span></li>
+                    <li><strong>Display:</strong> <span>1366 x 768 minimum resolution (Supports touch screens)</span></li>
+                </ul>
+            </div>
+
+            <!-- Spec 2: Thermal Receipt Printers -->
+            <div class="spec-card">
+                <div class="spec-icon icon-cyan"><i class="fa-solid fa-print"></i></div>
+                <h3 class="spec-title">Supported Thermal Printers</h3>
+                <ul class="spec-list">
+                    <li><strong>Command Standard:</strong> <span>Standard ESC/POS thermal command sets</span></li>
+                    <li><strong>Paper Width:</strong> <span>80mm (standard 3-inch) or 58mm (compact 2-inch)</span></li>
+                    <li><strong>Connection:</strong> <span>USB, Ethernet (LAN Network), or RS-232 Serial</span></li>
+                    <li><strong>Tested Brands:</strong> <span>Epson, Xprinter, Bixolon, Posiflex, Rongta, Star Micronics</span></li>
+                    <li><strong>Print Speed:</strong> <span>Instant native printing via Clarity Windows Print Server</span></li>
+                </ul>
+            </div>
+
+            <!-- Spec 3: Scanners & Cash Drawers -->
+            <div class="spec-card">
+                <div class="spec-icon icon-amber"><i class="fa-solid fa-barcode"></i></div>
+                <h3 class="spec-title">Barcode Scanners &amp; Drawers</h3>
+                <ul class="spec-list">
+                    <li><strong>Barcode Scanners:</strong> <span>Standard 1D / 2D USB scanners, 2.4GHz wireless dongles</span></li>
+                    <li><strong>QR Code Reading:</strong> <span>2D image scanners supported for ticket and voucher lookup</span></li>
+                    <li><strong>Cash Drawers:</strong> <span>Standard RJ11 / RJ12 kick-out connected directly to receipt printer</span></li>
+                    <li><strong>Dual Drawer Split:</strong> <span>Supports dual-drawer triggers for separated USD &amp; ZiG notes</span></li>
+                    <li><strong>Pole Customer Displays:</strong> <span>Standard 2-line VFD / LCD serial &amp; USB customer displays</span></li>
+                </ul>
+            </div>
+
+            <!-- Spec 4: ZIMRA Fiscal Devices & Network -->
+            <div class="spec-card">
+                <div class="spec-icon icon-emerald"><i class="fa-solid fa-shield-halved"></i></div>
+                <h3 class="spec-title">Fiscalization &amp; Network</h3>
+                <ul class="spec-list">
+                    <li><strong>ZIMRA FDMS:</strong> <span>Direct cryptographic digital signing &amp; QR verification</span></li>
+                    <li><strong>Fiscal Devices:</strong> <span>Supported USB / Virtual COM / Ethernet fiscal memory devices</span></li>
+                    <li><strong>Local In-Store LAN:</strong> <span>Standard Gigabit or 100 Mbps Ethernet switch / local Wi-Fi router</span></li>
+                    <li><strong>Internet Connectivity:</strong> <span>Any fiber, cellular 4G/5G, or ADSL line (Used for background sync)</span></li>
+                    <li><strong>Offline Capability:</strong> <span>100% operational offline without any active internet connection</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container">
+            &copy; 2026 <strong>Avail Technologies (Pvt) Ltd</strong> &bull; Clarity Retail Technical Compatibility &bull; <a href="/" style="color:var(--teal-400); text-decoration:none;">Back to Overview</a>
+        </div>
+    </footer>
+</body>
+</html>

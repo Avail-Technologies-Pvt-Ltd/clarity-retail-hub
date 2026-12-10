@@ -1,0 +1,122 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engineering &amp; Retail Insights Blog — Clarity Retail</title>
+    <meta name="description" content="Technical breakdowns, operational guides, and retail engineering insights for motor spares counters, dual-currency cash handling, and multi-branch management.">
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #050811;
+            --bg-card: #0f172a;
+            --border-subtle: #1e293b;
+            --teal-400: #2dd4bf;
+            --teal-500: #14b8a6;
+            --cyan-400: #38bdf8;
+            --text-heading: #ffffff;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --radius-lg: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-body); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; line-height: 1.6; }
+        .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+        .sticky-header { position: -webkit-sticky; position: sticky; top: 0; z-index: 1000; background: rgba(8, 14, 26, 0.95); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 14px 0; }
+        .header-inner { display: flex; align-items: center; justify-content: space-between; }
+        .brand-logo-img { height: 36px; width: auto; object-fit: contain; }
+        .header-actions { display: flex; align-items: center; gap: 14px; }
+        .btn-ghost { color: #cbd5e1; text-decoration: none; font-size: 0.88rem; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.6); transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-ghost:hover { background: #1e293b; color: #fff; }
+        .btn-primary { background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%); color: #ffffff; text-decoration: none; font-size: 0.88rem; font-weight: 700; padding: 9px 20px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 16px rgba(13, 148, 136, 0.35); transition: all 0.2s ease; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(20, 184, 166, 0.5); }
+        .page-hero { padding: 70px 0 40px; text-align: center; }
+        .page-hero h1 { font-size: 3rem; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 16px; color: #ffffff; }
+        .page-hero p { color: var(--text-muted); font-size: 1.15rem; max-width: 760px; margin: 0 auto; }
+        .category-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 50px; flex-wrap: wrap; }
+        .cat-pill { font-size: 0.82rem; font-weight: 700; padding: 6px 16px; border-radius: 99px; text-decoration: none; border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-muted); transition: all 0.2s ease; }
+        .cat-pill:hover, .cat-pill.active { background: rgba(20, 184, 166, 0.15); border-color: var(--teal-500); color: #fff; }
+        .blog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 28px; margin-bottom: 70px; }
+        .blog-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 32px 28px; display: flex; flex-direction: column; text-decoration: none; transition: all 0.25s ease; position: relative; }
+        .blog-card:hover { border-color: var(--teal-500); transform: translateY(-4px); box-shadow: 0 16px 36px rgba(0,0,0,0.6); }
+        .blog-cat-badge { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--teal-400); margin-bottom: 12px; }
+        .blog-card-title { font-size: 1.28rem; font-weight: 800; color: #ffffff; margin-bottom: 12px; line-height: 1.4; }
+        .blog-card-excerpt { font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; flex: 1; }
+        .blog-card-meta { border-top: 1px solid rgba(51, 65, 85, 0.4); padding-top: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem; color: #64748b; }
+        .site-footer { background: #080d19; border-top: 1px solid var(--border-subtle); padding: 36px 0; margin-top: auto; color: #64748b; font-size: 0.84rem; text-align: center; }
+        @media (max-width: 768px) {
+            .page-hero h1 { font-size: 2.1rem; }
+            .blog-card { padding: 24px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="sticky-header">
+        <div class="container">
+            <div class="header-inner">
+                <a href="/" style="text-decoration:none;">
+                    <img src="{% static 'images/clarity-retail-logo.png' %}" alt="Clarity Retail" class="brand-logo-img">
+                </a>
+                <div class="header-actions">
+                    <a href="/" class="btn-ghost"><i class="fa-solid fa-arrow-left"></i> Overview</a>
+                    {% if request.user.is_authenticated %}
+                    <a href="{% url 'workspaces_list' %}" class="btn-primary"><i class="fa-solid fa-layer-group"></i> My Workspaces</a>
+                    {% else %}
+                    <a href="{% url 'user_login' %}" class="btn-primary"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Workspaces</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-hero">
+            <div style="display:inline-flex; align-items:center; gap:8px; font-size:.78rem; font-weight:800; color:var(--teal-400); text-transform:uppercase; letter-spacing:.08em; background:rgba(20,184,166,0.12); padding:4px 14px; border-radius:99px; border:1px solid rgba(20,184,166,0.3); margin-bottom:18px;">
+                Engineering &amp; Operations Insights
+            </div>
+            <h1>The Clarity Retail Blog</h1>
+            <p>
+                In-depth articles from the engineering team at Avail Technologies on solving retail friction, automotive spares part number matrices, dual-currency cash registers, and multi-branch inventory control.
+            </p>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="category-nav">
+            <a href="{% url 'public_blog_list' %}" class="cat-pill {% if not selected_category %}active{% endif %}">All Articles</a>
+            <a href="{% url 'public_blog_list' %}?category=Retail%20Engineering" class="cat-pill {% if selected_category == 'Retail Engineering' %}active{% endif %}">Retail Engineering</a>
+            <a href="{% url 'public_blog_list' %}?category=Cash%20Flow%20%26%20Finance" class="cat-pill {% if selected_category == 'Cash Flow & Finance' %}active{% endif %}">Cash Flow &amp; Finance</a>
+            <a href="{% url 'public_blog_list' %}?category=Multi-Store%20Operations" class="cat-pill {% if selected_category == 'Multi-Store Operations' %}active{% endif %}">Multi-Store Operations</a>
+            <a href="{% url 'public_blog_list' %}?category=Compliance%20%26%20Architecture" class="cat-pill {% if selected_category == 'Compliance & Architecture' %}active{% endif %}">Compliance &amp; Architecture</a>
+        </div>
+
+        <!-- Blog Cards Grid -->
+        <div class="blog-grid">
+            {% for post in posts %}
+            <a href="{% url 'public_blog_detail' slug=post.slug %}" class="blog-card">
+                <div class="blog-cat-badge"><i class="fa-solid fa-tag mr-1"></i> {{ post.category }}</div>
+                <h2 class="blog-card-title">{{ post.title }}</h2>
+                <p class="blog-card-excerpt">{{ post.excerpt }}</p>
+                <div class="blog-card-meta">
+                    <span><i class="fa-solid fa-clock mr-1"></i> {{ post.read_time }}</span>
+                    <span>{{ post.date }}</span>
+                </div>
+            </a>
+            {% empty %}
+            <div style="grid-column:1/-1; text-align:center; padding:50px; color:#64748b;">
+                No articles found in this category.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container">
+            &copy; 2026 <strong>Avail Technologies (Pvt) Ltd</strong> &bull; Clarity Retail Engineering Blog &bull; <a href="/" style="color:var(--teal-400); text-decoration:none;">Back to Overview</a>
+        </div>
+    </footer>
+</body>
+</html>

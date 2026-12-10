@@ -162,3 +162,236 @@ class TenantSubdomainRoutingAndSSOTests(TestCase):
         self.assertTrue(dom.is_primary)
 
 
+class EdgeBranchRegistrationAndApprovalTests(TestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+        self.public_company = Company.objects.create(
+            name='Public Platform',
+            schema_name='public',
+            is_active=True
+        )
+        Domain.objects.create(domain='localhost', tenant=self.public_company, is_primary=True)
+
+        self.existing_company = Company.objects.create(
+            name='Acme Auto Spares',
+            schema_name='acme_spares',
+            is_active=True
+        )
+        Domain.objects.create(domain='acme-spares.localhost', tenant=self.existing_company, is_primary=True)
+
+        self.superuser = User.objects.create_superuser(
+            username='sysadmin',
+            email='sysadmin@clarity.co.zw',
+            password='superpassword123'
+        )
+        self.tenant_admin = User.objects.create_user(
+            username='acme_owner',
+            email='owner@acme.co.zw',
+            password='ownerpassword123'
+        )
+        TenantMembership.objects.create(
+            user=self.tenant_admin,
+            company=self.existing_company,
+            role='COMPANY_MANAGER',
+            can_approve=True,
+            is_active=True
+        )
+        self.tenant_staff = User.objects.create_user(
+            username='acme_staff',
+            email='staff@acme.co.zw',
+            password='staffpassword123'
+        )
+        TenantMembership.objects.create(
+            user=self.tenant_staff,
+            company=self.existing_company,
+            role='STAFF',
+            can_approve=False,
+            is_active=True
+        )
+
+    def test_edge_register_main_branch_creates_tenant_owner_and_main_branch(self):
+        import json
+        from tenants.views import edge_register_main_branch_api
+        from branches.models import Branch
+        from subscriptions.models import CompanySubscription
+
+        payload = {
+            'company_name': 'Harare Motor Parts',
+            'subdomain': 'harare-parts',
+            'branch_code': 'HRE-01',
+            'branch_name': 'Harare Main',
+            'owner_name': 'Jane Doe',
+            'owner_email': 'jane@harareparts.co.zw',
+            'owner_password': 'secretpassword',
+            'currency_code': 'USD',
+        }
+        req = self.factory.post(
+            '/api/edge/register-main/',
+            data=json.dumps(payload),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        res = edge_register_main_branch_api(req)
+        self.assertEqual(res.status_code, 201)
+        data = json.loads(res.content.decode())
+        self.assertEqual(data['status'], 'success')
+        self.assertEqual(data['schema_name'], 'harare_parts')
+        self.assertEqual(data['domain'], 'harare-parts.localhost')
+        self.assertEqual(data['branch_code'], 'HRE-01')
+        self.assertTrue(data['is_main_branch'])
+        self.assertTrue(data['sync_token'].startswith('crh_edge_'))
+
+        comp = Company.objects.get(schema_name='harare_parts')
+        self.assertTrue(TenantMembership.objects.filter(company=comp, user__email='jane@harareparts.co.zw', role='COMPANY_MANAGER').exists())
+        self.assertTrue(CompanySubscription.objects.filter(company=comp, status='TRIAL').exists())
+        branch = Branch.objects.get(branch_code='HRE-01')
+        self.assertTrue(branch.is_main_branch)
+
+    def test_edge_register_main_branch_rejects_wrong_password_for_existing_email(self):
+        import json
+        from tenants.views import edge_register_main_branch_api
+
+        payload = {
+            'company_name': 'Hijack Attempt Store',
+            'subdomain': 'hijack-store',
+            'branch_code': 'HJ-01',
+            'branch_name': 'Hijack Main',
+            'owner_email': 'owner@acme.co.zw',
+            'owner_password': 'wrongpassword',
+        }
+        req = self.factory.post(
+            '/api/edge/register-main/',
+            data=json.dumps(payload),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        res = edge_register_main_branch_api(req)
+        self.assertEqual(res.status_code, 409)
+
+    def test_sibling_join_request_approval_by_tenant_admin_and_one_time_token_claim(self):
+        import json
+        from tenants.views import edge_join_tenant_request_api, edge_join_request_status_api
+        from tenants.models import BranchJoinRequest
+        from branches.views import ajax_review_branch_join_request
+        from branches.models import Branch
+
+        secret = 'super_secret_lan_token_1234567890'
+        join_req = self.factory.post(
+            '/api/edge/join-request/',
+            data=json.dumps({
+                'tenant_domain': 'acme-spares.localhost',
+                'branch_code': 'BYO-02',
+                'branch_name': 'Bulawayo Sibling',
+                'manager_name': 'John Sibling',
+                'request_secret': secret,
+                'request_notes': 'Ready to link Bulawayo store.',
+            }),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        res = edge_join_tenant_request_api(join_req)
+        self.assertEqual(res.status_code, 201)
+        jdata = json.loads(res.content.decode())
+        req_id = jdata['request_id']
+        self.assertEqual(jdata['approval_status'], 'PENDING')
+
+        # Polling while pending returns PENDING
+        poll1 = self.factory.post(
+            '/api/edge/join-status/',
+            data=json.dumps({'request_id': req_id, 'request_secret': secret}),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        res_poll1 = edge_join_request_status_api(poll1)
+        self.assertEqual(res_poll1.status_code, 200)
+        self.assertEqual(json.loads(res_poll1.content.decode())['approval_status'], 'PENDING')
+
+        # Non-admin STAFF cannot approve
+        staff_review = self.factory.post(
+            f'/branches/join-requests/{req_id}/review/',
+            data={'decision': 'APPROVED'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        staff_review.user = self.tenant_staff
+        staff_review.tenant = self.existing_company
+        res_staff = ajax_review_branch_join_request(staff_review, req_id)
+        self.assertEqual(res_staff.status_code, 403)
+
+        # Tenant Admin (COMPANY_MANAGER) approves
+        admin_review = self.factory.post(
+            f'/branches/join-requests/{req_id}/review/',
+            data={'decision': 'APPROVED', 'notes': 'Welcome aboard'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        admin_review.user = self.tenant_admin
+        admin_review.tenant = self.existing_company
+        res_admin = ajax_review_branch_join_request(admin_review, req_id)
+        self.assertEqual(res_admin.status_code, 200)
+        self.assertEqual(json.loads(res_admin.content.decode())['type'], 'success')
+
+        created_branch = Branch.objects.get(branch_code='BYO-02')
+        self.assertFalse(created_branch.is_main_branch)
+
+        # First poll claims the sync_token
+        poll2 = self.factory.post(
+            '/api/edge/join-status/',
+            data=json.dumps({'request_id': req_id, 'request_secret': secret}),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        res_poll2 = edge_join_request_status_api(poll2)
+        p2_data = json.loads(res_poll2.content.decode())
+        self.assertEqual(p2_data['approval_status'], 'APPROVED')
+        self.assertEqual(p2_data['sync_token'], created_branch.sync_token)
+        self.assertFalse(p2_data['already_claimed'])
+
+        # Second poll confirms token was cleared after one-time claim
+        poll3 = self.factory.post(
+            '/api/edge/join-status/',
+            data=json.dumps({'request_id': req_id, 'request_secret': secret}),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        p3_data = json.loads(edge_join_request_status_api(poll3).content.decode())
+        self.assertEqual(p3_data['sync_token'], '')
+        self.assertTrue(p3_data['already_claimed'])
+        self.assertEqual(BranchJoinRequest.objects.get(id=req_id).issued_sync_token, '')
+
+    def test_sibling_join_request_rejection_by_system_admin(self):
+        import json
+        from tenants.views import edge_join_tenant_request_api, edge_join_request_status_api, system_admin_review_join_request
+
+        secret = 'another_secret_lan_token_987654321'
+        join_req = self.factory.post(
+            '/api/edge/join-request/',
+            data=json.dumps({
+                'tenant_domain': 'acme_spares',
+                'branch_code': 'MUT-03',
+                'branch_name': 'Mutare Outlet',
+                'request_secret': secret,
+            }),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        req_id = json.loads(edge_join_tenant_request_api(join_req).content.decode())['request_id']
+
+        reject_req = self.factory.post(
+            f'/system-admin/join-requests/{req_id}/review/',
+            data={'decision': 'REJECTED', 'notes': 'Unverified branch location'},
+        )
+        reject_req.user = self.superuser
+        res_rej = system_admin_review_join_request(reject_req, req_id)
+        self.assertEqual(res_rej.status_code, 200)
+
+        poll = self.factory.post(
+            '/api/edge/join-status/',
+            data=json.dumps({'request_id': req_id, 'request_secret': secret}),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        pdata = json.loads(edge_join_request_status_api(poll).content.decode())
+        self.assertEqual(pdata['approval_status'], 'REJECTED')
+        self.assertEqual(pdata['review_notes'], 'Unverified branch location')
+
+
+

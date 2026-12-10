@@ -1,0 +1,127 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How Clarity Retail Works — Architecture &amp; Onboarding</title>
+    <meta name="description" content="Learn how Clarity Retail connects fast offline in-store counter LAN terminals with an executive Cloud Hub for multi-branch synchronization and stock transfer buffers.">
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #050811;
+            --bg-card: #0f172a;
+            --border-subtle: #1e293b;
+            --teal-400: #2dd4bf;
+            --teal-500: #14b8a6;
+            --cyan-400: #38bdf8;
+            --emerald-400: #34d399;
+            --text-heading: #ffffff;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --radius-lg: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-body); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; line-height: 1.6; }
+        .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+        .sticky-header { position: -webkit-sticky; position: sticky; top: 0; z-index: 1000; background: rgba(8, 14, 26, 0.95); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 14px 0; }
+        .header-inner { display: flex; align-items: center; justify-content: space-between; }
+        .brand-logo-img { height: 36px; width: auto; object-fit: contain; }
+        .header-actions { display: flex; align-items: center; gap: 14px; }
+        .btn-ghost { color: #cbd5e1; text-decoration: none; font-size: 0.88rem; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.6); transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-ghost:hover { background: #1e293b; color: #fff; }
+        .btn-primary { background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%); color: #ffffff; text-decoration: none; font-size: 0.88rem; font-weight: 700; padding: 9px 20px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 16px rgba(13, 148, 136, 0.35); transition: all 0.2s ease; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(20, 184, 166, 0.5); }
+        .page-hero { padding: 70px 0 50px; text-align: center; }
+        .page-hero h1 { font-size: 3rem; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 16px; color: #ffffff; }
+        .page-hero p { color: var(--text-muted); font-size: 1.15rem; max-width: 760px; margin: 0 auto; }
+        .step-block { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 36px 32px; margin-bottom: 24px; position: relative; }
+        .step-num-badge { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%); color: #fff; font-weight: 900; font-size: 1rem; margin-bottom: 16px; }
+        .step-title { font-size: 1.4rem; font-weight: 800; color: #fff; margin-bottom: 10px; }
+        .step-desc { font-size: 0.95rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 18px; }
+        .step-detail-box { background: #080d1a; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 18px 22px; font-size: 0.88rem; color: #cbd5e1; }
+        .site-footer { background: #080d19; border-top: 1px solid var(--border-subtle); padding: 36px 0; margin-top: auto; color: #64748b; font-size: 0.84rem; text-align: center; }
+        @media (max-width: 768px) {
+            .page-hero h1 { font-size: 2.1rem; }
+            .step-block { padding: 24px 18px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="sticky-header">
+        <div class="container">
+            <div class="header-inner">
+                <a href="/" style="text-decoration:none;">
+                    <img src="{% static 'images/clarity-retail-logo.png' %}" alt="Clarity Retail" class="brand-logo-img">
+                </a>
+                <div class="header-actions">
+                    <a href="/" class="btn-ghost"><i class="fa-solid fa-arrow-left"></i> Overview</a>
+                    {% if request.user.is_authenticated %}
+                    <a href="{% url 'workspaces_list' %}" class="btn-primary"><i class="fa-solid fa-layer-group"></i> My Workspaces</a>
+                    {% else %}
+                    <a href="{% url 'user_login' %}" class="btn-primary"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Workspaces</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-hero">
+            <div style="display:inline-flex; align-items:center; gap:8px; font-size:.78rem; font-weight:800; color:var(--teal-400); text-transform:uppercase; letter-spacing:.08em; background:rgba(20,184,166,0.12); padding:4px 14px; border-radius:99px; border:1px solid rgba(20,184,166,0.3); margin-bottom:18px;">
+                Architecture &amp; Onboarding
+            </div>
+            <h1>How Clarity Retail Operates &amp; Synchronizes</h1>
+            <p>
+                From in-store checkout speed to live multi-branch cloud control, understand how Clarity Retail combines offline LAN resilience with unified multi-store intelligence.
+            </p>
+        </div>
+
+        <!-- 3 Step Onboarding Flow -->
+        <div class="step-block">
+            <div class="step-num-badge">1</div>
+            <h2 class="step-title">In-Store Counter LAN Deployment</h2>
+            <p class="step-desc">
+                Clarity Retail begins by installing the standalone engine on your physical counter PCs. The application embeds a local database, runs completely independently of external servers, and automatically interfaces with your USB barcode scanners, thermal receipt printers, and cash drawers.
+            </p>
+            <div class="step-detail-box">
+                <strong style="color:var(--teal-400); display:block; margin-bottom:6px;"><i class="fa-solid fa-bolt mr-1"></i> Why this matters for your counter:</strong>
+                Cashiers ring up tickets, search automotive part numbers across 60,000+ records, and print verifiable ZIMRA fiscal receipts in <strong>under 50 milliseconds</strong>. Even if your internet cable is severed or city power fluctuates, your physical store never stops trading.
+            </div>
+        </div>
+
+        <div class="step-block">
+            <div class="step-num-badge">2</div>
+            <h2 class="step-title">Central Workspace Registration</h2>
+            <p class="step-desc">
+                Next, your enterprise workspace is registered on the Clarity Retail Cloud Hub. An isolated database schema is provisioned exclusively for your business, ensuring total privacy, security, and independent tenant configuration.
+            </p>
+            <div class="step-detail-box">
+                <strong style="color:var(--cyan-400); display:block; margin-bottom:6px;"><i class="fa-solid fa-shield-halved mr-1"></i> Bank-grade multi-tenant security:</strong>
+                Your sales data, profit margins, supplier costings, and branch configurations are mathematically isolated from every other business on the network.
+            </div>
+        </div>
+
+        <div class="step-block">
+            <div class="step-num-badge">3</div>
+            <h2 class="step-title">Branch Pairing &amp; Silent Edge Sync</h2>
+            <p class="step-desc">
+                Each store branch is registered on the Hub, generating a unique cryptographic branch sync token. Once this token is entered into the local store settings, the LAN terminal immediately establishes a secure, encrypted background sync stream with the Cloud Hub.
+            </p>
+            <div class="step-detail-box">
+                <strong style="color:var(--emerald-400); display:block; margin-bottom:6px;"><i class="fa-solid fa-arrows-spin mr-1"></i> Continuous live synchronization:</strong>
+                Sales events stream to head office in real time; price changes and master catalog updates propagate down to counter terminals silently; and inter-branch transfers are locked into an audited in-transit buffer—without ever slowing down a cashier in the middle of a customer checkout.
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container">
+            &copy; 2026 <strong>Avail Technologies (Pvt) Ltd</strong> &bull; Clarity Retail Architecture &bull; <a href="/" style="color:var(--teal-400); text-decoration:none;">Back to Overview</a>
+        </div>
+    </footer>
+</body>
+</html>
