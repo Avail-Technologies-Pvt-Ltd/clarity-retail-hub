@@ -194,8 +194,11 @@
                         </a>
                     </div>
                     <div style="position:relative;">
-                        <input type="password" name="password" class="input-field" placeholder="••••••••••••" required style="padding-left:38px;">
+                        <input type="password" id="login-password-input" name="password" class="input-field" placeholder="••••••••••••" required style="padding-left:38px; padding-right:42px;">
                         <i class="fa-solid fa-lock" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#64748b; font-size:.85rem;"></i>
+                        <button type="button" id="toggle-password-btn" onclick="toggleLoginPassword()" aria-label="Show password" title="Show password" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:transparent; border:none; color:#94a3b8; cursor:pointer; padding:6px; font-size:.9rem; line-height:1;">
+                            <i id="toggle-password-icon" class="fa-solid fa-eye"></i>
+                        </button>
                     </div>
                 </div>
 
@@ -211,5 +214,21 @@
             </div>
         </div>
     </div>
+    <script>
+        function toggleLoginPassword() {
+            const input = document.getElementById('login-password-input');
+            const icon = document.getElementById('toggle-password-icon');
+            const btn = document.getElementById('toggle-password-btn');
+            if (!input || !icon) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon.classList.toggle('fa-eye', !show);
+            icon.classList.toggle('fa-eye-slash', show);
+            if (btn) {
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                btn.setAttribute('title', show ? 'Hide password' : 'Show password');
+            }
+        }
+    </script>
 </body>
 </html>

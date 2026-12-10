@@ -83,18 +83,20 @@ def sync_ping(request):
         branch.edge_version = body_data.get('version')
     branch.save(update_fields=['last_ping_at', 'edge_version'])
 
-    # 3. Licensing & 60-Day Grace Period Verification
+    # 3. Licensing & 3-Stage Expiration / Grace Period Verification (FreshStock model)
     tenant = getattr(request, 'tenant', None)
     sub = CompanySubscription.objects.filter(company=tenant).first() if tenant else None
-    
+    sub_snapshot = None
+
     is_approved = True
     days_left = 60
     sub_status = 'TRIAL'
 
     if sub:
-        days_left = sub.days_remaining
-        sub_status = sub.status
-        is_approved = sub.is_valid or (sub.days_remaining > 0)
+        sub_snapshot = sub.subscription_snapshot()
+        days_left = sub_snapshot['days_remaining']
+        sub_status = sub_snapshot['status']
+        is_approved = not sub_snapshot['is_read_only']
     elif tenant:
         # Default 60 days grace from tenant registration
         delta = (now.date() - tenant.created_on.date()).days
@@ -111,7 +113,8 @@ def sync_ping(request):
         'status': 'success',
         'approval': 'APPROVED' if is_approved else 'EXPIRED',
         'sub_status': sub_status,
-        'grace_days_remaining': days_left,
+        'grace_days_remaining': sub_snapshot['grace_days_remaining'] if sub_snapshot else days_left,
+        'subscription': sub_snapshot,
         'message': f'Heartbeat acknowledged for {branch.name}',
         'server_time': now.isoformat(),
         'branch_code': branch.branch_code,
@@ -538,3 +541,146 @@ def sync_status_dashboard(request):
         'tenant_name': getattr(request.tenant, 'name', 'Retail Workspace'),
     }
     return render(request, 'sync_gateway/sync_status.html', context)
+
+
+def _ensure_company_subscription(company):
+    from datetime import timedelta
+    sub = CompanySubscription.objects.filter(company=company).first()
+    if not sub:
+        sub = CompanySubscription.objects.create(
+            company=company,
+            status='TRIAL',
+            expires_at=timezone.now().date() + timedelta(days=30),
+            grace_period_days=30,
+            billing_email=company.email or '',
+            billing_phone=company.phone or '',
+        )
+    return sub
+
+
+@csrf_exempt
+@require_GET
+def sync_subscription(request):
+    """
+    Edge LAN subscription sync endpoint (modeled on FreshStock SyncSubscriptionView).
+    Auto-claims any pending unredeemed SubscriptionKey issued for this tenant and returns
+    the authoritative 3-stage subscription_snapshot().
+    Endpoint: GET /sync/subscription/
+    """
+    branch = _authenticate_branch(request)
+    if not branch:
+        return JsonResponse({'status': 'error', 'message': 'Unauthorized. Invalid or missing branch sync token.'}, status=401)
+
+    tenant = getattr(request, 'tenant', None)
+    if not tenant:
+        return JsonResponse({'status': 'error', 'message': 'Tenant not resolved.'}, status=404)
+
+    from django.db import transaction
+    from subscriptions.models import SubscriptionKey
+    from tenants.views import safe_schema_context
+
+    now_dt = timezone.now()
+    branch.last_ping_at = now_dt
+    branch.save(update_fields=['last_ping_at'])
+
+    with safe_schema_context('public'):
+        with transaction.atomic():
+            sub = _ensure_company_subscription(tenant)
+            pending_keys = list(
+                SubscriptionKey.objects.select_for_update()
+                .filter(company=tenant, is_redeemed=False)
+                .order_by('created_at')
+            )
+            grabbed_tokens = []
+            for key in pending_keys:
+                sub.apply_subscription_days(key.duration_days)
+                key.is_redeemed = True
+                key.redeemed_at = now_dt
+                key.redeemed_by_branch = branch.branch_code
+                key.save(update_fields=['is_redeemed', 'redeemed_at', 'redeemed_by_branch'])
+                grabbed_tokens.append({
+                    'key_code': key.key_code,
+                    'plan_label': key.plan_label,
+                    'applied_days': key.duration_days,
+                })
+
+            latest_key = (
+                SubscriptionKey.objects.filter(company=tenant, is_redeemed=True)
+                .order_by('-redeemed_at', '-created_at')
+                .first()
+            )
+            snapshot = sub.subscription_snapshot()
+
+    return JsonResponse({
+        'status': 'success',
+        'company_id': tenant.id,
+        'company_name': tenant.name,
+        'schema_name': tenant.schema_name,
+        'grabbed_tokens': grabbed_tokens,
+        'latest_token_code': latest_key.key_code if latest_key else '',
+        'latest_plan_label': latest_key.plan_label if latest_key else snapshot['plan_name'],
+        'subscription': snapshot,
+    })
+
+
+@csrf_exempt
+@require_POST
+def sync_subscription_redeem(request):
+    """
+    Redeems a memorable-word SubscriptionKey (e.g. MONALISA, SILVERFOX) from a Clarity Retail LAN node.
+    Endpoint: POST /sync/subscription/redeem/
+    """
+    branch = _authenticate_branch(request)
+    if not branch:
+        return JsonResponse({'status': 'error', 'message': 'Unauthorized. Invalid or missing branch sync token.'}, status=401)
+
+    tenant = getattr(request, 'tenant', None)
+    if not tenant:
+        return JsonResponse({'status': 'error', 'message': 'Tenant not resolved.'}, status=404)
+
+    try:
+        body = json.loads(request.body.decode('utf-8') or '{}')
+    except Exception:
+        body = {}
+
+    raw_key = str(body.get('key_code') or body.get('keyCode') or body.get('license_key') or '').strip().upper()
+    if not raw_key:
+        return JsonResponse({'status': 'error', 'message': 'Subscription key code is required.'}, status=400)
+
+    from django.db import transaction
+    from subscriptions.models import SubscriptionKey
+    from tenants.views import safe_schema_context
+
+    now_dt = timezone.now()
+    branch.last_ping_at = now_dt
+    branch.save(update_fields=['last_ping_at'])
+
+    with safe_schema_context('public'):
+        with transaction.atomic():
+            key = (
+                SubscriptionKey.objects.select_for_update()
+                .filter(company=tenant, key_code__iexact=raw_key)
+                .first()
+            )
+            if not key:
+                return JsonResponse({'status': 'error', 'message': 'Invalid subscription token for this company.'}, status=404)
+            if key.is_redeemed:
+                return JsonResponse({'status': 'error', 'message': f"Token '{key.key_code}' has already been redeemed."}, status=400)
+
+            sub = _ensure_company_subscription(tenant)
+            sub.apply_subscription_days(key.duration_days)
+            key.is_redeemed = True
+            key.redeemed_at = now_dt
+            key.redeemed_by_branch = branch.branch_code
+            key.save(update_fields=['is_redeemed', 'redeemed_at', 'redeemed_by_branch'])
+            snapshot = sub.subscription_snapshot()
+
+    return JsonResponse({
+        'status': 'success',
+        'message': f"Token '{key.key_code}' redeemed! Added {key.duration_days} days ({key.plan_label}).",
+        'key_code': key.key_code,
+        'plan_label': key.plan_label,
+        'applied_days': key.duration_days,
+        'subscription': snapshot,
+    })
+

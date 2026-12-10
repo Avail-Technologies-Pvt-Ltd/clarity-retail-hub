@@ -780,6 +780,9 @@
                                 <button onclick="openUsersModal({{ t.company.id }}, '{{ t.company.name|escapejs }}')" class="btn-app-ghost" style="padding:4px 9px; font-size:.76rem; color:#818cf8; margin-left:4px;" title="Manage Privileged Users">
                                     <i class="fa-solid fa-users"></i> Users ({{ t.members_count }})
                                 </button>
+                                <button onclick="openSubscriptionKeysModal({{ t.company.id }}, '{{ t.company.name|escapejs }}')" class="btn-app-ghost" style="padding:4px 9px; font-size:.76rem; color:#fbbf24; margin-left:4px;" title="Subscription Expiration & Token Keys">
+                                    <i class="fa-solid fa-key"></i> Keys
+                                </button>
                                 <button onclick="openEditTenantModal({{ t.company.id }})" class="btn-app-ghost" style="padding:4px 9px; font-size:.76rem; color:#38bdf8; margin-left:4px;" title="Update Tenant Details">
                                     <i class="fa-solid fa-pen-to-square"></i> Edit
                                 </button>
@@ -1691,6 +1694,147 @@
                     window.location.reload();
                 } else {
                     Swal.fire({ title: data.title || 'Error', text: data.message || 'Action failed.', icon: 'warning', background: '#1e293b', color: '#f8fafc' });
+                }
+            } catch (err) {
+                Swal.fire({ title: 'Error', text: err.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
+            }
+        }
+
+        async function openSubscriptionKeysModal(companyId, companyName) {
+            try {
+                const res = await fetch(`/system-admin/tenants/${companyId}/keys/`);
+                const data = await parseJsonResponse(res);
+                if (data.type !== 'success') {
+                    Swal.fire({ title: 'Error', text: data.message || 'Could not load keys.', icon: 'error', background: '#1e293b', color: '#f8fafc' });
+                    return;
+                }
+
+                const sub = data.subscription || {};
+                const statusColor = sub.status === 'ACTIVE' ? '#34d399' : (sub.status === 'GRACE' ? '#fbbf24' : '#f87171');
+                const keysRows = (data.keys || []).length > 0
+                    ? data.keys.map(k => `
+                        <tr style="border-bottom:1px solid #334155;">
+                            <td style="padding:7px 8px; font-family:'JetBrains Mono',monospace; font-weight:800; color:#fbbf24;">${k.key_code}</td>
+                            <td style="padding:7px 8px; color:#cbd5e1;">${k.plan_label} (+${k.duration_days}d)</td>
+                            <td style="padding:7px 8px;">
+                                ${k.is_redeemed
+                                    ? `<span style="background:rgba(16,185,129,0.16); color:#34d399; padding:2px 7px; border-radius:99px; font-size:.7rem; font-weight:700;">REDEEMED</span>`
+                                    : `<span style="background:rgba(245,158,11,0.16); color:#fbbf24; padding:2px 7px; border-radius:99px; font-size:.7rem; font-weight:700;">PENDING</span>`}
+                            </td>
+                            <td style="padding:7px 8px; color:#94a3b8; font-size:.73rem;">${k.redeemed_at || k.created_at}</td>
+                        </tr>
+                    `).join('')
+                    : `<tr><td colspan="4" style="padding:14px; text-align:center; color:#64748b;">No subscription tokens issued yet.</td></tr>`;
+
+                const { value: formValues } = await Swal.fire({
+                    title: `<span style="font-size:1.1rem;"><i class="fa-solid fa-key" style="color:#fbbf24; margin-right:8px;"></i>${companyName} — Subscription &amp; Tokens</span>`,
+                    width: 680,
+                    background: '#1e293b',
+                    color: '#f8fafc',
+                    html: `
+                        <div style="text-align:left; font-size:.84rem;">
+                            <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                                <div>
+                                    <div style="font-size:.72rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Current Status</div>
+                                    <div style="font-size:1rem; font-weight:800; color:${statusColor};">${sub.status || 'ACTIVE'} ${sub.is_read_only ? '(READ-ONLY LOCK)' : ''}</div>
+                                </div>
+                                <div>
+                                    <div style="font-size:.72rem; color:#94a3b8;">Expires On</div>
+                                    <div style="font-weight:700; color:#e2e8f0;">${sub.expires_at || '—'} (${sub.days_remaining || 0}d left)</div>
+                                </div>
+                                <div>
+                                    <div style="font-size:.72rem; color:#94a3b8;">Grace Period Ends</div>
+                                    <div style="font-weight:700; color:#cbd5e1;">${sub.grace_ends_at || '—'} (${sub.grace_days_remaining || 0}d)</div>
+                                </div>
+                            </div>
+
+                            <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px; margin-bottom:14px;">
+                                <div style="font-weight:700; color:#f1f5f9; margin-bottom:10px;">Issue New Memorable Subscription Token</div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                                    <div>
+                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Duration (Days)</label>
+                                        <select id="swal-key-days" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px;">
+                                            <option value="30">30 Days (Monthly)</option>
+                                            <option value="90">90 Days (Quarterly)</option>
+                                            <option value="180">180 Days (6 Months)</option>
+                                            <option value="365">365 Days (Annual)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Plan Label</label>
+                                        <input id="swal-key-plan" type="text" value="Monthly" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px;">
+                                    </div>
+                                </div>
+                                <div style="margin-bottom:10px;">
+                                    <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Payment / Reference Notes</label>
+                                    <input id="swal-key-notes" type="text" placeholder="e.g. EcoCash ref #12345" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px;">
+                                </div>
+                                <label style="display:flex; align-items:center; gap:8px; color:#cbd5e1; cursor:pointer; font-size:.8rem;">
+                                    <input id="swal-key-apply" type="checkbox" style="accent-color:#14b8a6;">
+                                    <span>Apply immediately on Hub (uncheck to issue a pending token for client/LAN redemption)</span>
+                                </label>
+                            </div>
+
+                            <div style="max-height:200px; overflow-y:auto; border:1px solid #334155; border-radius:8px;">
+                                <table style="width:100%; border-collapse:collapse; font-size:.78rem;">
+                                    <thead style="background:#0f172a; color:#94a3b8;">
+                                        <tr>
+                                            <th style="padding:7px 8px; text-align:left;">Token Word</th>
+                                            <th style="padding:7px 8px; text-align:left;">Plan</th>
+                                            <th style="padding:7px 8px; text-align:left;">Status</th>
+                                            <th style="padding:7px 8px; text-align:left;">Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${keysRows}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `,
+                    showCancelButton: true,
+                    confirmButtonColor: '#0d9488',
+                    cancelButtonColor: '#475569',
+                    confirmButtonText: '<i class="fa-solid fa-wand-magic-sparkles"></i> Issue Token',
+                    cancelButtonText: 'Close',
+                    didOpen: () => {
+                        const sel = document.getElementById('swal-key-days');
+                        const lbl = document.getElementById('swal-key-plan');
+                        if (sel && lbl) {
+                            sel.addEventListener('change', () => {
+                                const d = parseInt(sel.value, 10);
+                                lbl.value = d >= 360 ? 'Annual' : (d >= 180 ? 'Semi-Annual' : (d >= 85 ? 'Quarterly' : 'Monthly'));
+                            });
+                        }
+                    },
+                    preConfirm: () => ({
+                        duration_days: document.getElementById('swal-key-days').value,
+                        plan_label: document.getElementById('swal-key-plan').value.trim(),
+                        notes: document.getElementById('swal-key-notes').value.trim(),
+                        apply_now: document.getElementById('swal-key-apply').checked ? 'true' : 'false',
+                    })
+                });
+
+                if (formValues) {
+                    const fd = new FormData();
+                    Object.keys(formValues).forEach(k => fd.append(k, formValues[k]));
+                    const issueRes = await fetch(`/system-admin/tenants/${companyId}/issue-key/`, {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                        body: fd,
+                    });
+                    const issueData = await parseJsonResponse(issueRes);
+                    if (issueData.type === 'success') {
+                        await Swal.fire({
+                            title: `Token: ${issueData.key_code}`,
+                            text: issueData.message,
+                            icon: 'success',
+                            background: '#1e293b',
+                            color: '#f8fafc',
+                            confirmButtonColor: '#0d9488',
+                        });
+                        openSubscriptionKeysModal(companyId, companyName);
+                    } else {
+                        Swal.fire({ title: 'Error', text: issueData.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
+                    }
                 }
             } catch (err) {
                 Swal.fire({ title: 'Error', text: err.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });

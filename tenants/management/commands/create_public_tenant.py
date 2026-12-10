@@ -130,7 +130,7 @@ class Command(BaseCommand):
         from tenants.models import TenantMembership
         from tenants.views import safe_schema_context
 
-        legacy_usernames = ['root', 'admin', 'manager', 'cashier']
+        legacy_usernames = ['root', 'admin', 'manager', 'cashier', 'tinashemphisa45@gmail.co.zw']
         legacy_ids = list(
             User.objects.filter(username__in=legacy_usernames).values_list('id', flat=True)
         )
@@ -156,7 +156,7 @@ class Command(BaseCommand):
 
         seed_superusers = [
             ('info@clarityretail.co.zw', 'recusantm181103C.', 'Clarity', 'Admin'),
-            ('tinashemphisa45@gmail.co.zw', 'recusantm181103C.', 'Tinashe', 'Mphisa'),
+            ('tinashemphisa45@gmail.com', 'recusantm181103C.', 'Tinashe', 'Mphisa'),
         ]
         for email, pwd, first_name, last_name in seed_superusers:
             su = User.objects.filter(username__iexact=email).first() or User.objects.filter(email__iexact=email).first()

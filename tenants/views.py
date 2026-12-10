@@ -1627,5 +1627,121 @@ def system_admin_review_join_request(request, request_id):
     })
 
 
+@require_GET
+@login_required(login_url='user_login')
+def system_admin_tenant_keys(request, company_id):
+    """Returns a tenant's subscription snapshot and recently issued memorable-word SubscriptionKeys."""
+    if not request.user.is_superuser:
+        return JsonResponse({'type': 'error', 'message': 'Superuser privileges required.'}, status=403)
+
+    from subscriptions.models import CompanySubscription, SubscriptionKey
+    with safe_schema_context('public'):
+        company = get_object_or_404(Company, id=company_id)
+        sub = CompanySubscription.objects.filter(company=company).first()
+        if not sub:
+            sub = CompanySubscription.objects.create(
+                company=company,
+                status='TRIAL',
+                expires_at=timezone.now().date() + timedelta(days=30),
+                grace_period_days=30,
+                billing_email=company.email or '',
+                billing_phone=company.phone or '',
+            )
+        keys = [
+            {
+                'id': str(k.id),
+                'key_code': k.key_code,
+                'plan_label': k.plan_label,
+                'duration_days': k.duration_days,
+                'notes': k.notes,
+                'is_redeemed': k.is_redeemed,
+                'redeemed_at': k.redeemed_at.strftime('%Y-%m-%d %H:%M') if k.redeemed_at else None,
+                'redeemed_by_branch': k.redeemed_by_branch,
+                'created_at': k.created_at.strftime('%Y-%m-%d %H:%M'),
+            }
+            for k in SubscriptionKey.objects.filter(company=company).order_by('-created_at')[:20]
+        ]
+        snapshot = sub.subscription_snapshot()
+
+    return JsonResponse({
+        'type': 'success',
+        'company_name': company.name,
+        'schema_name': company.schema_name,
+        'subscription': snapshot,
+        'keys': keys,
+    })
+
+
+@require_POST
+@login_required(login_url='user_login')
+def system_admin_issue_subscription_key(request, company_id):
+    """
+    Issues a new memorable-word SubscriptionKey (e.g. MONALISA, SILVERFOX) for a tenant.
+    If apply_now=True, extends the tenant subscription immediately; otherwise leaves it pending
+    for the client to redeem on LAN or for LAN's automatic subscription sync to claim.
+    """
+    if not request.user.is_superuser:
+        return JsonResponse({'type': 'error', 'message': 'Superuser privileges required.'}, status=403)
+
+    from subscriptions.models import CompanySubscription, SubscriptionKey
+
+    try:
+        duration_days = int(request.POST.get('duration_days') or 30)
+    except (TypeError, ValueError):
+        return JsonResponse({'type': 'error', 'message': 'duration_days must be a valid integer.'}, status=400)
+    if duration_days < 1 or duration_days > 3650:
+        return JsonResponse({'type': 'error', 'message': 'duration_days must be between 1 and 3650.'}, status=400)
+
+    plan_label = (request.POST.get('plan_label') or ('Annual' if duration_days >= 360 else ('Quarterly' if duration_days >= 85 else 'Monthly'))).strip()[:64]
+    notes = (request.POST.get('notes') or '').strip()[:255]
+    apply_now = str(request.POST.get('apply_now', 'false')).lower() in ('true', '1', 'yes', 'on')
+
+    with safe_schema_context('public'):
+        company = get_object_or_404(Company, id=company_id)
+        if company.schema_name == 'public':
+            return JsonResponse({'type': 'error', 'message': 'Cannot issue subscription keys for the public schema.'}, status=400)
+
+        with transaction.atomic():
+            sub = CompanySubscription.objects.filter(company=company).first()
+            if not sub:
+                sub = CompanySubscription.objects.create(
+                    company=company,
+                    status='TRIAL',
+                    expires_at=timezone.now().date() + timedelta(days=30),
+                    grace_period_days=30,
+                    billing_email=company.email or '',
+                    billing_phone=company.phone or '',
+                )
+            key = SubscriptionKey.objects.create(
+                company=company,
+                plan_label=plan_label,
+                duration_days=duration_days,
+                notes=notes,
+                is_redeemed=apply_now,
+                redeemed_at=timezone.now() if apply_now else None,
+                redeemed_by_branch='HUB-ADMIN' if apply_now else '',
+                created_by=request.user,
+            )
+            if apply_now:
+                sub.apply_subscription_days(duration_days)
+            snapshot = sub.subscription_snapshot()
+
+    return JsonResponse({
+        'type': 'success',
+        'title': 'Subscription Token Issued',
+        'message': (
+            f"Token {key.key_code} (+{key.duration_days}d) applied immediately to {company.name}."
+            if apply_now
+            else f"Token {key.key_code} (+{key.duration_days}d) generated for {company.name}. Share this word with the client or let LAN auto-sync it."
+        ),
+        'key_code': key.key_code,
+        'plan_label': key.plan_label,
+        'duration_days': key.duration_days,
+        'is_redeemed': key.is_redeemed,
+        'subscription': snapshot,
+    }, status=201)
+
+
+
 
 

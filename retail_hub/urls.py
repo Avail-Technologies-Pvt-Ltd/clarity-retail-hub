@@ -39,6 +39,8 @@ urlpatterns = [
     path('api/edge/join-request/', tenant_views.edge_join_tenant_request_api, name='edge_join_tenant_request_api'),
     path('api/edge/join-status/', tenant_views.edge_join_request_status_api, name='edge_join_request_status_api'),
     path('system-admin/join-requests/<uuid:request_id>/review/', tenant_views.system_admin_review_join_request, name='system_admin_review_join_request'),
+    path('system-admin/tenants/<int:company_id>/keys/', tenant_views.system_admin_tenant_keys, name='system_admin_tenant_keys'),
+    path('system-admin/tenants/<int:company_id>/issue-key/', tenant_views.system_admin_issue_subscription_key, name='system_admin_issue_subscription_key'),
     path('', include('dashboard.urls')),
     path('branches/', include('branches.urls')),
     path('sync/', include('sync_gateway.urls')),
