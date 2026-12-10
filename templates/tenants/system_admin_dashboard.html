@@ -647,11 +647,15 @@
                 margin-bottom: 10px;
                 border-bottom: 1px solid var(--border-color);
             }
+            .topbar-desktop-actions {
+                display: none !important;
+            }
             #main-content {
                 margin-left: 0 !important;
                 width: 100% !important;
                 margin-top: var(--topbar-h);
                 height: calc(100vh - var(--topbar-h));
+                height: calc(100dvh - var(--topbar-h));
                 padding: 16px 14px 32px;
             }
             .stats-grid {
@@ -706,7 +710,7 @@
             </a>
         </div>
 
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div class="topbar-desktop-actions" style="display:flex; align-items:center; gap:10px;">
             <!-- Public Home -->
             <a href="{% url 'public_home' %}" class="btn-app-ghost" title="Return to Public Home">
                 <i class="fa-solid fa-house" style="color:#38bdf8;"></i>
@@ -788,6 +792,12 @@
             <i class="fa-solid fa-arrow-left"></i> <span>Return to Workspaces</span>
         </a>
         {% endif %}
+        <a href="/admin/" target="_blank" class="nav-item" data-title="Django Admin">
+            <i class="fa-solid fa-sliders" style="color:#6ee7b7;"></i> <span>Django Admin</span>
+        </a>
+        <a href="{% url 'user_logout' %}" class="nav-item" data-title="Sign Out" style="color:#f43f5e;">
+            <i class="fa-solid fa-right-from-bracket" style="color:#f43f5e;"></i> <span>Sign Out</span>
+        </a>
     </aside>
 
     <!-- ── Main Application Body (Independent Scroll Area) ──────────── -->

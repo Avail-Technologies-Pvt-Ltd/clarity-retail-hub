@@ -54,3 +54,7 @@ STATIC_URL = '/static/'
 MEDIA_ROOT = BASE_DIR / 'media'
 MEDIA_URL = '/media/'
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+
+# Initialize Sentry now that production DEBUG=False is active
+if not DEBUG and SENTRY_DSN:
+    init_sentry(force=True)

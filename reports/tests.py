@@ -207,7 +207,7 @@ class ReportsDashboardAndMatrixTests(TestCase):
 
     def test_daily_branch_summary_aggregation(self):
         """Verifies DailyBranchSummary ingestion is aggregated into the Daily report."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         DailyBranchSummary.objects.create(
             branch=self.branch_a,
             summary_date=today,
@@ -244,7 +244,7 @@ class ReportsDashboardAndMatrixTests(TestCase):
 
     def test_weekly_report_calculation_from_daily_summaries(self):
         """Verifies Weekly report dynamically calculates 7-day totals from DailyBranchSummary."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         monday = today - timedelta(days=today.weekday())
 
         # Create summaries for Monday and Tuesday
@@ -281,7 +281,7 @@ class ReportsDashboardAndMatrixTests(TestCase):
 
     def test_monthly_and_annual_calculation_from_daily_summaries(self):
         """Verifies Monthly & Annual reports calculate dynamically from DailyBranchSummary."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         DailyBranchSummary.objects.create(
             branch=self.branch_a,
             summary_date=today,

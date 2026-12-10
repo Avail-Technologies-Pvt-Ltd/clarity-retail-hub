@@ -124,6 +124,72 @@
         background: rgba(244, 63, 94, 0.1);
     }
 
+    .m-kpi-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .m-kpi-box {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 14px;
+        padding: 14px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .m-kpi-box-lbl {
+        font-size: .7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .m-kpi-box-val {
+        font-size: 1.32rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+    .m-kpi-box-sub {
+        font-size: .7rem;
+        color: #94a3b8;
+    }
+    .m-critical-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 18px;
+    }
+    .m-crit-tile {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 11px 8px;
+        text-align: center;
+        text-decoration: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+    }
+    .m-crit-val {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #f8fafc;
+    }
+    .m-crit-lbl {
+        font-size: .65rem;
+        font-weight: 600;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+    }
+
     .mobile-branch-section {
         margin-bottom: 16px;
     }
@@ -277,22 +343,45 @@
     </div>
 
     <!-- Essential Hero Sales Card -->
-    <div class="mobile-hero-kpi">
+    <div class="mobile-hero-kpi" style="margin-bottom:10px; padding:18px 16px;">
         <div class="m-hero-sub" id="mPeriodLabel">Today's Total Sales</div>
-        <div class="m-hero-value" id="mHeroGross">{{ currency_symbol }}{{ today_gross|floatformat:2 }}</div>
-        
+        <div class="m-hero-value" id="mHeroGross" style="margin-bottom:8px;">{{ currency_symbol }}{{ today_gross|floatformat:2 }}</div>
         <div class="m-hero-chips">
-            <div class="m-chip m-chip-cash">
-                <span>Net Cash: <strong id="mHeroNet">{{ currency_symbol }}{{ today_net_cashflow|floatformat:2 }}</strong></span>
-            </div>
             <div class="m-chip m-chip-count">
                 <i class="fa-solid fa-receipt" style="font-size:.65rem;"></i>
-                <span><strong id="mHeroCount">{{ today_sales_count }}</strong> sales</span>
-            </div>
-            <div class="m-chip m-chip-exp">
-                <span>Exp: <strong id="mHeroExp">{{ currency_symbol }}{{ today_expenses|floatformat:2 }}</strong></span>
+                <span><strong id="mHeroCount">{{ today_sales_count }}</strong> receipts</span>
             </div>
         </div>
+    </div>
+
+    <!-- Dedicated Profits & Expenses Cards -->
+    <div class="m-kpi-pair">
+        <div class="m-kpi-box" style="border-top:3px solid #10b981;">
+            <div class="m-kpi-box-lbl"><i class="fa-solid fa-arrow-trend-up" style="color:#34d399;"></i> Net Profit</div>
+            <div class="m-kpi-box-val" id="mHeroProfit" style="color:#34d399;">{{ currency_symbol }}{{ today_profit|floatformat:2 }}</div>
+            <div class="m-kpi-box-sub"><span id="mHeroMargin">{{ today_margin }}%</span> margin</div>
+        </div>
+        <div class="m-kpi-box" style="border-top:3px solid #f43f5e;">
+            <div class="m-kpi-box-lbl"><i class="fa-solid fa-money-bill-transfer" style="color:#fb7185;"></i> Expenses</div>
+            <div class="m-kpi-box-val" id="mHeroExp" style="color:#fb7185;">{{ currency_symbol }}{{ today_expenses|floatformat:2 }}</div>
+            <div class="m-kpi-box-sub"><span id="mHeroExpPct">{{ today_exp_pct }}%</span> of sales</div>
+        </div>
+    </div>
+
+    <!-- Critical Operational Strip (Just the Essential Few) -->
+    <div class="m-critical-strip">
+        <a href="/branches/" class="m-crit-tile">
+            <span class="m-crit-val" style="color:#2dd4bf;">{{ active_branches_count }}/{{ total_branches_count }}</span>
+            <span class="m-crit-lbl">Stores Online</span>
+        </a>
+        <a href="/branches/transfers/" class="m-crit-tile">
+            <span class="m-crit-val" style="color:{% if in_transit_count > 0 %}#fbbf24{% else %}#94a3b8{% endif %};">{{ in_transit_count }}</span>
+            <span class="m-crit-lbl">In Transit</span>
+        </a>
+        <a href="/notifications/" class="m-crit-tile">
+            <span class="m-crit-val" style="color:{% if pending_approvals_count > 0 or pending_branch_join_requests_count > 0 %}#f87171{% else %}#34d399{% endif %};">{{ pending_approvals_count|add:pending_branch_join_requests_count }}</span>
+            <span class="m-crit-lbl">Pending Alerts</span>
+        </a>
     </div>
 
     <!-- Branch Sales Performance (Correlated to Branches) -->
@@ -376,28 +465,25 @@
 <!-- =================================================================== -->
 <div class="desktop-full-view">
     <!-- Executive Header -->
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:16px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:16px;">
         <div>
             <h1 class="hub-title">{{ company.name }}</h1>
-            <p class="hub-subtitle" style="margin-bottom:0;">Multi-Branch Cloud Access Point &amp; Real-Time Reports Portal</p>
+            <p class="hub-subtitle" style="margin-bottom:0;">Financial Pulse &amp; Critical Store Operations</p>
         </div>
-        <div class="dash-actions-wrap">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div class="period-segmented-bar" style="margin-bottom:0; width:310px;">
+                <button type="button" class="period-btn active" data-period="today" onclick="switchDashboardPeriod('today')">Today</button>
+                <button type="button" class="period-btn" data-period="week" onclick="switchDashboardPeriod('week')">Week</button>
+                <button type="button" class="period-btn" data-period="month" onclick="switchDashboardPeriod('month')">Month</button>
+                <button type="button" class="period-btn" data-period="year" onclick="switchDashboardPeriod('year')">Year</button>
+            </div>
             <a href="/reports/" class="btn-hub-primary">
-                <i class="fa-solid fa-chart-column"></i> Chain Reports
-            </a>
-            <a href="/reports/stock-matrix/" class="btn-hub-ghost" style="border-color:#0d9488; color:#2dd4bf;">
-                <i class="fa-solid fa-table-cells"></i> Stock Matrix
-            </a>
-            <a href="/branches/transfers/" class="btn-hub-ghost">
-                <i class="fa-solid fa-arrows-split-up-and-left"></i> Transfer Buffer
-            </a>
-            <a href="/branches/" class="btn-hub-ghost">
-                <i class="fa-solid fa-shop"></i> Store Branches
+                <i class="fa-solid fa-chart-column"></i> Reports
             </a>
         </div>
     </div>
 
-    {% if active_branch %}
+    {% if active_branch and can_switch_branches %}
     <div style="background:#0f172a; border:1px solid #0d9488; border-radius:10px; padding:10px 16px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
         <div style="display:flex; align-items:center; gap:8px;">
             <span style="width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 8px rgba(16,185,129,0.7);"></span>
@@ -409,71 +495,68 @@
     </div>
     {% endif %}
 
-    <!-- 4 Prioritized Business KPI Cards -->
+    <!-- 4 Prioritized Executive KPI Cards: Sales, Profit, Expenses, Critical Status -->
     <div class="stats-grid">
-        <!-- Card 1: Today's Revenue & Net Cashflow -->
-        <div class="stat-card">
+        <!-- Card 1: Total Sales -->
+        <div class="stat-card" style="border-top:3px solid #38bdf8;">
             <div>
-                <div class="stat-lbl">Today's Revenue</div>
-                <div class="stat-val" style="color:#10b981;">{{ currency_symbol }}{{ today_gross|floatformat:2 }}</div>
+                <div class="stat-lbl" id="dSalesLabel">Today's Total Sales</div>
+                <div class="stat-val" id="dGrossVal" style="color:#38bdf8;">{{ currency_symbol }}{{ today_gross|floatformat:2 }}</div>
                 <div style="font-size:.75rem; color:#94a3b8; margin-top:2px;">
-                    <span style="color:#38bdf8; font-weight:600;">{{ today_sales_count }}</span> receipts &bull; Net: <span style="color:#34d399; font-weight:600;">{{ currency_symbol }}{{ today_net_cashflow|floatformat:2 }}</span>
+                    <span id="dCountVal" style="color:#f1f5f9; font-weight:600;">{{ today_sales_count }}</span> receipts processed
                 </div>
             </div>
-            <div class="stat-icon" style="background:rgba(16,185,129,0.12); color:#10b981;">
+            <div class="stat-icon" style="background:rgba(56,189,248,0.12); color:#38bdf8;">
                 <i class="fa-solid fa-sack-dollar"></i>
             </div>
         </div>
 
-        <!-- Card 2: Month-to-Date Revenue -->
-        <div class="stat-card">
+        <!-- Card 2: Net Profit -->
+        <div class="stat-card" style="border-top:3px solid #10b981;">
             <div>
-                <div class="stat-lbl">Month-to-Date Gross</div>
-                <div class="stat-val" style="color:#38bdf8;">{{ currency_symbol }}{{ mtd_gross|floatformat:2 }}</div>
+                <div class="stat-lbl">Net Profit</div>
+                <div class="stat-val" id="dProfitVal" style="color:#10b981;">{{ currency_symbol }}{{ today_profit|floatformat:2 }}</div>
                 <div style="font-size:.75rem; color:#94a3b8; margin-top:2px;">
-                    <span style="color:#f1f5f9; font-weight:600;">{{ mtd_sales_count }}</span> invoices this month
+                    <span id="dMarginVal" style="color:#34d399; font-weight:700;">{{ today_margin }}%</span> operating margin
                 </div>
             </div>
-            <div class="stat-icon" style="background:rgba(56,189,248,0.12); color:#38bdf8;">
-                <i class="fa-solid fa-calendar-days"></i>
+            <div class="stat-icon" style="background:rgba(16,185,129,0.12); color:#10b981;">
+                <i class="fa-solid fa-arrow-trend-up"></i>
             </div>
         </div>
 
-        <!-- Card 3: Inter-Branch Stock Buffer -->
-        <div class="stat-card">
+        <!-- Card 3: Total Expenses -->
+        <div class="stat-card" style="border-top:3px solid #f43f5e;">
             <div>
-                <div class="stat-lbl">Stock Transfer Buffer</div>
-                <div class="stat-val" style="color:#f59e0b;">
-                    {{ in_transit_count }} <span style="font-size:.9rem; font-weight:600; color:#fbbf24;">In Transit</span>
-                </div>
+                <div class="stat-lbl">Expenses</div>
+                <div class="stat-val" id="dExpVal" style="color:#fb7185;">{{ currency_symbol }}{{ today_expenses|floatformat:2 }}</div>
                 <div style="font-size:.75rem; color:#94a3b8; margin-top:2px;">
-                    <a href="/branches/transfers/" style="color:#38bdf8; text-decoration:none; font-weight:600;">
-                        {{ completed_transfers_count }} delivered &bull; View Buffer <i class="fa-solid fa-chevron-right" style="font-size:.65rem;"></i>
+                    <span id="dExpPctVal" style="color:#fda4af; font-weight:600;">{{ today_exp_pct }}%</span> of gross sales
+                </div>
+            </div>
+            <div class="stat-icon" style="background:rgba(244,63,94,0.12); color:#fb7185;">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+            </div>
+        </div>
+
+        <!-- Card 4: Critical Operations Summary -->
+        <div class="stat-card" style="border-top:3px solid #f59e0b;">
+            <div style="width:100%;">
+                <div class="stat-lbl" style="margin-bottom:6px;">Critical Status</div>
+                <div style="display:flex; flex-direction:column; gap:5px; font-size:.78rem;">
+                    <a href="/branches/" style="display:flex; justify-content:space-between; text-decoration:none; color:#cbd5e1;">
+                        <span><i class="fa-solid fa-shop" style="color:#2dd4bf; width:16px;"></i> Stores Online</span>
+                        <strong style="color:#2dd4bf;">{{ active_branches_count }}/{{ total_branches_count }}</strong>
+                    </a>
+                    <a href="/branches/transfers/" style="display:flex; justify-content:space-between; text-decoration:none; color:#cbd5e1;">
+                        <span><i class="fa-solid fa-truck-fast" style="color:#fbbf24; width:16px;"></i> In-Transit Transfers</span>
+                        <strong style="color:{% if in_transit_count > 0 %}#fbbf24{% else %}#94a3b8{% endif %};">{{ in_transit_count }}</strong>
+                    </a>
+                    <a href="/notifications/" style="display:flex; justify-content:space-between; text-decoration:none; color:#cbd5e1;">
+                        <span><i class="fa-solid fa-bell" style="color:#f87171; width:16px;"></i> Pending Alerts</span>
+                        <strong style="color:{% if pending_approvals_count > 0 or pending_branch_join_requests_count > 0 %}#f87171{% else %}#34d399{% endif %};">{{ pending_approvals_count|add:pending_branch_join_requests_count }}</strong>
                     </a>
                 </div>
-            </div>
-            <div class="stat-icon" style="background:rgba(245,158,11,0.14); color:#f59e0b;">
-                <i class="fa-solid fa-truck-fast"></i>
-            </div>
-        </div>
-
-        <!-- Card 4: Store Network & Main Branch -->
-        <div class="stat-card">
-            <div>
-                <div class="stat-lbl">Connected Store Network</div>
-                <div class="stat-val" style="color:#a855f7;">
-                    {{ active_branches_count }}/{{ total_branches_count }} <span style="font-size:.85rem; font-weight:600; color:#cbd5e1;">Online</span>
-                </div>
-                <div style="font-size:.75rem; color:#94a3b8; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px;">
-                    {% if main_branch %}
-                    <span style="color:#2dd4bf; font-weight:600;" title="Authoritative Main Branch"><i class="fa-solid fa-crown" style="font-size:.7rem;"></i> {{ main_branch.name }}</span>
-                    {% else %}
-                    <span style="color:#94a3b8;">Main Branch: Not Set</span>
-                    {% endif %}
-                </div>
-            </div>
-            <div class="stat-icon" style="background:rgba(168,85,247,0.12); color:#a855f7;">
-                <i class="fa-solid fa-shop"></i>
             </div>
         </div>
     </div>
@@ -672,51 +755,70 @@
     </div>
 </div>
 
-<!-- Dynamic Period Switching Script for Mobile -->
+<!-- Dynamic Period Switching Script (Mobile & Desktop) -->
 <script>
-    const mobilePeriodData = {
+    const dashboardPeriodData = {
         today: {
             label: "Today's Total Sales",
             gross: "{{ currency_symbol }}{{ today_gross|floatformat:2 }}",
-            net: "{{ currency_symbol }}{{ today_net_cashflow|floatformat:2 }}",
+            profit: "{{ currency_symbol }}{{ today_profit|floatformat:2 }}",
+            margin: "{{ today_margin }}%",
             count: "{{ today_sales_count }}",
-            exp: "{{ currency_symbol }}{{ today_expenses|floatformat:2 }}"
+            exp: "{{ currency_symbol }}{{ today_expenses|floatformat:2 }}",
+            expPct: "{{ today_exp_pct }}%"
         },
         week: {
             label: "This Week's Total Sales",
             gross: "{{ currency_symbol }}{{ week_gross|floatformat:2 }}",
-            net: "{{ currency_symbol }}{{ week_net_cashflow|floatformat:2 }}",
+            profit: "{{ currency_symbol }}{{ week_profit|floatformat:2 }}",
+            margin: "{{ week_margin }}%",
             count: "{{ week_sales_count }}",
-            exp: "{{ currency_symbol }}{{ week_expenses|floatformat:2 }}"
+            exp: "{{ currency_symbol }}{{ week_expenses|floatformat:2 }}",
+            expPct: "{{ week_exp_pct }}%"
         },
         month: {
             label: "This Month's Total Sales",
             gross: "{{ currency_symbol }}{{ month_gross|floatformat:2 }}",
-            net: "{{ currency_symbol }}{{ month_net_cashflow|floatformat:2 }}",
+            profit: "{{ currency_symbol }}{{ month_profit|floatformat:2 }}",
+            margin: "{{ month_margin }}%",
             count: "{{ month_sales_count }}",
-            exp: "{{ currency_symbol }}{{ month_expenses|floatformat:2 }}"
+            exp: "{{ currency_symbol }}{{ month_expenses|floatformat:2 }}",
+            expPct: "{{ month_exp_pct }}%"
         },
         year: {
             label: "This Year's Total Sales",
             gross: "{{ currency_symbol }}{{ year_gross|floatformat:2 }}",
-            net: "{{ currency_symbol }}{{ year_net_cashflow|floatformat:2 }}",
+            profit: "{{ currency_symbol }}{{ year_profit|floatformat:2 }}",
+            margin: "{{ year_margin }}%",
             count: "{{ year_sales_count }}",
-            exp: "{{ currency_symbol }}{{ year_expenses|floatformat:2 }}"
+            exp: "{{ currency_symbol }}{{ year_expenses|floatformat:2 }}",
+            expPct: "{{ year_exp_pct }}%"
         }
     };
 
-    function switchMobilePeriod(period) {
+    function switchDashboardPeriod(period) {
         document.querySelectorAll('.period-btn').forEach(btn => {
             btn.classList.toggle('active', btn.getAttribute('data-period') === period);
         });
 
-        const p = mobilePeriodData[period];
+        const p = dashboardPeriodData[period];
         if (p) {
-            document.getElementById('mPeriodLabel').textContent = p.label;
-            document.getElementById('mHeroGross').textContent = p.gross;
-            document.getElementById('mHeroNet').textContent = p.net;
-            document.getElementById('mHeroCount').textContent = p.count;
-            document.getElementById('mHeroExp').textContent = p.exp;
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            setTxt('mPeriodLabel', p.label);
+            setTxt('mHeroGross', p.gross);
+            setTxt('mHeroProfit', p.profit);
+            setTxt('mHeroMargin', p.margin);
+            setTxt('mHeroCount', p.count);
+            setTxt('mHeroExp', p.exp);
+            setTxt('mHeroExpPct', p.expPct);
+
+            setTxt('dSalesLabel', p.label);
+            setTxt('dGrossVal', p.gross);
+            setTxt('dCountVal', p.count);
+            setTxt('dProfitVal', p.profit);
+            setTxt('dMarginVal', p.margin);
+            setTxt('dExpVal', p.exp);
+            setTxt('dExpPctVal', p.expPct);
         }
 
         document.querySelectorAll('.mobile-branch-card').forEach(card => {
@@ -735,6 +837,10 @@
             if (barEl) barEl.style.width = Math.min(100, Math.max(pct > 0 ? 3 : 0, pct)) + '%';
             if (pctEl) pctEl.textContent = pct + '% of chain';
         });
+    }
+
+    function switchMobilePeriod(period) {
+        switchDashboardPeriod(period);
     }
 </script>
 {% endblock %}

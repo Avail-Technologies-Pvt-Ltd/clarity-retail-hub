@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from django.utils import timezone
 from datetime import timedelta
-from branches.models import Branch, InterBranchTransferBuffer
+from branches.models import Branch, InterBranchTransferBuffer, PendingApproval
 from reports.models import DailyBranchSummary
 from sync_gateway.models import ProcessedEvent, SyncLog
 from retail_hub.decorators import staff_required
@@ -19,18 +19,28 @@ def dashboard_home(request):
       4. Inter-Branch Stock Transfer Buffer: Live in-transit dispatches between stores.
     """
     tenant = getattr(request, 'tenant', None)
-    branches = Branch.objects.all().order_by('branch_code')
+    profile = getattr(request.user, 'hub_profile', None) if request.user.is_authenticated else None
+    if profile:
+        branches = profile.get_accessible_branches()
+    else:
+        branches = Branch.objects.all().order_by('branch_code')
+    accessible_branch_ids = list(branches.values_list('id', flat=True))
     active_branches = branches.filter(status='ACTIVE')
     main_branch = branches.filter(is_main_branch=True).first()
 
     active_branch_id = request.session.get('active_branch_id')
-    today = timezone.now().date()
+    if active_branch_id and str(active_branch_id) not in {str(bid) for bid in accessible_branch_ids}:
+        active_branch_id = None
+    if len(accessible_branch_ids) == 1:
+        active_branch_id = accessible_branch_ids[0]
+
+    today = timezone.localdate()
     week_start = today - timedelta(days=today.weekday())
     month_start = today.replace(day=1)
     year_start = today.replace(month=1, day=1)
 
     # 1. Financial KPIs from DailyBranchSummary across periods
-    summaries_qs = DailyBranchSummary.objects.all().select_related('branch')
+    summaries_qs = DailyBranchSummary.objects.filter(branch_id__in=accessible_branch_ids).select_related('branch')
     if active_branch_id:
         summaries_qs = summaries_qs.filter(branch_id=active_branch_id)
 
@@ -125,7 +135,7 @@ def dashboard_home(request):
             'pct_year': pct_year,
         })
 
-    # 3. Inter-Branch Stock Buffer Activity
+    # 3. Inter-Branch Stock Buffer & Critical Approvals
     buffer_qs = InterBranchTransferBuffer.objects.select_related('source_branch', 'destination_branch')
     if active_branch_id:
         buffer_qs = buffer_qs.filter(destination_branch_id=active_branch_id)
@@ -133,6 +143,23 @@ def dashboard_home(request):
     in_transit_count = buffer_qs.filter(status='IN_TRANSIT').count()
     completed_transfers_count = buffer_qs.filter(status='RECEIVED').count()
     recent_transfers = buffer_qs.order_by('-dispatched_at')[:6]
+
+    approvals_qs = PendingApproval.objects.filter(status='PENDING', branch_id__in=accessible_branch_ids)
+    if active_branch_id:
+        approvals_qs = approvals_qs.filter(branch_id=active_branch_id)
+    pending_approvals_count = approvals_qs.count()
+
+    # Compute Profits (Net Cashflow / Operating Profit) & Margins per Period
+    def _calc_profit_and_ratios(gross, net_cf, exp):
+        profit = net_cf if (net_cf != 0 or gross == 0) else (gross - exp)
+        margin = round((profit / gross) * 100, 1) if gross > 0 else 0.0
+        exp_pct = round((exp / gross) * 100, 1) if gross > 0 else 0.0
+        return profit, margin, exp_pct
+
+    today_profit, today_margin, today_exp_pct = _calc_profit_and_ratios(today_gross, today_net_cashflow, today_expenses)
+    week_profit, week_margin, week_exp_pct = _calc_profit_and_ratios(week_gross, week_net_cashflow, week_expenses)
+    month_profit, month_margin, month_exp_pct = _calc_profit_and_ratios(month_gross, month_net_cashflow, month_expenses)
+    year_profit, year_margin, year_exp_pct = _calc_profit_and_ratios(year_gross, year_net_cashflow, year_expenses)
 
     # 4. Recent Daily Summaries Feed (Authoritative daily records)
     recent_summaries = summaries_qs.order_by('-summary_date')[:6]
@@ -146,27 +173,40 @@ def dashboard_home(request):
         'main_branch': main_branch,
         'total_branches_count': branches.count(),
         'active_branches_count': active_branches.count(),
+        'pending_approvals_count': pending_approvals_count,
 
         # Real-time Prioritized Financial Metrics across All Periods
         'today_gross': today_gross,
         'today_sales_count': today_sales_count,
         'today_net_cashflow': today_net_cashflow,
+        'today_profit': today_profit,
+        'today_margin': today_margin,
         'today_expenses': today_expenses,
+        'today_exp_pct': today_exp_pct,
 
         'week_gross': week_gross,
         'week_sales_count': week_sales_count,
         'week_net_cashflow': week_net_cashflow,
+        'week_profit': week_profit,
+        'week_margin': week_margin,
         'week_expenses': week_expenses,
+        'week_exp_pct': week_exp_pct,
 
         'month_gross': month_gross,
         'month_sales_count': month_sales_count,
         'month_net_cashflow': month_net_cashflow,
+        'month_profit': month_profit,
+        'month_margin': month_margin,
         'month_expenses': month_expenses,
+        'month_exp_pct': month_exp_pct,
 
         'year_gross': year_gross,
         'year_sales_count': year_sales_count,
         'year_net_cashflow': year_net_cashflow,
+        'year_profit': year_profit,
+        'year_margin': year_margin,
         'year_expenses': year_expenses,
+        'year_exp_pct': year_exp_pct,
 
         # Correlated Branch Breakdown
         'branch_performance': branch_performance,

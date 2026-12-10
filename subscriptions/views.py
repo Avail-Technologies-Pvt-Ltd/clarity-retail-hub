@@ -33,7 +33,7 @@ def subscription_page(request):
                 status='ACTIVE',
                 max_branches=10,
                 max_users=25,
-                expires_at=timezone.now().date() + timedelta(days=365),
+                expires_at=timezone.localdate() + timedelta(days=365),
                 billing_email=f"billing@{getattr(company, 'schema_name', 'company')}.com"
             )
 

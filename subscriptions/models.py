@@ -57,7 +57,7 @@ class CompanySubscription(models.Model):
     def is_valid(self):
         if self.status not in ['ACTIVE', 'TRIAL']:
             return False
-        if self.expires_at and self.expires_at < timezone.now().date():
+        if self.expires_at and self.expires_at < timezone.localdate():
             return False
         return True
 
@@ -65,7 +65,7 @@ class CompanySubscription(models.Model):
     def days_remaining(self):
         if not self.expires_at:
             return 999
-        delta = self.expires_at - timezone.now().date()
+        delta = self.expires_at - timezone.localdate()
         return max(0, delta.days)
 
     @property
@@ -75,7 +75,7 @@ class CompanySubscription(models.Model):
             return False
         if not self.expires_at:
             return False
-        delta = (timezone.now().date() - self.expires_at).days
+        delta = (timezone.localdate() - self.expires_at).days
         return 0 < delta <= 7
 
     @property
@@ -85,7 +85,7 @@ class CompanySubscription(models.Model):
             return False
         if not self.expires_at:
             return False
-        delta = (timezone.now().date() - self.expires_at).days
+        delta = (timezone.localdate() - self.expires_at).days
         return delta > 7
 
     def subscription_snapshot(self, today=None) -> dict:
@@ -95,7 +95,7 @@ class CompanySubscription(models.Model):
           - GRACE: expires_at < today <= expires_at + grace_period_days (is_read_only = False)
           - READ_ONLY: company inactive, cancelled, or past grace_ends_at (is_read_only = True)
         """
-        today = today or timezone.now().date()
+        today = today or timezone.localdate()
         ends_on = self.expires_at or (today + timedelta(days=30))
         grace_days = max(0, int(self.grace_period_days if self.grace_period_days is not None else 30))
         grace_ends_on = ends_on + timedelta(days=grace_days)
@@ -130,7 +130,7 @@ class CompanySubscription(models.Model):
 
     def apply_subscription_days(self, duration_days: int, today=None):
         """Extends expires_at from max(today, current expires_at) by duration_days and marks ACTIVE."""
-        today = today or timezone.now().date()
+        today = today or timezone.localdate()
         base = self.expires_at if (self.expires_at and self.expires_at > today) else today
         self.expires_at = base + timedelta(days=max(1, int(duration_days)))
         self.status = 'ACTIVE'

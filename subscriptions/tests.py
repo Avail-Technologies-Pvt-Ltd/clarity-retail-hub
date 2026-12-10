@@ -22,7 +22,7 @@ class SubscriptionGraceAndLifecycleTests(TestCase):
             company=self.company,
             plan=self.plan,
             status='ACTIVE',
-            expires_at=timezone.now().date() + timedelta(days=30)
+            expires_at=timezone.localdate() + timedelta(days=30)
         )
         self.assertTrue(sub.is_valid)
         self.assertFalse(sub.is_in_warning_grace)
@@ -35,7 +35,7 @@ class SubscriptionGraceAndLifecycleTests(TestCase):
             company=self.company,
             plan=self.plan,
             status='ACTIVE',
-            expires_at=timezone.now().date() - timedelta(days=3)
+            expires_at=timezone.localdate() - timedelta(days=3)
         )
         self.assertFalse(sub.is_valid)
         self.assertTrue(sub.is_in_warning_grace)
@@ -47,14 +47,14 @@ class SubscriptionGraceAndLifecycleTests(TestCase):
             company=self.company,
             plan=self.plan,
             status='EXPIRED',
-            expires_at=timezone.now().date() - timedelta(days=10)
+            expires_at=timezone.localdate() - timedelta(days=10)
         )
         self.assertFalse(sub.is_valid)
         self.assertFalse(sub.is_in_warning_grace)
         self.assertTrue(sub.is_hard_locked)
 
     def test_freshstock_3_stage_snapshot_and_apply_days(self):
-        today = timezone.now().date()
+        today = timezone.localdate()
         sub = CompanySubscription.objects.create(
             company=self.company,
             plan=self.plan,

@@ -552,7 +552,7 @@ def _ensure_company_subscription(company):
         sub = CompanySubscription.objects.create(
             company=company,
             status='TRIAL',
-            expires_at=timezone.now().date() + timedelta(days=30),
+            expires_at=timezone.localdate() + timedelta(days=30),
             grace_period_days=30,
             billing_email=company.email or '',
             billing_phone=company.phone or '',

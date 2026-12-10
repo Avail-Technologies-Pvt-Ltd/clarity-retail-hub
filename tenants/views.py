@@ -1434,7 +1434,7 @@ def edge_register_main_branch_api(request):
                     company=company,
                     defaults={
                         'status': 'TRIAL',
-                        'expires_at': timezone.now().date() + timedelta(days=60),
+                        'expires_at': timezone.localdate() + timedelta(days=60),
                         'billing_email': owner_email,
                         'billing_phone': phone,
                     }
@@ -1818,7 +1818,7 @@ def system_admin_tenant_keys(request, company_id):
             sub = CompanySubscription.objects.create(
                 company=company,
                 status='TRIAL',
-                expires_at=timezone.now().date() + timedelta(days=30),
+                expires_at=timezone.localdate() + timedelta(days=30),
                 grace_period_days=30,
                 billing_email=company.email or '',
                 billing_phone=company.phone or '',
@@ -1883,7 +1883,7 @@ def system_admin_issue_subscription_key(request, company_id):
                 sub = CompanySubscription.objects.create(
                     company=company,
                     status='TRIAL',
-                    expires_at=timezone.now().date() + timedelta(days=30),
+                    expires_at=timezone.localdate() + timedelta(days=30),
                     grace_period_days=30,
                     billing_email=company.email or '',
                     billing_phone=company.phone or '',

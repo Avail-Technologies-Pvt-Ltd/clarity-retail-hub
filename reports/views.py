@@ -12,6 +12,25 @@ from .models import DailyBranchSummary, ReportExport
 from retail_hub.decorators import staff_required, supervisor_required
 
 
+def _parse_local_event_date(raw_date, fallback_dt=None):
+    """Parse an ISO-8601 datetime or YYYY-MM-DD string into the Africa/Harare local date."""
+    s = str(raw_date or '').strip()
+    if s:
+        try:
+            dt = datetime.fromisoformat(s.replace('Z', '+00:00'))
+            if timezone.is_aware(dt):
+                return timezone.localtime(dt).date()
+            return dt.date()
+        except ValueError:
+            try:
+                return datetime.strptime(s[:10], '%Y-%m-%d').date()
+            except ValueError:
+                pass
+    if fallback_dt is not None:
+        return timezone.localtime(fallback_dt).date() if timezone.is_aware(fallback_dt) else fallback_dt.date()
+    return timezone.localdate()
+
+
 def _parse_date_bounds(request):
     """
     Computes effective start and end dates from timeframe parameters.
@@ -25,7 +44,7 @@ def _parse_date_bounds(request):
     date_str = request.GET.get('date', '').strip()
     month_str = request.GET.get('month', '').strip()
     year_str = request.GET.get('year', '').strip()
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     if period == 'weekly':
         target_date = today
@@ -126,7 +145,7 @@ def reports_dashboard(request):
 
     # Date parsing
     start_date, end_date, period_mode, period_key, period_label = _parse_date_bounds(request)
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     # Navigation helpers for week
     prev_week_date = (start_date - timedelta(days=7)).strftime('%Y-%m-%d')
@@ -194,12 +213,7 @@ def reports_dashboard(request):
             subtot = float(data.get('subtotal') or (tot / 1.15 if tot else 0.0))
             vat = float(data.get('vat_amount') or (tot - subtot if tot else 0.0))
             raw_date = str(data.get('date_added') or ev.processed_at.isoformat())
-            sale_date_str = raw_date[:10]
-
-            try:
-                sale_date_obj = datetime.strptime(sale_date_str, '%Y-%m-%d').date()
-            except ValueError:
-                sale_date_obj = ev.processed_at.date()
+            sale_date_obj = _parse_local_event_date(raw_date, ev.processed_at)
 
             if sale_date_obj != start_date:
                 continue
@@ -239,11 +253,7 @@ def reports_dashboard(request):
             data = ev.payload_data or {}
             amt = float(data.get('amount') or 0.0)
             raw_date = str(data.get('date_added') or ev.processed_at.isoformat())
-            exp_date_str = raw_date[:10]
-            try:
-                exp_date_obj = datetime.strptime(exp_date_str, '%Y-%m-%d').date()
-            except ValueError:
-                exp_date_obj = ev.processed_at.date()
+            exp_date_obj = _parse_local_event_date(raw_date, ev.processed_at)
 
             if exp_date_obj == start_date:
                 daily_expenses_total += amt
@@ -256,10 +266,7 @@ def reports_dashboard(request):
         data = ev.payload_data or {}
         amt = float(data.get('amount') or 0.0)
         raw_date = str(data.get('date_added') or ev.processed_at.isoformat())
-        try:
-            exp_date_obj = datetime.strptime(raw_date[:10], '%Y-%m-%d').date()
-        except ValueError:
-            exp_date_obj = ev.processed_at.date()
+        exp_date_obj = _parse_local_event_date(raw_date, ev.processed_at)
 
         if exp_date_obj == start_date:
             daily_expenses_list.append({
@@ -370,7 +377,7 @@ def reports_dashboard(request):
             subtot = float(data.get('subtotal') or (tot / 1.15 if tot else 0.0))
             vat = float(data.get('vat_amount') or (tot - subtot if tot else 0.0))
             raw_date = str(data.get('date_added') or ev.processed_at.isoformat())
-            d_str = raw_date[:10]
+            d_str = _parse_local_event_date(raw_date, ev.processed_at).strftime('%Y-%m-%d')
 
             if d_str in monthly_days_map:
                 monthly_days_map[d_str]['sales_count'] += 1
@@ -384,7 +391,7 @@ def reports_dashboard(request):
             data = ev.payload_data or {}
             amt = float(data.get('amount') or 0.0)
             raw_date = str(data.get('date_added') or ev.processed_at.isoformat())
-            d_str = raw_date[:10]
+            d_str = _parse_local_event_date(raw_date, ev.processed_at).strftime('%Y-%m-%d')
             if d_str in monthly_days_map:
                 monthly_days_map[d_str]['expenses'] += amt
                 monthly_days_map[d_str]['net'] -= amt
@@ -437,7 +444,7 @@ def reports_dashboard(request):
             vat = float(data.get('vat_amount') or 0.0)
             raw_date = str(data.get('date_added') or ev.processed_at.isoformat())
             try:
-                d_obj = datetime.strptime(raw_date[:10], '%Y-%m-%d').date()
+                d_obj = _parse_local_event_date(raw_date, ev.processed_at)
                 if d_obj.year == annual_year and d_obj.month in annual_months_map:
                     annual_months_map[d_obj.month]['sales_count'] += 1
                     annual_months_map[d_obj.month]['gross'] += tot
@@ -453,7 +460,7 @@ def reports_dashboard(request):
             amt = float(data.get('amount') or 0.0)
             raw_date = str(data.get('date_added') or ev.processed_at.isoformat())
             try:
-                d_obj = datetime.strptime(raw_date[:10], '%Y-%m-%d').date()
+                d_obj = _parse_local_event_date(raw_date, ev.processed_at)
                 if d_obj.year == annual_year and d_obj.month in annual_months_map:
                     annual_months_map[d_obj.month]['expenses'] += amt
                     annual_months_map[d_obj.month]['net'] -= amt
@@ -806,7 +813,7 @@ def stock_matrix_view(request):
 @staff_required
 def export_daily_csv(request):
     """Exports Daily Sales and Expense audit to CSV."""
-    date_str = request.GET.get('date', timezone.now().date().strftime('%Y-%m-%d'))
+    date_str = request.GET.get('date', timezone.localdate().strftime('%Y-%m-%d'))
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = f'attachment; filename="daily_report_{date_str}.csv"'
 
@@ -817,7 +824,7 @@ def export_daily_csv(request):
     for ev in sales_qs:
         data = ev.payload_data or {}
         raw_date = str(data.get('date_added') or ev.processed_at.isoformat())
-        if raw_date[:10] == date_str:
+        if _parse_local_event_date(raw_date, ev.processed_at).strftime('%Y-%m-%d') == date_str:
             writer.writerow([
                 data.get('reference', ''),
                 ev.branch.branch_code if ev.branch else '',
@@ -834,7 +841,7 @@ def export_daily_csv(request):
 def export_stock_matrix_csv(request):
     """Exports cross-branch stock counts to CSV."""
     response = HttpResponse(content_type='text/csv')
-    response['Content-Disposition'] = f'attachment; filename="cross_branch_stock_matrix_{timezone.now().date().strftime("%Y-%m-%d")}.csv"'
+    response['Content-Disposition'] = f'attachment; filename="cross_branch_stock_matrix_{timezone.localdate().strftime("%Y-%m-%d")}.csv"'
 
     branches = Branch.objects.all().order_by('branch_code')
     writer = csv.writer(response)

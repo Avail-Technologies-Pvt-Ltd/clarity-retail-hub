@@ -180,4 +180,70 @@ SESSION_COOKIE_AGE = 86400 * 7  # 7 days
 PLATFORM_PORT = config('PLATFORM_PORT', default=None)
 PLATFORM_DOMAIN = config('PLATFORM_DOMAIN', default='localhost')
 
+# ─── Sentry Error & Performance Monitoring ───────────────────────────────────
+_DEFAULT_HUB_SENTRY_DSN = "https://e9af2f274403a9971ac34783257eaf52@o4511082333995008.ingest.us.sentry.io/4512579821830144"
+_raw_sentry_dsn = (
+    config('SENTRY_DSN', default='')
+    or config('SENTRY_KEY', default='')
+    or os.getenv('SENTRY_DSN', '')
+    or os.getenv('SENTRY_KEY', '')
+    or _DEFAULT_HUB_SENTRY_DSN
+).strip()
+SENTRY_DSN = '' if _raw_sentry_dsn.lower() in ('none', 'off', 'false', '0') else _raw_sentry_dsn
+SENTRY_ENABLE_IN_DEV = config('SENTRY_ENABLE_IN_DEV', default=False, cast=bool)
+
+
+def _sentry_before_send(event, hint):
+    """Tag every Sentry event with the active PostgreSQL tenant schema."""
+    try:
+        from django.db import connection
+        schema = getattr(connection, 'schema_name', None) or 'public'
+        event.setdefault('tags', {})['tenant_schema'] = schema
+    except Exception:
+        pass
+    return event
+
+
+def init_sentry(force=False):
+    """Initialize Sentry SDK for Clarity Retail Hub (Django + Celery)."""
+    if not SENTRY_DSN:
+        return False
+    if not force and DEBUG and not SENTRY_ENABLE_IN_DEV:
+        return False
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.django import DjangoIntegration
+        from sentry_sdk.integrations.celery import CeleryIntegration
+
+        if sentry_sdk.is_initialized():
+            return True
+
+        traces_rate = float(os.getenv('SENTRY_TRACES_RATE', config('SENTRY_TRACES_SAMPLE_RATE', default=1.0, cast=float)))
+        profile_session_rate = float(
+            os.getenv('SENTRY_PROFILE_SESSION_SAMPLE_RATE', config('SENTRY_PROFILE_SESSION_SAMPLE_RATE', default=1.0, cast=float))
+        )
+        env_name = os.getenv(
+            'SENTRY_ENVIRONMENT',
+            config('SENTRY_ENVIRONMENT', default='development' if DEBUG else 'production'),
+        )
+
+        sentry_sdk.init(
+            dsn=SENTRY_DSN,
+            integrations=[DjangoIntegration(), CeleryIntegration()],
+            traces_sample_rate=traces_rate,
+            profile_session_sample_rate=profile_session_rate,
+            profile_lifecycle="trace",
+            send_default_pii=True,
+            environment=env_name,
+            before_send=_sentry_before_send,
+        )
+        return True
+    except Exception:
+        return False
+
+
+if (not DEBUG or SENTRY_ENABLE_IN_DEV) and SENTRY_DSN:
+    init_sentry()
+
+
 
