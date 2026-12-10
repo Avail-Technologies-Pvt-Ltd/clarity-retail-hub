@@ -50,34 +50,47 @@ def branch_context(request):
     if not tenant or getattr(tenant, 'schema_name', '') == 'public':
         return {
             'all_branches': [],
+            'branches_count': 0,
             'active_branch': None,
             'branch_mode': 'COMBINED',
-            'can_switch_branches': True,
+            'can_switch_branches': False,
+            'accessible_tenants_count': 0,
+            'can_switch_tenants': False,
+            'can_switch_representation': bool(getattr(request, 'user', None) and request.user.is_superuser),
             'user_role': 'SUPERUSER',
             'can_approve': True,
             'can_read': True,
         }
 
     try:
-        branches = Branch.objects.all().order_by('branch_code')
+        branches = list(Branch.objects.all().order_by('branch_code'))
     except Exception:
         branches = []
+    branches_count = len(branches)
 
-    # Check user privileges
+    # Check user privileges & per-user branch scoping
     user_role = 'COMPANY_MANAGER'
     can_approve = True
     can_read = True
-    assigned_branch = None
+    profile = None
+    has_all_branches_access = False
 
     if request.user.is_authenticated:
-        profile = getattr(request.user, 'hub_profile', None)
+        try:
+            profile = request.user.hub_profile
+        except Exception:
+            profile = None
+
         if profile:
             user_role = profile.role
             can_approve = profile.can_approve or user_role in ['COMPANY_MANAGER', 'BRANCH_MANAGER', 'SUPERVISOR']
             can_read = profile.can_read
-            assigned_branch = profile.assigned_branch
+            has_all_branches_access = profile.has_global_branch_access()
+            try:
+                accessible_branches = list(profile.get_accessible_branches())
+            except Exception:
+                accessible_branches = branches
         else:
-            tenant = getattr(request, 'tenant', None)
             membership = None
             if tenant and getattr(tenant, 'schema_name', None) != 'public':
                 try:
@@ -94,43 +107,89 @@ def branch_context(request):
                 user_role = membership.role
                 can_approve = membership.can_approve or user_role in ['COMPANY_MANAGER', 'BRANCH_MANAGER', 'SUPERVISOR']
                 can_read = membership.can_read
+                has_all_branches_access = (user_role == 'COMPANY_MANAGER')
+                accessible_branches = branches if has_all_branches_access else branches[:1]
             elif request.user.is_superuser:
                 user_role = 'COMPANY_MANAGER'
                 can_approve = True
                 can_read = True
-
-    can_switch_branches = (user_role == 'COMPANY_MANAGER' or request.user.is_superuser)
-
-    # Determine active branch mode
-    # URL param ?branch= overrides session
-    param_branch = request.GET.get('branch')
-    if param_branch:
-        if param_branch.upper() in ['ALL', 'COMBINED', '']:
-            request.session['active_branch_id'] = None
-        else:
-            request.session['active_branch_id'] = param_branch
-
-    # If user is pinned to a specific branch and cannot switch
-    if not can_switch_branches and assigned_branch:
-        active_branch = assigned_branch
-        branch_mode = 'SINGLE'
+                has_all_branches_access = True
+                accessible_branches = branches
+            else:
+                accessible_branches = []
     else:
-        active_branch_id = request.session.get('active_branch_id')
-        active_branch = None
-        if active_branch_id:
-            try:
-                active_branch = Branch.objects.filter(id=active_branch_id).first()
-            except Exception:
-                active_branch = None
+        accessible_branches = branches
+        has_all_branches_access = True
 
+    accessible_branch_ids = {str(b.id) for b in accessible_branches}
+    accessible_branches_count = len(accessible_branches)
+    can_switch_branches = accessible_branches_count > 1
+
+    # Determine active branch mode (strictly constrained to accessible_branches)
+    # URL param ?branch= overrides session only if permitted
+    param_branch = request.GET.get('branch')
+    if param_branch is not None:
+        if param_branch.upper() in ['ALL', 'COMBINED', '']:
+            if can_switch_branches:
+                request.session['active_branch_id'] = None
+        elif str(param_branch) in accessible_branch_ids:
+            request.session['active_branch_id'] = str(param_branch)
+
+    if accessible_branches_count == 1:
+        # User only has access to 1 branch: pin them directly to it, no switcher clutter
+        active_branch = accessible_branches[0]
+        branch_mode = 'SINGLE'
+    elif accessible_branches_count == 0:
+        active_branch = None
+        branch_mode = 'COMBINED'
+    else:
+        active_branch_id = str(request.session.get('active_branch_id') or '')
+        active_branch = next((b for b in accessible_branches if str(b.id) == active_branch_id), None)
         branch_mode = 'SINGLE' if active_branch else 'COMBINED'
 
+    pending_branch_join_requests_count = 0
+    accessible_tenants_count = 0
+    if request.user.is_authenticated and tenant and getattr(tenant, 'schema_name', None) != 'public':
+        try:
+            from tenants.models import BranchJoinRequest, Company, TenantMembership
+            from tenants.views import safe_schema_context
+            with safe_schema_context('public'):
+                pending_branch_join_requests_count = BranchJoinRequest.objects.filter(
+                    company=tenant,
+                    request_type='SIBLING_JOIN',
+                    status='PENDING',
+                ).count()
+                if request.user.is_superuser:
+                    accessible_tenants_count = Company.objects.exclude(
+                        schema_name='public'
+                    ).filter(is_active=True).count()
+                else:
+                    accessible_tenants_count = TenantMembership.objects.filter(
+                        user=request.user,
+                        is_active=True,
+                        company__is_active=True,
+                    ).exclude(company__schema_name='public').values('company_id').distinct().count()
+        except Exception:
+            pending_branch_join_requests_count = 0
+            accessible_tenants_count = 0
+
+    can_switch_tenants = accessible_tenants_count > 1
+    can_switch_representation = bool(
+        (request.user.is_authenticated and request.user.is_superuser) or can_switch_tenants
+    )
+
     return {
-        'all_branches': branches,
+        'all_branches': accessible_branches,
+        'branches_count': accessible_branches_count,
+        'has_all_branches_access': has_all_branches_access,
         'active_branch': active_branch,
         'branch_mode': branch_mode,
         'can_switch_branches': can_switch_branches,
+        'accessible_tenants_count': accessible_tenants_count,
+        'can_switch_tenants': can_switch_tenants,
+        'can_switch_representation': can_switch_representation,
         'user_role': user_role,
         'can_approve': can_approve,
         'can_read': can_read,
+        'pending_branch_join_requests_count': pending_branch_join_requests_count,
     }

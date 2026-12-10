@@ -10,5 +10,9 @@ urlpatterns = [
     path('catalog/pull/', views.sync_catalog_pull, name='sync_catalog_pull'),
     path('subscription/', views.sync_subscription, name='sync_subscription'),
     path('subscription/redeem/', views.sync_subscription_redeem, name='sync_subscription_redeem'),
+    path('backup/', views.sync_database_backup, name='sync_database_backup'),
+    path('backups/', views.sync_backups_list, name='sync_backups_list'),
+    path('backups/<uuid:backup_id>/download/', views.download_branch_backup, name='download_branch_backup'),
+    path('backups/<uuid:backup_id>/delete/', views.sync_delete_branch_backup, name='sync_delete_branch_backup'),
     path('monitor/', views.sync_status_dashboard, name='sync_status_dashboard'),
 ]

@@ -46,7 +46,11 @@ def branches_page(request):
         from tenants.views import safe_schema_context
         with safe_schema_context('public'):
             pending_join_requests = list(
-                BranchJoinRequest.objects.filter(company=tenant, status='PENDING').order_by('-created_at')
+                BranchJoinRequest.objects.filter(
+                    company=tenant,
+                    request_type='SIBLING_JOIN',
+                    status='PENDING',
+                ).order_by('-created_at')
             )
 
     context = {
@@ -316,6 +320,8 @@ def ajax_review_branch_join_request(request, request_id):
     tenant = getattr(request, 'tenant', None)
     with safe_schema_context('public'):
         join_req = get_object_or_404(BranchJoinRequest.objects.select_related('company'), id=request_id)
+        if join_req.request_type == 'MAIN_TENANT' and not request.user.is_superuser:
+            return _err('Superuser Required', 'New tenant (Main Branch) approvals require a System Superuser.', status=403)
         if tenant and getattr(tenant, 'schema_name', None) != 'public' and join_req.company_id != tenant.id:
             return _err('Access Denied', 'This join request does not belong to your company workspace.', status=403)
 

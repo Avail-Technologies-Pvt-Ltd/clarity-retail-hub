@@ -36,6 +36,7 @@ urlpatterns = [
     path('workspaces/platforms/details/<int:platform_id>/', tenant_views.get_community_platform_details, name='get_community_platform_details'),
     path('register/', tenant_views.register_company, name='register_company'),
     path('api/edge/register-main/', tenant_views.edge_register_main_branch_api, name='edge_register_main_branch_api'),
+    path('api/edge/tenant-lookup/', tenant_views.edge_tenant_lookup_api, name='edge_tenant_lookup_api'),
     path('api/edge/join-request/', tenant_views.edge_join_tenant_request_api, name='edge_join_tenant_request_api'),
     path('api/edge/join-status/', tenant_views.edge_join_request_status_api, name='edge_join_request_status_api'),
     path('system-admin/join-requests/<uuid:request_id>/review/', tenant_views.system_admin_review_join_request, name='system_admin_review_join_request'),

@@ -825,7 +825,7 @@
                         <span style="font-family:monospace; background:#0f172a; padding:1px 5px; border-radius:3px; font-size:.72rem; color:#38bdf8;">{{ active_branch.branch_code }}</span>
                     {% else %}
                         <i class="fa-solid fa-network-wired" style="color:#38bdf8;"></i>
-                        <span style="font-weight:600; color:#f1f5f9;">All Branches (Combined)</span>
+                        <span style="font-weight:600; color:#f1f5f9;">{% if has_all_branches_access %}All Branches (Combined){% else %}All My Branches ({{ branches_count }}){% endif %}</span>
                     {% endif %}
                     <i class="fa-solid fa-chevron-down" style="font-size:.65rem; color:#94a3b8; margin-left:2px;"></i>
                 </button>
@@ -833,7 +833,7 @@
                 <div id="branch-dropdown-menu" style="display:none; position:absolute; top:calc(100% + 6px); right:0; width:290px; background:#1e293b; border:1px solid #334155; border-radius:10px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5); z-index:3000; padding:6px; flex-direction:column; gap:2px;">
                     <div style="font-size:.68rem; text-transform:uppercase; color:#64748b; font-weight:700; padding:6px 10px;">Select Reporting Scope</div>
                     <a href="javascript:void(0)" onclick="switchBranchScope('ALL')" style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:6px; text-decoration:none; color:{% if branch_mode == 'COMBINED' %}#2dd4bf{% else %}#cbd5e1{% endif %}; background:{% if branch_mode == 'COMBINED' %}#0f172a{% else %}transparent{% endif %}; font-size:.82rem; font-weight:600;">
-                        <i class="fa-solid fa-network-wired" style="width:16px;"></i> All Branches (Combined Mode)
+                        <i class="fa-solid fa-network-wired" style="width:16px;"></i> {% if has_all_branches_access %}All Branches (Combined Mode){% else %}All My Branches ({{ branches_count }}){% endif %}
                     </a>
                     <div style="height:1px; background:#334155; margin:4px 0;"></div>
                     <div style="font-size:.68rem; text-transform:uppercase; color:#64748b; font-weight:700; padding:4px 10px;">Individual Store Nodes</div>
@@ -848,14 +848,15 @@
                     {% endfor %}
                 </div>
             </div>
-            {% else %}
+            {% elif active_branch or all_branches %}
             <div style="display:flex; align-items:center; gap:8px; font-size:.8rem; color:#cbd5e1; background:#0f172a; padding:5px 10px; border-radius:8px; border:1px solid #334155;">
                 <i class="fa-solid fa-store" style="color:#2dd4bf;"></i>
-                <span>{{ active_branch.name|default:"Store Operations" }}</span>
+                <span>{% if active_branch %}{{ active_branch.name }}{% else %}{{ all_branches.0.name }}{% endif %}</span>
             </div>
             {% endif %}
 
             <!-- ── Quick Representation Switcher (Tenant vs Admin) ── -->
+            {% if can_switch_representation %}
             <div style="position:relative;" id="representationSwitcherContainer">
                 <button type="button" onclick="toggleRepresentationDropdown(event)" class="tenant-pill" style="cursor:pointer; border-color:{% if request.user.is_superuser %}#6366f1{% else %}var(--border-color){% endif %}; background:{% if request.user.is_superuser %}rgba(99,102,241,0.12){% else %}var(--bg-card){% endif %};" title="Click to change what you are representing">
                     <span class="tenant-dot" style="{% if request.user.is_superuser %}background:#818cf8; box-shadow:0 0 8px rgba(129,140,248,0.7);{% endif %}"></span>
@@ -895,6 +896,7 @@
                     </a>
                     {% endif %}
 
+                    {% if can_switch_tenants %}
                     <!-- Quick Option: Switch to Another Business / All Workspaces -->
                     <a href="{{ central_url }}/workspaces/" style="display:flex; align-items:center; gap:10px; padding:10px; border-radius:8px; text-decoration:none; color:#f8fafc; background:#0f172a; border:1px solid #334155; font-size:.82rem; font-weight:600; margin-top:4px; transition:all .15s ease;" onmouseover="this.style.borderColor='#14b8a6'" onmouseout="this.style.borderColor='#334155'">
                         <div style="width:30px; height:30px; border-radius:6px; background:rgba(20,184,166,0.2); color:#2dd4bf; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
@@ -905,8 +907,15 @@
                             <div style="font-size:.68rem; color:#94a3b8;">Browse all privileged businesses</div>
                         </div>
                     </a>
+                    {% endif %}
                 </div>
             </div>
+            {% else %}
+            <div class="tenant-pill" style="cursor:default; border-color:var(--border-color); background:var(--bg-card);">
+                <span class="tenant-dot"></span>
+                <span style="font-weight:700; color:#f1f5f9; font-size:.82rem;">{{ request.tenant.name|default:"Tenant Store" }}</span>
+            </div>
+            {% endif %}
 
             <!-- Notifications -->
             <a href="/notifications/" class="btn-hub-ghost" style="padding:6px 10px; font-size:.82rem;" title="Notifications">
@@ -977,6 +986,7 @@
                             </div>
                         </a>
 
+                        {% if can_switch_tenants %}
                         <!-- Switch Business / Workspaces -->
                         <a href="{{ central_url }}/workspaces/" class="user-dd-item" style="display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; color:#cbd5e1; text-decoration:none; font-size:.8rem;">
                             <div style="width:28px; height:28px; border-radius:7px; background:#0f172a; border:1px solid #334155; display:flex; align-items:center; justify-content:center; color:#a855f7; flex-shrink:0;">
@@ -987,6 +997,7 @@
                                 <div style="font-size:.68rem; color:#64748b;">Change active tenant workspace</div>
                             </div>
                         </a>
+                        {% endif %}
 
                         <!-- Divider -->
                         <div style="height:1px; background:#334155; margin:6px 6px;"></div>
@@ -1032,6 +1043,9 @@
         </a>
         <a href="/branches/" class="nav-item {% block nav_branches %}{% endblock %}" data-title="Store Branches" title="Store Branches">
             <i class="fa-solid fa-shop"></i> <span>Store Branches</span>
+            {% if pending_branch_join_requests_count > 0 %}
+            <span style="margin-left:auto; background:#ef4444; color:#fff; font-size:.66rem; font-weight:800; padding:1px 7px; border-radius:99px;" title="{{ pending_branch_join_requests_count }} incoming branch join request(s)">{{ pending_branch_join_requests_count }}</span>
+            {% endif %}
         </a>
         <a href="/branches/transfers/" class="nav-item {% block nav_transfers %}{% endblock %}" data-title="Transfer Buffer" title="Inter-Branch Transfer Buffer">
             <i class="fa-solid fa-arrows-split-up-and-left"></i> <span>Transfer Buffer</span>

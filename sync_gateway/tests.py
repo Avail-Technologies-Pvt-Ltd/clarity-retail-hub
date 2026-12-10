@@ -261,3 +261,43 @@ class SyncGatewayTests(TestCase):
         self.assertEqual(confirmed_item['status'], 'RECEIVED')
         self.assertEqual(confirmed_item['received_by'], 'Store Receiver Tinashe')
         self.assertEqual(confirmed_item['batch_number'], 'LOT-TOM-2026-11-A')
+
+    def test_cloud_database_backup_upload_and_gfs_retention(self):
+        import gzip
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from sync_gateway.models import BranchDatabaseBackup
+
+        gz_bytes = gzip.compress(b'[{"model": "system_settings.systemsetting", "pk": 1}]')
+
+        # 1. Rejects invalid non-gzip/non-zip/non-sqlite file
+        bad_file = SimpleUploadedFile('bad.txt', b'not a backup', content_type='text/plain')
+        res_bad = self.client.post(
+            '/sync/backup/',
+            data={'backup_file': bad_file},
+            HTTP_X_BRANCH_TOKEN=self.main_branch.sync_token,
+        )
+        self.assertEqual(res_bad.status_code, 400)
+
+        # 2. Accepts valid .json.gz backup and records SHA-256 + SyncLog
+        good_file = SimpleUploadedFile('clarity_cloud_MAIN_01.json.gz', gz_bytes, content_type='application/gzip')
+        res_ok = self.client.post(
+            '/sync/backup/',
+            data={'backup_file': good_file, 'trigger_type': 'MANUAL'},
+            HTTP_X_BRANCH_TOKEN=self.main_branch.sync_token,
+        )
+        self.assertEqual(res_ok.status_code, 201)
+        data = res_ok.json()
+        self.assertEqual(data['status'], 'success')
+        self.assertTrue(bool(data['checksum_sha256']))
+        self.assertEqual(BranchDatabaseBackup.objects.filter(branch=self.main_branch).count(), 1)
+
+        # 3. Listing backups returns the uploaded snapshot
+        res_list = self.client.get('/sync/backups/', HTTP_X_BRANCH_TOKEN=self.main_branch.sync_token)
+        self.assertEqual(res_list.status_code, 200)
+        self.assertEqual(res_list.json()['count'], 1)
+
+        # Clean up test uploaded file
+        for b in BranchDatabaseBackup.objects.all():
+            if b.backup_file:
+                b.backup_file.delete(save=False)
+

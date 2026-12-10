@@ -130,9 +130,14 @@ class BranchJoinRequest(models.Model):
         ('APPROVED', 'Approved'),
         ('REJECTED', 'Rejected'),
     ]
+    REQUEST_TYPE_CHOICES = [
+        ('SIBLING_JOIN', 'Sibling Branch Join'),
+        ('MAIN_TENANT', 'New Tenant (Main Branch)'),
+    ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='branch_join_requests')
+    request_type = models.CharField(max_length=20, choices=REQUEST_TYPE_CHOICES, default='SIBLING_JOIN', db_index=True)
     branch_code = models.CharField(max_length=50, help_text="Requested unique branch code e.g. BYO-02")
     branch_name = models.CharField(max_length=150, help_text="Requested store/branch name")
     manager_name = models.CharField(max_length=150, blank=True, default='')

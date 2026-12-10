@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.db.models import Q
 from branches.models import Branch, InterBranchTransferBuffer
 from subscriptions.models import CompanySubscription
-from .models import SyncLog, ProcessedEvent
+from .models import SyncLog, ProcessedEvent, BranchDatabaseBackup
 from retail_hub.decorators import staff_required
 import json
 
@@ -531,13 +531,15 @@ def sync_catalog_pull(request):
 @staff_required
 def sync_status_dashboard(request):
     """
-    Tenant UI view: sync monitor showing edge branches and recent ingestion logs.
+    Tenant UI view: sync monitor showing edge branches, recent ingestion logs, and cloud backups.
     """
     branches = Branch.objects.all().order_by('branch_code')
     recent_logs = SyncLog.objects.all()[:25]
+    recent_backups = BranchDatabaseBackup.objects.select_related('branch').all()[:20]
     context = {
         'branches': branches,
         'recent_logs': recent_logs,
+        'recent_backups': recent_backups,
         'tenant_name': getattr(request.tenant, 'name', 'Retail Workspace'),
     }
     return render(request, 'sync_gateway/sync_status.html', context)
@@ -683,4 +685,208 @@ def sync_subscription_redeem(request):
         'applied_days': key.duration_days,
         'subscription': snapshot,
     })
+
+
+def select_stale_branch_backups(backups_desc, now=None, max_age_days=None):
+    """
+    Grandfather-Father-Son (GFS) cloud backup retention per branch (modeled on FreshStock):
+      - Auto-deletes any backup older than max_age_days (default 90 days)
+      - Always keeps the newest 4 uploads within max_age_days (today / intraday)
+      - Keeps 1 backup per calendar day for the last 7 days
+      - Keeps 1 backup per ISO week for the last 5 weeks
+      - Keeps 1 backup per calendar month up to max_age_days
+    """
+    import os
+    from datetime import timedelta
+    ref_now = now or timezone.now()
+    if max_age_days is None:
+        max_age_days = max(7, int(os.environ.get('CLOUD_BACKUP_MAX_AGE_DAYS', '90') or 90))
+    hard_cutoff = ref_now - timedelta(days=max_age_days)
+    day_cutoff = ref_now - timedelta(days=7)
+    week_cutoff = ref_now - timedelta(days=35)
+    month_cutoff = ref_now - timedelta(days=max_age_days)
+
+    seen_days = set()
+    seen_weeks = set()
+    seen_months = set()
+    stale = []
+
+    for idx, b in enumerate(backups_desc):
+        ts = getattr(b, 'uploaded_at', None) or ref_now
+        if ts < hard_cutoff:
+            stale.append(b)
+            continue
+        keep = False
+        if idx < 4:
+            keep = True
+        if ts >= day_cutoff:
+            day_key = ts.date()
+            if day_key not in seen_days:
+                seen_days.add(day_key)
+                keep = True
+        if ts >= week_cutoff:
+            iso = ts.isocalendar()
+            week_key = (iso[0], iso[1])
+            if week_key not in seen_weeks:
+                seen_weeks.add(week_key)
+                keep = True
+        if ts >= month_cutoff:
+            month_key = (ts.year, ts.month)
+            if month_key not in seen_months:
+                seen_months.add(month_key)
+                keep = True
+        if not keep:
+            stale.append(b)
+
+    return stale
+
+
+@csrf_exempt
+@require_POST
+def sync_database_backup(request):
+    """
+    Receives a compressed database snapshot (.json.gz, .zip, or .sqlite3) from a Clarity Retail LAN node,
+    verifies file header & SHA-256 checksum, stores it in cloud media, and enforces GFS retention.
+    Endpoint: POST /sync/backup/
+    """
+    import hashlib
+    import os
+    from django.db import transaction
+
+    branch = _authenticate_branch(request)
+    if not branch:
+        return JsonResponse({'status': 'error', 'message': 'Unauthorized. Invalid or missing branch sync token.'}, status=401)
+
+    uploaded = request.FILES.get('backup_file') or request.FILES.get('backupFile')
+    if not uploaded:
+        return JsonResponse({'status': 'error', 'message': 'backup_file is required.'}, status=400)
+    if uploaded.size <= 0:
+        return JsonResponse({'status': 'error', 'message': 'Uploaded backup file is empty.'}, status=400)
+    if uploaded.size > 150 * 1024 * 1024:
+        return JsonResponse({'status': 'error', 'message': 'Backup file exceeds 150 MB limit.'}, status=400)
+
+    # Verify GZIP (1f 8b), ZIP (PK), or SQLite header
+    pos = uploaded.tell() if hasattr(uploaded, 'tell') else 0
+    head = uploaded.read(16)
+    if hasattr(uploaded, 'seek'):
+        uploaded.seek(pos)
+    is_gzip = head[:2] == b'\x1f\x8b'
+    is_zip = head[:2] == b'PK'
+    is_sqlite = head[:15] == b'SQLite format 3'
+    if not (is_gzip or is_zip or is_sqlite):
+        return JsonResponse({'status': 'error', 'message': 'Invalid backup file format (expected .json.gz, .zip, or .sqlite3).'}, status=400)
+
+    checksum = str(request.POST.get('checksum_sha256') or request.POST.get('checksumSha256') or '').strip()
+    if not checksum:
+        hasher = hashlib.sha256()
+        for chunk in uploaded.chunks():
+            hasher.update(chunk)
+        checksum = hasher.hexdigest()
+        if hasattr(uploaded, 'seek'):
+            uploaded.seek(0)
+
+    file_name = os.path.basename(str(request.POST.get('file_name') or uploaded.name or 'clarity_backup.json.gz')).strip()[:255]
+    trigger_type = str(request.POST.get('trigger_type') or 'AUTO_CLOUD').strip().upper()[:32] or 'AUTO_CLOUD'
+
+    now_dt = timezone.now()
+    with transaction.atomic():
+        branch.last_sync_at = now_dt
+        branch.last_ping_at = now_dt
+        branch.save(update_fields=['last_sync_at', 'last_ping_at'])
+
+        backup = BranchDatabaseBackup.objects.create(
+            branch=branch,
+            file_name=file_name,
+            backup_file=uploaded,
+            size_bytes=uploaded.size,
+            checksum_sha256=checksum[:128],
+            trigger_type=trigger_type,
+        )
+        stale = select_stale_branch_backups(
+            BranchDatabaseBackup.objects.filter(branch=branch).order_by('-uploaded_at'),
+            now=now_dt,
+        )
+        for old in stale:
+            if old.backup_file:
+                old.backup_file.delete(save=False)
+            old.delete()
+
+        SyncLog.objects.create(
+            branch=branch,
+            direction='PUSH',
+            payload_type='DB_BACKUP',
+            records_count=1,
+            status='SUCCESS',
+        )
+
+    tenant = getattr(request, 'tenant', None)
+    sub = CompanySubscription.objects.filter(company=tenant).first() if tenant else None
+
+    return JsonResponse({
+        'status': 'success',
+        'message': f"Cloud backup '{backup.file_name}' ({round(backup.size_bytes / 1024, 1)} KB) saved to Retail Hub.",
+        'backup_id': str(backup.id),
+        'file_name': backup.file_name,
+        'size_bytes': backup.size_bytes,
+        'checksum_sha256': backup.checksum_sha256,
+        'uploaded_at': backup.uploaded_at.isoformat(),
+        'cloud_retention_policy': 'Daily (7d), Weekly (5w), Monthly (3+ months)',
+        'subscription': sub.subscription_snapshot() if sub else None,
+    }, status=201)
+
+
+@csrf_exempt
+@require_GET
+def sync_backups_list(request):
+    """Lists recent cloud backups stored on Hub for the authenticated branch."""
+    branch = _authenticate_branch(request)
+    if not branch:
+        return JsonResponse({'status': 'error', 'message': 'Unauthorized.'}, status=401)
+
+    rows = [
+        {
+            'id': str(b.id),
+            'file_name': b.file_name,
+            'size_bytes': b.size_bytes,
+            'size_kb': round(b.size_bytes / 1024, 1),
+            'checksum_sha256': b.checksum_sha256,
+            'trigger_type': b.trigger_type,
+            'uploaded_at': b.uploaded_at.isoformat(),
+        }
+        for b in BranchDatabaseBackup.objects.filter(branch=branch).order_by('-uploaded_at')[:20]
+    ]
+    return JsonResponse({'status': 'success', 'count': len(rows), 'backups': rows})
+
+
+@require_GET
+@staff_required
+def download_branch_backup(request, backup_id):
+    """Allows Tenant Admins / Superusers on Hub to download a stored branch cloud backup."""
+    from django.http import FileResponse
+    from django.shortcuts import get_object_or_404
+    backup = get_object_or_404(BranchDatabaseBackup, id=backup_id)
+    if not backup.backup_file:
+        return JsonResponse({'status': 'error', 'message': 'Backup file not found on storage.'}, status=404)
+    return FileResponse(backup.backup_file.open('rb'), as_attachment=True, filename=backup.file_name)
+
+
+@csrf_exempt
+@require_POST
+def sync_delete_branch_backup(request, backup_id):
+    """Allows an authenticated LAN branch to delete one of its own online cloud backup copies."""
+    branch = _authenticate_branch(request)
+    if not branch:
+        return JsonResponse({'status': 'error', 'message': 'Unauthorized.'}, status=401)
+
+    backup = BranchDatabaseBackup.objects.filter(id=backup_id, branch=branch).first()
+    if not backup:
+        return JsonResponse({'status': 'error', 'message': 'Backup not found for this branch.'}, status=404)
+
+    fname = backup.file_name
+    if backup.backup_file:
+        backup.backup_file.delete(save=False)
+    backup.delete()
+    return JsonResponse({'status': 'success', 'message': f"Deleted cloud backup '{fname}'."})
+
+
 

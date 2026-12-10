@@ -211,10 +211,15 @@ class EdgeBranchRegistrationAndApprovalTests(TestCase):
 
     def test_edge_register_main_branch_creates_tenant_owner_and_main_branch(self):
         import json
-        from tenants.views import edge_register_main_branch_api
+        from tenants.views import (
+            edge_register_main_branch_api,
+            edge_join_request_status_api,
+            system_admin_review_join_request,
+        )
         from branches.models import Branch
         from subscriptions.models import CompanySubscription
 
+        secret = 'main_branch_secret_token_123456789'
         payload = {
             'company_name': 'Harare Motor Parts',
             'subdomain': 'harare-parts',
@@ -224,6 +229,7 @@ class EdgeBranchRegistrationAndApprovalTests(TestCase):
             'owner_email': 'jane@harareparts.co.zw',
             'owner_password': 'secretpassword',
             'currency_code': 'USD',
+            'request_secret': secret,
         }
         req = self.factory.post(
             '/api/edge/register-main/',
@@ -235,17 +241,48 @@ class EdgeBranchRegistrationAndApprovalTests(TestCase):
         self.assertEqual(res.status_code, 201)
         data = json.loads(res.content.decode())
         self.assertEqual(data['status'], 'success')
+        self.assertEqual(data['approval_status'], 'PENDING')
+        self.assertNotIn('sync_token', data)
         self.assertEqual(data['schema_name'], 'harare_parts')
         self.assertEqual(data['domain'], 'harare-parts.localhost')
         self.assertEqual(data['branch_code'], 'HRE-01')
         self.assertTrue(data['is_main_branch'])
-        self.assertTrue(data['sync_token'].startswith('crh_edge_'))
 
+        # Tenant & Main Branch exist but remain inactive until System Superuser approves
         comp = Company.objects.get(schema_name='harare_parts')
+        self.assertFalse(comp.is_active)
         self.assertTrue(TenantMembership.objects.filter(company=comp, user__email='jane@harareparts.co.zw', role='COMPANY_MANAGER').exists())
         self.assertTrue(CompanySubscription.objects.filter(company=comp, status='TRIAL').exists())
         branch = Branch.objects.get(branch_code='HRE-01')
         self.assertTrue(branch.is_main_branch)
+        self.assertEqual(branch.status, 'INACTIVE')
+
+        # System Superuser approves the new tenant
+        req_id = data['request_id']
+        approve_req = self.factory.post(
+            f'/system-admin/join-requests/{req_id}/review/',
+            data={'decision': 'APPROVED'},
+        )
+        approve_req.user = self.superuser
+        res_app = system_admin_review_join_request(approve_req, req_id)
+        self.assertEqual(res_app.status_code, 200)
+
+        comp.refresh_from_db()
+        branch.refresh_from_db()
+        self.assertTrue(comp.is_active)
+        self.assertEqual(branch.status, 'ACTIVE')
+
+        # LAN polls join-status and claims sync_token once
+        poll = self.factory.post(
+            '/api/edge/join-status/',
+            data=json.dumps({'request_id': req_id, 'request_secret': secret}),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        pdata = json.loads(edge_join_request_status_api(poll).content.decode())
+        self.assertEqual(pdata['approval_status'], 'APPROVED')
+        self.assertTrue(pdata['is_main_branch'])
+        self.assertEqual(pdata['sync_token'], branch.sync_token)
 
     def test_edge_register_main_branch_rejects_wrong_password_for_existing_email(self):
         import json
@@ -258,6 +295,7 @@ class EdgeBranchRegistrationAndApprovalTests(TestCase):
             'branch_name': 'Hijack Main',
             'owner_email': 'owner@acme.co.zw',
             'owner_password': 'wrongpassword',
+            'request_secret': 'hijack_attempt_secret_1234567890',
         }
         req = self.factory.post(
             '/api/edge/register-main/',
@@ -392,6 +430,52 @@ class EdgeBranchRegistrationAndApprovalTests(TestCase):
         pdata = json.loads(edge_join_request_status_api(poll).content.decode())
         self.assertEqual(pdata['approval_status'], 'REJECTED')
         self.assertEqual(pdata['review_notes'], 'Unverified branch location')
+
+    def test_tenant_lookup_returns_global_company_details_and_auto_branch_code(self):
+        import json
+        from tenants.views import edge_tenant_lookup_api, edge_join_tenant_request_api
+        from branches.models import Branch
+
+        Company.objects.filter(id=self.existing_company.id).update(
+            tin_number='TIN-889900',
+            vat_number='VAT-112233',
+            currency_code='USD',
+            currency_symbol='$',
+        )
+
+        Branch.objects.create(branch_code='ACME-BR01', name='Main Store', is_main_branch=True)
+
+        req = self.factory.post(
+            '/api/edge/tenant-lookup/',
+            data=json.dumps({'tenant_domain': 'acme-spares.localhost'}),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        res = edge_tenant_lookup_api(req)
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.content.decode())
+        self.assertEqual(data['company_name'], 'Acme Auto Spares')
+        self.assertEqual(data['tin_number'], 'TIN-889900')
+        self.assertEqual(data['vat_number'], 'VAT-112233')
+        self.assertEqual(data['suggested_branch_code'], 'ACME-BR02')
+
+        # Submitting join-request with blank branch_code auto-assigns ACME-BR02
+        join_req = self.factory.post(
+            '/api/edge/join-request/',
+            data=json.dumps({
+                'tenant_domain': 'acme-spares.localhost',
+                'branch_code': '',
+                'branch_name': 'Gweru Sibling',
+                'request_secret': 'secret_token_for_auto_code_123456',
+            }),
+            content_type='application/json',
+            HTTP_HOST='localhost:8003',
+        )
+        jres = edge_join_tenant_request_api(join_req)
+        self.assertEqual(jres.status_code, 201)
+        jdata = json.loads(jres.content.decode())
+        self.assertEqual(jdata['branch_code'], 'ACME-BR02')
+
 
 
 

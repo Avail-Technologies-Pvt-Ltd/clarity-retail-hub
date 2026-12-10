@@ -67,11 +67,11 @@
             background-color: #475569;
         }
 
-        body {
+        html, body {
             background-color: var(--bg-base);
             color: var(--text-main);
-            min-height: 100vh;
-            overflow-x: hidden;
+            height: 100vh;
+            overflow: hidden;
             margin: 0;
         }
 
@@ -192,9 +192,23 @@
             position: relative;
         }
 
-        .sidebar-collapsed-mode #sidebar .nav-item span,
-        #sidebar.collapsed .nav-item span {
+        .sidebar-collapsed-mode #sidebar .nav-item > span:not(.nav-badge-alert),
+        #sidebar.collapsed .nav-item > span:not(.nav-badge-alert) {
             display: none !important;
+        }
+
+        .sidebar-collapsed-mode #sidebar .nav-item .nav-badge-alert,
+        #sidebar.collapsed .nav-item .nav-badge-alert {
+            position: absolute;
+            top: 4px;
+            right: 8px;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px !important;
+            font-size: .62rem !important;
+            line-height: 16px;
+            text-align: center;
+            box-shadow: 0 0 0 2px var(--bg-surface);
         }
 
         .sidebar-collapsed-mode #sidebar .nav-item i,
@@ -204,25 +218,63 @@
             margin: 0 !important;
         }
 
-        /* Tooltip on hover in collapsed mode */
-        .sidebar-collapsed-mode #sidebar .nav-item:hover::after,
-        #sidebar.collapsed .nav-item:hover::after {
-            content: attr(data-title);
-            position: absolute;
-            left: calc(100% + 12px);
-            top: 50%;
-            transform: translateY(-50%);
-            background: #1e293b;
-            color: #f1f5f9;
-            padding: 6px 12px;
-            border-radius: 6px;
+        /* Floating Styled Tooltip for Collapsed Sidebar (Never Clipped by Overflow) */
+        #sidebar-tooltip {
+            position: fixed;
+            left: 0;
+            top: 0;
+            transform: translateY(-50%) translateX(-4px);
+            opacity: 0;
+            pointer-events: none;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: #f8fafc;
+            padding: 7px 12px;
+            border-radius: 8px;
             font-size: 0.78rem;
             font-weight: 600;
+            letter-spacing: 0.01em;
             white-space: nowrap;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.6), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(99, 102, 241, 0.35);
             border: 1px solid #334155;
-            z-index: 3000;
-            pointer-events: none;
+            z-index: 5000;
+            transition: opacity 0.14s ease, transform 0.14s ease;
+        }
+        #sidebar-tooltip.visible {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+        #sidebar-tooltip::before {
+            content: '';
+            position: absolute;
+            right: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 6px solid transparent;
+            border-right-color: #334155;
+        }
+        #sidebar-tooltip::after {
+            content: '';
+            position: absolute;
+            right: calc(100% - 1px);
+            top: 50%;
+            transform: translateY(-50%);
+            border: 5px solid transparent;
+            border-right-color: #1e293b;
+        }
+        #sidebar-tooltip .tt-badge {
+            background: #ef4444;
+            color: #fff;
+            font-size: .66rem;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 99px;
+        }
+        #sidebar-tooltip .tt-badge.muted {
+            background: rgba(99, 102, 241, 0.25);
+            color: #c7d2fe;
         }
 
         .nav-section-title {
@@ -275,14 +327,17 @@
             color: #818cf8;
         }
 
-        /* ── Main Content Area ───────────────────────────────────── */
+        /* ── Main Content Area (Independent Scroll Pane) ─────────── */
         #main-content {
             margin-left: var(--sidebar-w);
-            padding: calc(var(--topbar-h) + 24px) 28px 48px;
-            min-height: 100vh;
+            margin-top: var(--topbar-h);
+            height: calc(100vh - var(--topbar-h));
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 24px 28px 48px;
             background-color: var(--bg-base);
             box-sizing: border-box;
-            transition: margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1), width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
             width: calc(100% - var(--sidebar-w));
         }
 
@@ -290,6 +345,109 @@
         html.sidebar-collapsed-mode #main-content {
             margin-left: var(--sidebar-w-collapsed) !important;
             width: calc(100% - var(--sidebar-w-collapsed)) !important;
+        }
+
+        /* Exclusive Section View Panes */
+        .admin-view-pane {
+            display: none;
+        }
+        .admin-view-pane.active {
+            display: block;
+            animation: adminPaneFade .16s ease-out;
+        }
+        @keyframes adminPaneFade {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Stacked table cells & row action dropdown */
+        .cell-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .cell-primary {
+            font-weight: 600;
+            color: #f8fafc;
+            font-size: .86rem;
+            line-height: 1.3;
+        }
+        .cell-sub {
+            font-size: .74rem;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .row-actions-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            position: relative;
+        }
+        .row-dropdown-menu {
+            display: none;
+            position: fixed;
+            min-width: 190px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 6px;
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.55);
+            z-index: 2600;
+        }
+        .row-dropdown-menu.open {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .row-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            color: #cbd5e1;
+            padding: 8px 10px;
+            border-radius: 7px;
+            font-size: .8rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background .12s ease, color .12s ease;
+        }
+        .row-dropdown-item i {
+            width: 15px;
+            text-align: center;
+        }
+        .row-dropdown-item:hover {
+            background: #1e293b;
+            color: #ffffff;
+        }
+        .row-dropdown-item.danger {
+            color: #f87171;
+        }
+        .row-dropdown-item.danger:hover {
+            background: rgba(244, 63, 94, 0.14);
+            color: #fda4af;
+        }
+        .row-dropdown-divider {
+            height: 1px;
+            background: #1e293b;
+            margin: 4px 6px;
+        }
+        .stat-card.clickable {
+            cursor: pointer;
+            transition: border-color .15s ease, transform .15s ease, background .15s ease;
+        }
+        .stat-card.clickable:hover {
+            border-color: #6366f1;
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
         }
 
         /* Metrics Grid */
@@ -491,7 +649,10 @@
             }
             #main-content {
                 margin-left: 0 !important;
-                padding: calc(var(--topbar-h) + 16px) 14px 32px;
+                width: 100% !important;
+                margin-top: var(--topbar-h);
+                height: calc(100vh - var(--topbar-h));
+                padding: 16px 14px 32px;
             }
             .stats-grid {
                 grid-template-columns: repeat(2, 1fr) !important;
@@ -546,11 +707,19 @@
         </div>
 
         <div style="display:flex; align-items:center; gap:10px;">
+            <!-- Public Home -->
+            <a href="{% url 'public_home' %}" class="btn-app-ghost" title="Return to Public Home">
+                <i class="fa-solid fa-house" style="color:#38bdf8;"></i>
+                <span>Public Home</span>
+            </a>
+
+            {% if active_schemas_count > 0 %}
             <!-- Quick representation switch -->
             <a href="{% url 'workspaces_list' %}" class="btn-app-ghost" title="Switch to Business Workspace">
                 <i class="fa-solid fa-repeat" style="color:#2dd4bf;"></i>
                 <span>Switch Dashboard</span>
             </a>
+            {% endif %}
 
             <!-- Django Admin shortcut -->
             <a href="/admin/" target="_blank" class="btn-app-ghost" style="border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.1); color:#6ee7b7;" title="Open Django Core Admin">
@@ -583,287 +752,470 @@
         </div>
 
         <div class="nav-section-title">Core Control</div>
-        <a href="{% url 'system_admin_dashboard' %}" class="nav-item active" data-title="Overview & Tenants">
-            <i class="fa-solid fa-gauge-high"></i> <span>Overview & Tenants</span>
+        <a href="#overview" onclick="switchAdminView('overview', event)" class="nav-item active" data-view="overview" data-title="Overview">
+            <i class="fa-solid fa-gauge-high"></i> <span>Overview</span>
         </a>
-        <a href="#tenants-section" class="nav-item" data-title="Enterprise Schemas">
-            <i class="fa-solid fa-building"></i> <span>Enterprise Schemas</span>
+        <a href="#requests" onclick="switchAdminView('requests', event)" class="nav-item" data-view="requests" data-title="Incoming Requests" {% if pending_join_requests_count > 0 %}data-badge="{{ pending_join_requests_count }}" data-badge-type="alert"{% endif %}>
+            <i class="fa-solid fa-inbox" style="color:{% if pending_join_requests_count > 0 %}#fbbf24{% endif %};"></i>
+            <span>Incoming Requests</span>
+            {% if pending_join_requests_count > 0 %}
+            <span class="nav-badge-alert" style="margin-left:auto; background:#ef4444; color:#fff; font-size:.68rem; font-weight:800; padding:1px 7px; border-radius:99px;">{{ pending_join_requests_count }}</span>
+            {% endif %}
         </a>
-        <a href="#ecosystem-section" class="nav-item" data-title="Community Ecosystem">
+        <a href="#tenants" onclick="switchAdminView('tenants', event)" class="nav-item" data-view="tenants" data-title="Enterprise Schemas" data-badge="{{ total_tenants_count }}" data-badge-type="muted">
+            <i class="fa-solid fa-building"></i>
+            <span>Enterprise Schemas</span>
+            <span style="margin-left:auto; background:rgba(99,102,241,0.18); color:#a5b4fc; font-size:.68rem; font-weight:700; padding:1px 7px; border-radius:99px;">{{ total_tenants_count }}</span>
+        </a>
+        <a href="#ecosystem" onclick="switchAdminView('ecosystem', event)" class="nav-item" data-view="ecosystem" data-title="Community Ecosystem">
             <i class="fa-solid fa-network-wired"></i> <span>Community Ecosystem</span>
         </a>
 
-        <div class="nav-section-title">Platform Management</div>
+        <div class="nav-section-title">Quick Actions</div>
         <a href="javascript:void(0)" onclick="openProvisionModal()" class="nav-item" data-title="Provision Tenant">
             <i class="fa-solid fa-plus-circle"></i> <span>Provision Tenant</span>
         </a>
         <a href="javascript:void(0)" onclick="openAddPlatformModal()" class="nav-item" data-title="Connect Server">
             <i class="fa-solid fa-server"></i> <span>Connect Server</span>
         </a>
-        <a href="#ecosystem-section" class="nav-item" data-title="Server Directory">
-            <i class="fa-solid fa-network-wired"></i> <span>Server Directory</span>
-        </a>
 
         <div class="nav-section-title" style="margin-top:auto;">Session</div>
+        <a href="{% url 'public_home' %}" class="nav-item" data-title="Public Home">
+            <i class="fa-solid fa-house"></i> <span>Public Home</span>
+        </a>
+        {% if active_schemas_count > 0 %}
         <a href="{% url 'workspaces_list' %}" class="nav-item" data-title="Return to Workspaces">
             <i class="fa-solid fa-arrow-left"></i> <span>Return to Workspaces</span>
         </a>
+        {% endif %}
     </aside>
 
-    <!-- ── Main Application Body ────────────────────────────────────── -->
+    <!-- ── Main Application Body (Independent Scroll Area) ──────────── -->
     <main id="main-content">
-        <!-- Title bar -->
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
-            <div>
-                <h1 style="font-size:1.6rem; font-weight:800; color:#f8fafc; letter-spacing:-0.02em;">System Administration</h1>
-                <p style="color:#94a3b8; font-size:.85rem; margin-top:3px;">Master application control plane for PostgreSQL schema-per-tenant lifecycle &amp; global user roles.</p>
+
+        <!-- ═══ VIEW 1: OVERVIEW ═══════════════════════════════════════ -->
+        <section id="view-overview" class="admin-view-pane active">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:22px; flex-wrap:wrap; gap:16px;">
+                <div>
+                    <h1 style="font-size:1.55rem; font-weight:800; color:#f8fafc; letter-spacing:-0.02em;">System Overview</h1>
+                    <p style="color:#94a3b8; font-size:.84rem; margin-top:3px;">Master control plane for PostgreSQL schema-per-tenant lifecycle, incoming registrations &amp; global roles.</p>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    {% if pending_join_requests_count > 0 %}
+                    <button type="button" onclick="switchAdminView('requests')" class="btn-app-ghost" style="border-color:#f59e0b; background:rgba(245,158,11,0.14); color:#fbbf24; font-weight:700;">
+                        <i class="fa-solid fa-bell"></i> {{ pending_join_requests_count }} Pending Request{% if pending_join_requests_count != 1 %}s{% endif %}
+                    </button>
+                    {% endif %}
+                    <button onclick="openProvisionModal()" class="btn-app-primary">
+                        <i class="fa-solid fa-plus"></i> Provision New Tenant
+                    </button>
+                </div>
             </div>
-            <div style="display:flex; gap:10px;">
-                <button onclick="openProvisionModal()" class="btn-app-primary">
-                    <i class="fa-solid fa-plus"></i> Provision New Tenant
+
+            {% if pending_join_requests_count > 0 %}
+            <div style="background:linear-gradient(135deg, rgba(245,158,11,0.14), rgba(234,88,12,0.08)); border:1px solid rgba(245,158,11,0.45); border-left:4px solid #f59e0b; border-radius:12px; padding:16px 20px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div style="width:40px; height:40px; border-radius:10px; background:rgba(245,158,11,0.2); color:#fbbf24; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;">
+                        <i class="fa-solid fa-inbox"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:700; color:#fef3c7; font-size:.94rem;">{{ pending_join_requests_count }} Incoming Registration{% if pending_join_requests_count != 1 %}s{% endif %} Awaiting Approval</div>
+                        <div style="font-size:.8rem; color:#fcd34d;">Review pending Main Branch (new tenant) and Sibling Branch requests to activate their sync tokens.</div>
+                    </div>
+                </div>
+                <button type="button" onclick="switchAdminView('requests')" class="btn-app-primary" style="background:#d97706;">
+                    <i class="fa-solid fa-arrow-right"></i> Open Incoming Requests
                 </button>
             </div>
-        </div>
+            {% endif %}
 
-        <!-- Metric Stat Cards -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div>
-                    <div class="stat-lbl">Provisioned Tenants</div>
-                    <div class="stat-val" style="color:#38bdf8;">{{ total_tenants_count }}</div>
-                    <div style="font-size:.72rem; color:#94a3b8;">Multi-tenant companies</div>
+            <!-- Metric Stat Cards -->
+            <div class="stats-grid">
+                <div class="stat-card clickable" onclick="switchAdminView('tenants')" title="Open Enterprise Schemas">
+                    <div>
+                        <div class="stat-lbl">Provisioned Tenants</div>
+                        <div class="stat-val" style="color:#38bdf8;">{{ total_tenants_count }}</div>
+                        <div style="font-size:.72rem; color:#94a3b8;">Click to manage schemas &rarr;</div>
+                    </div>
+                    <div class="stat-icon" style="background:rgba(56,189,248,0.12); color:#38bdf8;">
+                        <i class="fa-solid fa-building"></i>
+                    </div>
                 </div>
-                <div class="stat-icon" style="background:rgba(56,189,248,0.12); color:#38bdf8;">
-                    <i class="fa-solid fa-building"></i>
+
+                <div class="stat-card clickable" onclick="switchAdminView('requests')" title="Open Incoming Requests">
+                    <div>
+                        <div class="stat-lbl">Pending Requests</div>
+                        <div class="stat-val" style="color:{% if pending_join_requests_count > 0 %}#fbbf24{% else %}#34d399{% endif %};">{{ pending_join_requests_count }}</div>
+                        <div style="font-size:.72rem; color:#94a3b8;">Click to review queue &rarr;</div>
+                    </div>
+                    <div class="stat-icon" style="background:{% if pending_join_requests_count > 0 %}rgba(251,191,36,0.14){% else %}rgba(52,211,153,0.12){% endif %}; color:{% if pending_join_requests_count > 0 %}#fbbf24{% else %}#34d399{% endif %};">
+                        <i class="fa-solid fa-inbox"></i>
+                    </div>
+                </div>
+
+                <div class="stat-card clickable" onclick="switchAdminView('tenants')">
+                    <div>
+                        <div class="stat-lbl">Active Schemas</div>
+                        <div class="stat-val" style="color:#34d399;">{{ active_schemas_count }}</div>
+                        <div style="font-size:.72rem; color:#34d399;"><i class="fa-solid fa-circle-check"></i> Online in PostgreSQL</div>
+                    </div>
+                    <div class="stat-icon" style="background:rgba(52,211,153,0.12); color:#34d399;">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-lbl">Global Accounts</div>
+                        <div class="stat-val" style="color:#c084fc;">{{ total_users_count }}</div>
+                        <div style="font-size:.72rem; color:#94a3b8;">Shared authentication users</div>
+                    </div>
+                    <div class="stat-icon" style="background:rgba(192,132,252,0.12); color:#c084fc;">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
                 </div>
             </div>
 
-            <div class="stat-card">
-                <div>
-                    <div class="stat-lbl">Active Schemas</div>
-                    <div class="stat-val" style="color:#34d399;">{{ active_schemas_count }}</div>
-                    <div style="font-size:.72rem; color:#34d399;"><i class="fa-solid fa-circle-check"></i> Online in PostgreSQL</div>
+            <!-- Quick Navigation Cards -->
+            <div class="hub-card">
+                <div class="hub-card-header" style="margin-bottom:14px;">
+                    <div>
+                        <h3 style="font-size:1.02rem; font-weight:700; color:#f1f5f9;">Control Plane Modules</h3>
+                        <p style="color:#94a3b8; font-size:.8rem; margin-top:2px;">Jump directly to any administration workspace using the sidebar or quick links below.</p>
+                    </div>
                 </div>
-                <div class="stat-icon" style="background:rgba(52,211,153,0.12); color:#34d399;">
-                    <i class="fa-solid fa-database"></i>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap:14px;">
+                    <div onclick="switchAdminView('requests')" style="background:#0f172a; border:1px solid var(--border-color); border-radius:10px; padding:16px; cursor:pointer; transition:border-color .15s;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <i class="fa-solid fa-inbox" style="color:#fbbf24; font-size:1.1rem;"></i>
+                            <span style="font-size:.72rem; font-weight:700; color:{% if pending_join_requests_count > 0 %}#fca5a5{% else %}#2dd4bf{% endif %};">{{ pending_join_requests_count }} pending</span>
+                        </div>
+                        <div style="font-weight:700; color:#f8fafc; font-size:.92rem;">Incoming Requests</div>
+                        <div style="font-size:.76rem; color:#94a3b8; margin-top:4px;">Approve or decline new tenant creations and sibling branch requests.</div>
+                    </div>
+                    <div onclick="switchAdminView('tenants')" style="background:#0f172a; border:1px solid var(--border-color); border-radius:10px; padding:16px; cursor:pointer; transition:border-color .15s;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <i class="fa-solid fa-building" style="color:#38bdf8; font-size:1.1rem;"></i>
+                            <span style="font-size:.72rem; font-weight:700; color:#94a3b8;">{{ total_tenants_count }} total</span>
+                        </div>
+                        <div style="font-weight:700; color:#f8fafc; font-size:.92rem;">Enterprise Schemas</div>
+                        <div style="font-size:.76rem; color:#94a3b8; margin-top:4px;">Manage isolated company tenants, users, subscription keys &amp; status.</div>
+                    </div>
+                    <div onclick="switchAdminView('ecosystem')" style="background:#0f172a; border:1px solid var(--border-color); border-radius:10px; padding:16px; cursor:pointer; transition:border-color .15s;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <i class="fa-solid fa-network-wired" style="color:#2dd4bf; font-size:1.1rem;"></i>
+                            <span style="font-size:.72rem; font-weight:700; color:#94a3b8;">{{ platforms|length }} servers</span>
+                        </div>
+                        <div style="font-weight:700; color:#f8fafc; font-size:.92rem;">Community Ecosystem</div>
+                        <div style="font-size:.76rem; color:#94a3b8; margin-top:4px;">Configure connected sibling platforms and server endpoints.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══ VIEW 2: INCOMING REQUESTS ══════════════════════════════ -->
+        <section id="view-requests" class="admin-view-pane">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; flex-wrap:wrap; gap:14px;">
+                <div>
+                    <h1 style="font-size:1.5rem; font-weight:800; color:#f8fafc; letter-spacing:-0.02em; display:flex; align-items:center; gap:10px;">
+                        Incoming Requests
+                        <span style="background:{% if pending_join_requests_count > 0 %}rgba(239,68,68,0.22){% else %}rgba(20,184,166,0.16){% endif %}; color:{% if pending_join_requests_count > 0 %}#fca5a5{% else %}#2dd4bf{% endif %}; border:1px solid {% if pending_join_requests_count > 0 %}rgba(239,68,68,0.45){% else %}rgba(20,184,166,0.35){% endif %}; font-size:.76rem; padding:3px 10px; border-radius:99px;">{{ pending_join_requests_count }} Pending</span>
+                    </h1>
+                    <p style="color:#94a3b8; font-size:.83rem; margin-top:3px;">Review incoming Main Branch (new tenant) registrations and Sibling Branch join requests.</p>
                 </div>
             </div>
 
-            <div class="stat-card">
-                <div>
-                    <div class="stat-lbl">Global Accounts</div>
-                    <div class="stat-val" style="color:#c084fc;">{{ total_users_count }}</div>
-                    <div style="font-size:.72rem; color:#94a3b8;">Shared authentication users</div>
-                </div>
-                <div class="stat-icon" style="background:rgba(192,132,252,0.12); color:#c084fc;">
-                    <i class="fa-solid fa-users"></i>
+            <div class="hub-card" id="join-requests-section" style="border-left:4px solid {% if pending_join_requests_count > 0 %}#f59e0b{% else %}#14b8a6{% endif %};">
+                <div class="hub-table-container">
+                    <table class="hub-table">
+                        <thead>
+                            <tr>
+                                <th>Tenant &amp; Type</th>
+                                <th>Branch</th>
+                                <th>Submitted</th>
+                                <th style="text-align:right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in pending_join_requests %}
+                            <tr>
+                                <td>
+                                    <div class="cell-stack">
+                                        <span class="cell-primary">{{ req.company.name }}</span>
+                                        <span class="cell-sub">
+                                            <span class="schema-badge" style="font-size:.68rem;">{{ req.company.schema_name }}</span>
+                                            {% if req.request_type == 'MAIN_TENANT' %}
+                                            <span style="background:rgba(20,184,166,0.2); color:#2dd4bf; border:1px solid rgba(20,184,166,0.4); font-size:.64rem; font-weight:800; padding:1px 6px; border-radius:4px;">NEW TENANT</span>
+                                            {% else %}
+                                            <span style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.35); font-size:.64rem; font-weight:800; padding:1px 6px; border-radius:4px;">SIBLING</span>
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="cell-stack">
+                                        <span class="cell-primary">{{ req.branch_name }}</span>
+                                        <span class="cell-sub"><code style="font-family:'JetBrains Mono',monospace; color:#fbbf24; font-weight:700;">{{ req.branch_code }}</code></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="cell-stack">
+                                        <span style="font-weight:500; color:#e2e8f0; font-size:.82rem;">{{ req.manager_name|default:"—" }}</span>
+                                        <span class="cell-sub">{{ req.created_at|timesince }} ago</span>
+                                    </div>
+                                </td>
+                                <td style="text-align:right; white-space:nowrap;">
+                                    <div class="row-actions-wrap">
+                                        <button type="button"
+                                            onclick="openRequestDetailsModal({
+                                                id: '{{ req.id }}',
+                                                company: '{{ req.company.name|escapejs }}',
+                                                schema: '{{ req.company.schema_name|escapejs }}',
+                                                type: '{{ req.request_type|escapejs }}',
+                                                branchName: '{{ req.branch_name|escapejs }}',
+                                                branchCode: '{{ req.branch_code|escapejs }}',
+                                                manager: '{{ req.manager_name|default:""|escapejs }}',
+                                                phone: '{{ req.phone|default:""|escapejs }}',
+                                                email: '{{ req.email|default:""|escapejs }}',
+                                                address: '{{ req.address|default:""|escapejs }}',
+                                                notes: '{{ req.request_notes|default:""|escapejs }}',
+                                                fingerprint: '{{ req.hardware_fingerprint|default:""|escapejs }}',
+                                                created: '{{ req.created_at|date:"M d, Y H:i" }}'
+                                            })"
+                                            class="btn-app-ghost" style="padding:5px 10px; font-size:.76rem; color:#cbd5e1;" title="View full request details">
+                                            <i class="fa-solid fa-eye"></i> Details
+                                        </button>
+                                        <button type="button" onclick="reviewGlobalJoinRequest('{{ req.id }}', '{{ req.branch_name|escapejs }}', '{{ req.company.name|escapejs }}', 'APPROVED')" class="btn-app-ghost" style="border-color:#10b981; color:#34d399; padding:5px 10px; font-size:.76rem;" title="Approve Request">
+                                            <i class="fa-solid fa-check"></i> Approve
+                                        </button>
+                                        <button type="button" onclick="reviewGlobalJoinRequest('{{ req.id }}', '{{ req.branch_name|escapejs }}', '{{ req.company.name|escapejs }}', 'REJECTED')" class="btn-app-ghost" style="border-color:#f43f5e; color:#fb7185; padding:5px 9px; font-size:.76rem;" title="Decline Request">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" style="text-align:center; padding:32px; color:#64748b;">
+                                    <i class="fa-solid fa-circle-check" style="color:#14b8a6; margin-right:6px;"></i>No pending incoming tenant or branch requests right now.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-            <div class="stat-card">
-                <div>
-                    <div class="stat-lbl">Architecture Mode</div>
-                    <div class="stat-val" style="font-size:1.15rem; font-family:'JetBrains Mono',monospace; color:#fbbf24;">Schema-Per-Tenant</div>
-                    <div style="font-size:.72rem; color:#94a3b8;">Isolated databases</div>
+            {% if recent_join_requests %}
+            <div class="hub-card">
+                <div class="hub-card-header" style="margin-bottom:14px;">
+                    <div>
+                        <h3 style="font-size:1rem; font-weight:700; color:#f1f5f9;">Recent Decisions</h3>
+                        <p style="color:#94a3b8; font-size:.78rem; margin-top:2px;">Latest approved and declined branch registration requests.</p>
+                    </div>
                 </div>
-                <div class="stat-icon" style="background:rgba(251,191,36,0.12); color:#fbbf24;">
-                    <i class="fa-solid fa-server"></i>
+                <div class="hub-table-container">
+                    <table class="hub-table">
+                        <thead>
+                            <tr>
+                                <th>Tenant &amp; Branch</th>
+                                <th>Decision</th>
+                                <th>Reviewed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in recent_join_requests %}
+                            <tr>
+                                <td>
+                                    <div class="cell-stack">
+                                        <span class="cell-primary">{{ r.company.name }} &bull; {{ r.branch_name }}</span>
+                                        <span class="cell-sub"><code style="color:#94a3b8; font-family:'JetBrains Mono',monospace;">{{ r.branch_code }}</code> &bull; {{ r.get_request_type_display }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if r.status == 'APPROVED' %}
+                                    <span style="background:rgba(52,211,153,0.15); color:#34d399; padding:2px 8px; border-radius:12px; font-size:.72rem; font-weight:700;">APPROVED</span>
+                                    {% else %}
+                                    <span style="background:rgba(248,113,113,0.15); color:#f87171; padding:2px 8px; border-radius:12px; font-size:.72rem; font-weight:700;">{{ r.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td style="font-size:.76rem; color:#94a3b8;">
+                                    {% if r.reviewed_at %}{{ r.reviewed_at|date:"M d, Y H:i" }}{% else %}—{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
             </div>
-        </div>
+            {% endif %}
+        </section>
 
-        <!-- Pending Sibling Branch Join Requests (Global Queue) -->
-        {% if pending_join_requests %}
-        <div class="hub-card" id="join-requests-section" style="border-left:4px solid #f59e0b; margin-bottom:24px;">
-            <div class="hub-card-header">
+        <!-- ═══ VIEW 3: ENTERPRISE SCHEMAS (TENANTS) ═══════════════════ -->
+        <section id="view-tenants" class="admin-view-pane">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; flex-wrap:wrap; gap:14px;">
                 <div>
-                    <h3 style="font-size:1.1rem; font-weight:700; color:#f8fafc; display:flex; align-items:center; gap:8px;">
-                        <i class="fa-solid fa-code-branch" style="color:#fbbf24;"></i>
-                        Pending Sibling Branch Join Requests
-                        <span style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); font-size:.75rem; padding:2px 8px; border-radius:99px;">{{ pending_join_requests_count }}</span>
-                    </h3>
-                    <p style="color:#94a3b8; font-size:.8rem; margin-top:2px;">LAN edge installations waiting for Tenant Admin or System Admin approval to join a company workspace.</p>
+                    <h1 style="font-size:1.5rem; font-weight:800; color:#f8fafc; letter-spacing:-0.02em;">Enterprise Schemas</h1>
+                    <p style="color:#94a3b8; font-size:.83rem; margin-top:3px;">All isolated tenant environments running on PostgreSQL schemas.</p>
                 </div>
-            </div>
-            <div class="hub-table-container">
-                <table class="hub-table">
-                    <thead>
-                        <tr>
-                            <th>Target Tenant</th>
-                            <th>Branch Code</th>
-                            <th>Branch Name</th>
-                            <th>Manager / Contact</th>
-                            <th>Notes</th>
-                            <th>Requested</th>
-                            <th style="text-align:right;">Decision</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for req in pending_join_requests %}
-                        <tr>
-                            <td>
-                                <div style="font-weight:700; color:#f8fafc;">{{ req.company.name }}</div>
-                                <span class="schema-badge" style="font-size:.7rem;">{{ req.company.schema_name }}</span>
-                            </td>
-                            <td><code style="font-family:'JetBrains Mono',monospace; color:#fbbf24; font-weight:700;">{{ req.branch_code }}</code></td>
-                            <td style="font-weight:600; color:#e2e8f0;">{{ req.branch_name }}</td>
-                            <td style="font-size:.8rem; color:#cbd5e1;">
-                                <div>{{ req.manager_name|default:"—" }}</div>
-                                <div style="font-size:.72rem; color:#94a3b8;">{{ req.phone|default:"" }}{% if req.email %} &bull; {{ req.email }}{% endif %}</div>
-                            </td>
-                            <td style="font-size:.78rem; color:#94a3b8; max-width:220px;">{{ req.request_notes|default:"—" }}</td>
-                            <td style="font-size:.76rem; color:#94a3b8;">{{ req.created_at|timesince }} ago</td>
-                            <td style="text-align:right;">
-                                <div style="display:inline-flex; gap:6px;">
-                                    <button onclick="reviewGlobalJoinRequest('{{ req.id }}', '{{ req.branch_name|escapejs }}', '{{ req.company.name|escapejs }}', 'APPROVED')" class="btn-app-ghost" style="border-color:#10b981; color:#34d399; padding:5px 10px; font-size:.76rem;">
-                                        <i class="fa-solid fa-check"></i> Approve
-                                    </button>
-                                    <button onclick="reviewGlobalJoinRequest('{{ req.id }}', '{{ req.branch_name|escapejs }}', '{{ req.company.name|escapejs }}', 'REJECTED')" class="btn-app-ghost" style="border-color:#f43f5e; color:#fb7185; padding:5px 10px; font-size:.76rem;">
-                                        <i class="fa-solid fa-xmark"></i> Reject
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- Managed Tenants Table -->
-        <div class="hub-card" id="tenants-section">
-            <div class="hub-card-header">
-                <div>
-                    <h3 style="font-size:1.1rem; font-weight:700; color:#f1f5f9;">Managed Tenant Enterprises</h3>
-                    <p style="color:#94a3b8; font-size:.8rem; margin-top:2px;">All isolated tenant environments running on PostgreSQL schemas.</p>
-                </div>
-                <div>
-                    <button onclick="openProvisionModal()" class="btn-app-ghost" style="border-color:#4f46e5; color:#a5b4fc;">
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <input id="tenant-search-input" type="text" oninput="filterTenantsTable(this.value)" placeholder="Filter by company, schema or domain..." style="background:#0f172a; border:1px solid #334155; color:#f8fafc; border-radius:8px; padding:8px 12px; font-size:.82rem; width:250px; outline:none;">
+                    <button onclick="openProvisionModal()" class="btn-app-primary">
                         <i class="fa-solid fa-plus"></i> New Tenant
                     </button>
                 </div>
             </div>
 
-            <div class="hub-table-container">
-                <table class="hub-table">
-                    <thead>
-                        <tr>
-                            <th>Company Name</th>
-                            <th>Postgres Schema</th>
-                            <th>Domain</th>
-                            <th>Currency</th>
-                            <th>Status</th>
-                            <th>Provisioned</th>
-                            <th style="text-align:right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for t in all_tenants_admin %}
-                        <tr>
-                            <td style="font-weight:600; color:#f8fafc;">{{ t.company.name }}</td>
-                            <td><span class="schema-badge">{{ t.company.schema_name }}</span></td>
-                            <td style="color:#94a3b8; font-family:'JetBrains Mono',monospace; font-size:.8rem;">{{ t.domain }}</td>
-                            <td><span style="font-weight:700; color:#cbd5e1;">{{ t.company.currency_code }}</span></td>
-                            <td>
-                                {% if t.company.is_active %}
-                                <span style="background:rgba(52,211,153,0.15); color:#34d399; padding:2px 8px; border-radius:12px; font-size:.72rem; font-weight:700;">ACTIVE</span>
-                                {% else %}
-                                <span style="background:rgba(248,113,113,0.15); color:#f87171; padding:2px 8px; border-radius:12px; font-size:.72rem; font-weight:700;">PAUSED</span>
-                                {% endif %}
-                            </td>
-                            <td style="color:#64748b; font-size:.78rem;">{{ t.company.created_on|date:"M d, Y" }}</td>
-                            <td style="text-align:right; white-space:nowrap;">
-                                <a href="{{ request.scheme }}://{{ t.domain }}{{ port_str }}/" target="_blank" class="btn-app-ghost" style="padding:4px 9px; font-size:.76rem;" title="Launch Tenant Dashboard">
-                                    <i class="fa-solid fa-arrow-up-right-from-square" style="color:var(--teal-400);"></i> Launch
-                                </a>
-                                <button onclick="openUsersModal({{ t.company.id }}, '{{ t.company.name|escapejs }}')" class="btn-app-ghost" style="padding:4px 9px; font-size:.76rem; color:#818cf8; margin-left:4px;" title="Manage Privileged Users">
-                                    <i class="fa-solid fa-users"></i> Users ({{ t.members_count }})
-                                </button>
-                                <button onclick="openSubscriptionKeysModal({{ t.company.id }}, '{{ t.company.name|escapejs }}')" class="btn-app-ghost" style="padding:4px 9px; font-size:.76rem; color:#fbbf24; margin-left:4px;" title="Subscription Expiration & Token Keys">
-                                    <i class="fa-solid fa-key"></i> Keys
-                                </button>
-                                <button onclick="openEditTenantModal({{ t.company.id }})" class="btn-app-ghost" style="padding:4px 9px; font-size:.76rem; color:#38bdf8; margin-left:4px;" title="Update Tenant Details">
-                                    <i class="fa-solid fa-pen-to-square"></i> Edit
-                                </button>
-                                <button onclick="toggleTenantStatus({{ t.company.id }}, '{{ t.company.name|escapejs }}', {{ t.company.is_active|yesno:'true,false' }})" class="btn-app-ghost" style="padding:4px 9px; font-size:.76rem; color:{% if t.company.is_active %}#fbbf24{% else %}#34d399{% endif %}; margin-left:4px;" title="{% if t.company.is_active %}Pause Tenant{% else %}Resume Tenant{% endif %}">
-                                    {% if t.company.is_active %}<i class="fa-solid fa-pause"></i> Pause{% else %}<i class="fa-solid fa-play"></i> Resume{% endif %}
-                                </button>
-                                <button onclick="deleteTenant({{ t.company.id }}, '{{ t.company.name|escapejs }}', '{{ t.company.schema_name|escapejs }}')" class="btn-app-ghost" style="padding:4px 9px; font-size:.76rem; color:#f87171; margin-left:4px;" title="Delete Tenant and Schema">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="7" style="text-align:center; padding:24px; color:#64748b;">No tenant companies configured yet.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+            <div class="hub-card" id="tenants-section">
+                <div class="hub-table-container">
+                    <table class="hub-table" id="tenants-table">
+                        <thead>
+                            <tr>
+                                <th>Enterprise &amp; Schema</th>
+                                <th>Status</th>
+                                <th>Users</th>
+                                <th style="text-align:right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in all_tenants_admin %}
+                            <tr class="tenant-row" data-search="{{ t.company.name|lower }} {{ t.company.schema_name|lower }} {{ t.domain|lower }}">
+                                <td>
+                                    <div class="cell-stack">
+                                        <span class="cell-primary">{{ t.company.name }}</span>
+                                        <span class="cell-sub">
+                                            <span class="schema-badge" style="font-size:.68rem;">{{ t.company.schema_name }}</span>
+                                            <span style="font-family:'JetBrains Mono',monospace; font-size:.74rem; color:#94a3b8;">{{ t.domain }}</span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="cell-stack">
+                                        <div>
+                                            {% if t.company.is_active %}
+                                            <span style="background:rgba(52,211,153,0.15); color:#34d399; padding:2px 8px; border-radius:12px; font-size:.7rem; font-weight:700;">ACTIVE</span>
+                                            {% else %}
+                                            <span style="background:rgba(248,113,113,0.15); color:#f87171; padding:2px 8px; border-radius:12px; font-size:.7rem; font-weight:700;">PAUSED</span>
+                                            {% endif %}
+                                        </div>
+                                        <span class="cell-sub">{{ t.company.currency_code }} &bull; {{ t.company.created_on|date:"M d, Y" }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <button type="button" onclick="openUsersModal({{ t.company.id }}, '{{ t.company.name|escapejs }}')" class="btn-app-ghost" style="padding:4px 10px; font-size:.76rem; color:#a5b4fc;" title="Manage Privileged Users">
+                                        <i class="fa-solid fa-users"></i> {{ t.members_count }}
+                                    </button>
+                                </td>
+                                <td style="text-align:right; white-space:nowrap;">
+                                    <div class="row-actions-wrap">
+                                        <button type="button" onclick="openTenantDetailsModal({{ t.company.id }}, '{{ t.domain|escapejs }}', '{{ t.company.schema_name|escapejs }}', '{{ t.company.created_on|date:"M d, Y" }}', {{ t.company.is_active|yesno:'true,false' }})" class="btn-app-ghost" style="padding:5px 10px; font-size:.76rem; color:#cbd5e1;" title="View Full Enterprise Details">
+                                            <i class="fa-solid fa-eye"></i> Details
+                                        </button>
+                                        <button type="button" onclick="toggleRowDropdown(this, event)" class="btn-app-ghost" style="padding:5px 10px; font-size:.76rem; color:#a5b4fc; border-color:rgba(99,102,241,0.45);">
+                                            Actions <i class="fa-solid fa-chevron-down" style="font-size:.66rem;"></i>
+                                        </button>
+                                        <div class="row-dropdown-menu">
+                                            <a href="{{ request.scheme }}://{{ t.domain }}{{ port_str }}/" target="_blank" class="row-dropdown-item" onclick="closeAllRowDropdowns()">
+                                                <i class="fa-solid fa-arrow-up-right-from-square" style="color:#2dd4bf;"></i> Launch Workspace
+                                            </a>
+                                            <button type="button" class="row-dropdown-item" onclick="closeAllRowDropdowns(); openUsersModal({{ t.company.id }}, '{{ t.company.name|escapejs }}')">
+                                                <i class="fa-solid fa-users" style="color:#818cf8;"></i> Manage Users ({{ t.members_count }})
+                                            </button>
+                                            <button type="button" class="row-dropdown-item" onclick="closeAllRowDropdowns(); openSubscriptionKeysModal({{ t.company.id }}, '{{ t.company.name|escapejs }}')">
+                                                <i class="fa-solid fa-key" style="color:#fbbf24;"></i> Subscription &amp; Keys
+                                            </button>
+                                            <button type="button" class="row-dropdown-item" onclick="closeAllRowDropdowns(); openEditTenantModal({{ t.company.id }})">
+                                                <i class="fa-solid fa-pen-to-square" style="color:#38bdf8;"></i> Edit Enterprise
+                                            </button>
+                                            <div class="row-dropdown-divider"></div>
+                                            <button type="button" class="row-dropdown-item" onclick="closeAllRowDropdowns(); toggleTenantStatus({{ t.company.id }}, '{{ t.company.name|escapejs }}', {{ t.company.is_active|yesno:'true,false' }})">
+                                                {% if t.company.is_active %}
+                                                <i class="fa-solid fa-pause" style="color:#fbbf24;"></i> Pause Tenant
+                                                {% else %}
+                                                <i class="fa-solid fa-play" style="color:#34d399;"></i> Resume Tenant
+                                                {% endif %}
+                                            </button>
+                                            <button type="button" class="row-dropdown-item danger" onclick="closeAllRowDropdowns(); deleteTenant({{ t.company.id }}, '{{ t.company.name|escapejs }}', '{{ t.company.schema_name|escapejs }}')">
+                                                <i class="fa-solid fa-trash-can"></i> Delete Tenant
+                                            </button>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" style="text-align:center; padding:32px; color:#64748b;">No tenant companies configured yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <!-- Ecosystem Platforms Directory -->
-        <div class="hub-card" id="ecosystem-section">
-            <div class="hub-card-header">
+        <!-- ═══ VIEW 4: COMMUNITY ECOSYSTEM ════════════════════════════ -->
+        <section id="view-ecosystem" class="admin-view-pane">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; flex-wrap:wrap; gap:14px;">
                 <div>
-                    <h3 style="font-size:1.1rem; font-weight:700; color:#f1f5f9;">Ecosystem Server Connections</h3>
-                    <p style="color:#94a3b8; font-size:.8rem; margin-top:2px;">Manage connected servers and services directly in the platform suite.</p>
+                    <h1 style="font-size:1.5rem; font-weight:800; color:#f8fafc; letter-spacing:-0.02em;">Community Ecosystem</h1>
+                    <p style="color:#94a3b8; font-size:.83rem; margin-top:3px;">Manage connected sibling servers and services directly in the platform suite.</p>
                 </div>
                 <button onclick="openAddPlatformModal()" class="btn-app-primary" style="background:linear-gradient(135deg, #0d9488, #14b8a6);">
                     <i class="fa-solid fa-plus"></i> Connect Server
                 </button>
             </div>
 
-            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
-                {% for p in platforms %}
-                <div style="background:#0f172a; border:1px solid var(--border-color); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:space-between;">
-                    <div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                            <div style="width:34px; height:34px; border-radius:8px; background:rgba(255,255,255,0.06); color:{{ p.accent_color }}; display:flex; align-items:center; justify-content:center;">
-                                <i class="{{ p.icon_class }}"></i>
+            <div class="hub-card" id="ecosystem-section">
+                <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+                    {% for p in platforms %}
+                    <div style="background:#0f172a; border:1px solid var(--border-color); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                <div style="width:34px; height:34px; border-radius:8px; background:rgba(255,255,255,0.06); color:{{ p.accent_color }}; display:flex; align-items:center; justify-content:center;">
+                                    <i class="{{ p.icon_class }}"></i>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    {% if p.badge_label %}
+                                    <span style="font-size:.68rem; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.08); color:{{ p.accent_color }};">
+                                        {{ p.badge_label }}
+                                    </span>
+                                    {% endif %}
+                                    <span style="font-size:.68rem; font-weight:700; padding:2px 6px; border-radius:6px; {{ p.is_active|yesno:'background:rgba(16,185,129,0.15); color:#34d399;,background:rgba(239,68,68,0.15); color:#f87171;' }}">
+                                        {{ p.is_active|yesno:'ACTIVE,PAUSED' }}
+                                    </span>
+                                </div>
                             </div>
-                            <div style="display:flex; align-items:center; gap:6px;">
-                                {% if p.badge_label %}
-                                <span style="font-size:.68rem; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,0.08); color:{{ p.accent_color }};">
-                                    {{ p.badge_label }}
-                                </span>
-                                {% endif %}
-                                <span style="font-size:.68rem; font-weight:700; padding:2px 6px; border-radius:6px; {{ p.is_active|yesno:'background:rgba(16,185,129,0.15); color:#34d399;,background:rgba(239,68,68,0.15); color:#f87171;' }}">
-                                    {{ p.is_active|yesno:'ACTIVE,PAUSED' }}
-                                </span>
+                            <h4 style="font-size:.95rem; font-weight:700; color:#f1f5f9;">{{ p.name }}</h4>
+                            <div style="font-size:.76rem; color:{{ p.accent_color }}; font-weight:600; margin-bottom:8px;">{{ p.role_title }}</div>
+                            <div style="font-size:.74rem; color:#64748b; font-family:monospace; margin-bottom:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                {{ p.server_url }}
                             </div>
                         </div>
-                        <h4 style="font-size:.95rem; font-weight:700; color:#f1f5f9;">{{ p.name }}</h4>
-                        <div style="font-size:.76rem; color:{{ p.accent_color }}; font-weight:600; margin-bottom:8px;">{{ p.role_title }}</div>
-                        <div style="font-size:.74rem; color:#64748b; font-family:monospace; margin-bottom:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                            {{ p.server_url }}
+                        <div style="padding-top:10px; border-top:1px solid #1e293b; margin-top:12px; display:flex; gap:6px; align-items:center;">
+                            {% if p.is_current_platform %}
+                            <span style="font-size:.78rem; color:var(--teal-500); font-weight:600; flex:1;"><i class="fa-solid fa-circle-dot"></i> This Hub</span>
+                            {% else %}
+                            <a href="{{ p.server_url }}" target="_blank" class="btn-app-ghost" style="flex:1; justify-content:center; padding:6px 10px; font-size:.78rem;">
+                                <i class="fa-solid fa-arrow-up-right-from-square" style="color:{{ p.accent_color }};"></i> Open
+                            </a>
+                            {% endif %}
+                            <button onclick="openEditPlatformModal({{ p.id }})" class="btn-app-ghost" style="padding:6px 9px; font-size:.78rem; color:#38bdf8;" title="Edit Server Configuration">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            {% if not p.is_current_platform %}
+                            <button onclick="deleteCommunityPlatform({{ p.id }}, '{{ p.name|escapejs }}')" class="btn-app-ghost" style="padding:6px 9px; font-size:.78rem; color:#f87171;" title="Remove Server Connection">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                            {% endif %}
                         </div>
                     </div>
-                    <div style="padding-top:10px; border-top:1px solid #1e293b; margin-top:12px; display:flex; gap:6px; align-items:center;">
-                        {% if p.is_current_platform %}
-                        <span style="font-size:.78rem; color:var(--teal-500); font-weight:600; flex:1;"><i class="fa-solid fa-circle-dot"></i> This Hub</span>
-                        {% else %}
-                        <a href="{{ p.server_url }}" target="_blank" class="btn-app-ghost" style="flex:1; justify-content:center; padding:6px 10px; font-size:.78rem;">
-                            <i class="fa-solid fa-arrow-up-right-from-square" style="color:{{ p.accent_color }};"></i> Open
-                        </a>
-                        {% endif %}
-                        <button onclick="openEditPlatformModal({{ p.id }})" class="btn-app-ghost" style="padding:6px 9px; font-size:.78rem; color:#38bdf8;" title="Edit Server Configuration">
-                            <i class="fa-solid fa-pen-to-square"></i>
-                        </button>
-                        {% if not p.is_current_platform %}
-                        <button onclick="deleteCommunityPlatform({{ p.id }}, '{{ p.name|escapejs }}')" class="btn-app-ghost" style="padding:6px 9px; font-size:.78rem; color:#f87171;" title="Remove Server Connection">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                        {% endif %}
-                    </div>
+                    {% empty %}
+                    <div style="grid-column:1/-1; text-align:center; padding:24px; color:#64748b;">No platforms configured.</div>
+                    {% endfor %}
                 </div>
-                {% empty %}
-                <div style="grid-column:1/-1; text-align:center; padding:20px; color:#64748b;">No platforms configured.</div>
-                {% endfor %}
             </div>
-        </div>
+        </section>
+
     </main>
 
     <!-- ── Interactive JavaScript Logic ─────────────────────────────── -->
@@ -1840,6 +2192,235 @@
                 Swal.fire({ title: 'Error', text: err.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
             }
         }
+
+        // ── Exclusive Section View Switcher ────────────────────────────
+        const _VIEW_ALIASES = {
+            '': 'overview',
+            'overview': 'overview',
+            'requests': 'requests',
+            'join-requests-section': 'requests',
+            'tenants': 'tenants',
+            'tenants-section': 'tenants',
+            'ecosystem': 'ecosystem',
+            'ecosystem-section': 'ecosystem',
+        };
+
+        function switchAdminView(viewName, evt) {
+            if (evt) evt.preventDefault();
+            const target = _VIEW_ALIASES[viewName] || 'overview';
+            document.querySelectorAll('.admin-view-pane').forEach(p => {
+                p.classList.toggle('active', p.id === `view-${target}`);
+            });
+            document.querySelectorAll('#sidebar .nav-item[data-view]').forEach(a => {
+                a.classList.toggle('active', a.getAttribute('data-view') === target);
+            });
+            const main = document.getElementById('main-content');
+            if (main) main.scrollTop = 0;
+            closeAllRowDropdowns();
+            if (window.innerWidth <= 900) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('sidebar-overlay');
+                if (sidebar) sidebar.classList.remove('open');
+                if (overlay) overlay.classList.remove('active');
+            }
+            if (history.replaceState) {
+                history.replaceState(null, '', `#${target}`);
+            } else {
+                window.location.hash = target;
+            }
+        }
+
+        function _syncViewFromHash() {
+            const raw = (window.location.hash || '').replace(/^#/, '').trim();
+            const target = _VIEW_ALIASES[raw] || 'overview';
+            switchAdminView(target);
+        }
+
+        window.addEventListener('DOMContentLoaded', _syncViewFromHash);
+        window.addEventListener('hashchange', _syncViewFromHash);
+
+        // ── Tenant Quick Filter ────────────────────────────────────────
+        function filterTenantsTable(query) {
+            const q = (query || '').trim().toLowerCase();
+            document.querySelectorAll('#tenants-table tbody tr.tenant-row').forEach(row => {
+                const hay = row.getAttribute('data-search') || '';
+                row.style.display = (!q || hay.includes(q)) ? '' : 'none';
+            });
+        }
+
+        // ── Compact Row Actions Dropdown (Fixed Positioning) ───────────
+        function closeAllRowDropdowns() {
+            document.querySelectorAll('.row-dropdown-menu.open').forEach(m => m.classList.remove('open'));
+        }
+
+        function toggleRowDropdown(btn, evt) {
+            if (evt) evt.stopPropagation();
+            const menu = btn.nextElementSibling;
+            if (!menu || !menu.classList.contains('row-dropdown-menu')) return;
+            const wasOpen = menu.classList.contains('open');
+            closeAllRowDropdowns();
+            if (wasOpen) return;
+
+            menu.classList.add('open');
+            const rect = btn.getBoundingClientRect();
+            const menuW = menu.offsetWidth || 195;
+            const menuH = menu.offsetHeight || 220;
+            let left = rect.right - menuW;
+            if (left < 12) left = 12;
+            let top = rect.bottom + 6;
+            if (top + menuH > window.innerHeight - 12) {
+                top = Math.max(12, rect.top - menuH - 6);
+            }
+            menu.style.left = `${left}px`;
+            menu.style.top = `${top}px`;
+        }
+
+        document.addEventListener('click', closeAllRowDropdowns);
+        window.addEventListener('resize', closeAllRowDropdowns);
+        document.getElementById('main-content')?.addEventListener('scroll', closeAllRowDropdowns);
+
+        // ── Incoming Request Details Modal ─────────────────────────────
+        function _escHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+
+        async function openRequestDetailsModal(req) {
+            const typeBadge = req.type === 'MAIN_TENANT'
+                ? '<span style="background:rgba(20,184,166,0.2); color:#2dd4bf; border:1px solid rgba(20,184,166,0.4); font-size:.7rem; font-weight:800; padding:2px 8px; border-radius:5px;">NEW TENANT (MAIN BRANCH)</span>'
+                : '<span style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.35); font-size:.7rem; font-weight:800; padding:2px 8px; border-radius:5px;">SIBLING BRANCH JOIN</span>';
+
+            const result = await Swal.fire({
+                title: `<span style="font-size:1.1rem;">${_escHtml(req.company)} &bull; ${_escHtml(req.branchName)}</span>`,
+                width: 580,
+                background: '#1e293b',
+                color: '#f8fafc',
+                showConfirmButton: true,
+                showDenyButton: true,
+                showCancelButton: true,
+                confirmButtonText: '<i class="fa-solid fa-check"></i> Approve',
+                confirmButtonColor: '#10b981',
+                denyButtonText: '<i class="fa-solid fa-xmark"></i> Decline',
+                denyButtonColor: '#ef4444',
+                cancelButtonText: 'Close',
+                cancelButtonColor: '#475569',
+                html: `
+                    <div style="text-align:left; font-size:.84rem; display:flex; flex-direction:column; gap:12px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-bottom:10px; border-bottom:1px solid #334155;">
+                            ${typeBadge}
+                            <span style="font-size:.76rem; color:#94a3b8;">Requested: ${_escHtml(req.created)}</span>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px;">
+                            <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Target Schema</div><div style="font-family:'JetBrains Mono',monospace; color:#a5b4fc; font-weight:600;">${_escHtml(req.schema)}</div></div>
+                            <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Branch Code</div><div style="font-family:'JetBrains Mono',monospace; color:#fbbf24; font-weight:700;">${_escHtml(req.branchCode)}</div></div>
+                            <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Manager</div><div style="color:#f1f5f9;">${_escHtml(req.manager || '—')}</div></div>
+                            <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Phone</div><div style="color:#f1f5f9;">${_escHtml(req.phone || '—')}</div></div>
+                            <div style="grid-column:1/-1;"><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Email</div><div style="color:#f1f5f9;">${_escHtml(req.email || '—')}</div></div>
+                            <div style="grid-column:1/-1;"><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Branch Address</div><div style="color:#cbd5e1;">${_escHtml(req.address || '—')}</div></div>
+                            <div style="grid-column:1/-1;"><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Request Notes</div><div style="color:#cbd5e1;">${_escHtml(req.notes || '—')}</div></div>
+                            ${req.fingerprint ? `<div style="grid-column:1/-1;"><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Hardware Fingerprint</div><div style="font-family:'JetBrains Mono',monospace; font-size:.74rem; color:#64748b; word-break:break-all;">${_escHtml(req.fingerprint)}</div></div>` : ''}
+                        </div>
+                    </div>
+                `,
+            });
+            if (result.isConfirmed) {
+                reviewGlobalJoinRequest(req.id, req.branchName, req.company, 'APPROVED');
+            } else if (result.isDenied) {
+                reviewGlobalJoinRequest(req.id, req.branchName, req.company, 'REJECTED');
+            }
+        }
+
+        // ── Enterprise Tenant Details Modal ────────────────────────────
+        async function openTenantDetailsModal(companyId, domain, schemaName, createdOn, isActive) {
+            Swal.fire({ title: 'Loading Details...', background: '#1e293b', color: '#f8fafc', didOpen: () => Swal.showLoading() });
+            try {
+                const res = await fetch(`/workspaces/details/${companyId}/`);
+                const data = await parseJsonResponse(res);
+                if (data.type !== 'success') {
+                    Swal.fire({ title: 'Error', text: data.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
+                    return;
+                }
+                const c = data.company || {};
+                const statusBadge = isActive
+                    ? '<span style="background:rgba(52,211,153,0.16); color:#34d399; padding:3px 9px; border-radius:12px; font-size:.72rem; font-weight:700;">ACTIVE</span>'
+                    : '<span style="background:rgba(248,113,113,0.16); color:#f87171; padding:3px 9px; border-radius:12px; font-size:.72rem; font-weight:700;">PAUSED</span>';
+
+                const result = await Swal.fire({
+                    title: `<span style="font-size:1.1rem;">${_escHtml(c.name || 'Enterprise Details')}</span>`,
+                    width: 600,
+                    background: '#1e293b',
+                    color: '#f8fafc',
+                    showConfirmButton: true,
+                    showCancelButton: true,
+                    confirmButtonText: '<i class="fa-solid fa-pen-to-square"></i> Edit Details',
+                    confirmButtonColor: '#0ea5e9',
+                    cancelButtonText: 'Close',
+                    cancelButtonColor: '#475569',
+                    html: `
+                        <div style="text-align:left; font-size:.84rem; display:flex; flex-direction:column; gap:12px;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-bottom:10px; border-bottom:1px solid #334155;">
+                                ${statusBadge}
+                                <span style="font-size:.76rem; color:#94a3b8;">Provisioned: ${_escHtml(createdOn)}</span>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px;">
+                                <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Trade Name</div><div style="color:#f1f5f9; font-weight:600;">${_escHtml(c.trade_name || '—')}</div></div>
+                                <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Postgres Schema</div><div style="font-family:'JetBrains Mono',monospace; color:#a5b4fc; font-weight:600;">${_escHtml(schemaName)}</div></div>
+                                <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Primary Domain</div><div style="font-family:'JetBrains Mono',monospace; color:#38bdf8; font-size:.78rem;">${_escHtml(domain)}</div></div>
+                                <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Currency</div><div style="color:#f1f5f9; font-weight:600;">${_escHtml(c.currency_code || 'USD')} (${_escHtml(c.currency_symbol || '$')})</div></div>
+                                <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Contact Email</div><div style="color:#f1f5f9;">${_escHtml(c.email || '—')}</div></div>
+                                <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Business Phone</div><div style="color:#f1f5f9;">${_escHtml(c.phone || '—')}</div></div>
+                                <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">TIN Number</div><div style="color:#cbd5e1;">${_escHtml(c.tin_number || '—')}</div></div>
+                                <div><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">VAT / PRZ</div><div style="color:#cbd5e1;">${_escHtml(c.vat_number || '—')} / ${_escHtml(c.prz_number || '—')}</div></div>
+                                <div style="grid-column:1/-1;"><div style="font-size:.7rem; color:#94a3b8; text-transform:uppercase;">Head Office Address</div><div style="color:#cbd5e1;">${_escHtml(c.address || '—')}</div></div>
+                            </div>
+                        </div>
+                    `,
+                });
+                if (result.isConfirmed) {
+                    openEditTenantModal(companyId);
+                }
+            } catch (err) {
+                Swal.fire({ title: 'Error', text: err.message, icon: 'error', background: '#1e293b', color: '#f8fafc' });
+            }
+        }
+        // ── Floating Styled Tooltip for Collapsed Sidebar ──────────────
+        (function initCollapsedSidebarTooltips() {
+            const tooltip = document.createElement('div');
+            tooltip.id = 'sidebar-tooltip';
+            document.body.appendChild(tooltip);
+
+            function isCollapsed() {
+                const sb = document.getElementById('sidebar');
+                return window.innerWidth > 900 && (
+                    document.documentElement.classList.contains('sidebar-collapsed-mode') ||
+                    (sb && sb.classList.contains('collapsed'))
+                );
+            }
+
+            function hideTip() {
+                tooltip.classList.remove('visible');
+            }
+
+            document.querySelectorAll('#sidebar .nav-item[data-title]').forEach(item => {
+                item.addEventListener('mouseenter', () => {
+                    if (!isCollapsed()) return;
+                    const title = item.getAttribute('data-title') || '';
+                    const badge = item.getAttribute('data-badge');
+                    const badgeType = item.getAttribute('data-badge-type') || 'alert';
+                    tooltip.innerHTML = badge
+                        ? `<span>${_escHtml(title)}</span><span class="tt-badge ${badgeType === 'muted' ? 'muted' : ''}">${_escHtml(badge)}</span>`
+                        : `<span>${_escHtml(title)}</span>`;
+                    const rect = item.getBoundingClientRect();
+                    tooltip.style.left = `${rect.right + 12}px`;
+                    tooltip.style.top = `${rect.top + rect.height / 2}px`;
+                    tooltip.classList.add('visible');
+                });
+                item.addEventListener('mouseleave', hideTip);
+                item.addEventListener('click', hideTip);
+            });
+
+            document.getElementById('sidebar')?.addEventListener('scroll', hideTip);
+            window.addEventListener('resize', hideTip);
+        })();
     </script>
 </body>
 </html>

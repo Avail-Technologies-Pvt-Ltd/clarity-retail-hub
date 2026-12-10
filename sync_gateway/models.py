@@ -1,3 +1,4 @@
+import uuid
 from django.db import models
 from branches.models import Branch
 
@@ -49,3 +50,27 @@ class ProcessedEvent(models.Model):
 
     def __str__(self):
         return f"{self.entity_type}:{self.global_id} ({self.branch.branch_code})"
+
+
+class BranchDatabaseBackup(models.Model):
+    """
+    Cloud-stored database snapshot pushed by a Clarity Retail LAN edge node.
+    Managed under Grandfather-Father-Son (GFS) retention (4 intraday, 7 daily, 5 weekly, 3+ monthly).
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    branch = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name='database_backups')
+    file_name = models.CharField(max_length=255)
+    backup_file = models.FileField(upload_to='branch_backups/%Y/%m/')
+    size_bytes = models.BigIntegerField(default=0)
+    checksum_sha256 = models.CharField(max_length=128, blank=True, default='')
+    trigger_type = models.CharField(max_length=32, default='AUTO_CLOUD')
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Branch Database Backup"
+        verbose_name_plural = "Branch Database Backups"
+        ordering = ['-uploaded_at']
+
+    def __str__(self):
+        return f"{self.branch.branch_code} — {self.file_name} ({self.uploaded_at.strftime('%Y-%m-%d %H:%M')})"
+

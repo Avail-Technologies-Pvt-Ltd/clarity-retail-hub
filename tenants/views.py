@@ -514,6 +514,24 @@ def workspaces_list(request):
     port_str = get_platform_port_str(request)
     platforms = CommunityPlatform.objects.filter(is_active=True).order_by('display_order', 'id')
 
+    pending_join_requests_count = 0
+    if user.is_superuser:
+        pending_join_requests_count = BranchJoinRequest.objects.filter(status='PENDING').count()
+    else:
+        admin_company_ids = list(
+            TenantMembership.objects.filter(
+                user=user,
+                role='COMPANY_MANAGER',
+                is_active=True,
+            ).values_list('company_id', flat=True)
+        )
+        if admin_company_ids:
+            pending_join_requests_count = BranchJoinRequest.objects.filter(
+                company_id__in=admin_company_ids,
+                request_type='SIBLING_JOIN',
+                status='PENDING',
+            ).count()
+
     context = {
         'platform_name': 'Clarity Retail Hub',
         'workspaces': workspaces,
@@ -521,6 +539,7 @@ def workspaces_list(request):
         'total_tenants_count': total_tenants_count,
         'total_users_count': total_users_count,
         'active_schemas_count': active_schemas_count,
+        'pending_join_requests_count': pending_join_requests_count,
         'platforms': platforms,
         'port_str': port_str,
         'port_suffix': port_str,
@@ -1189,6 +1208,86 @@ def _resolve_company_for_join(tenant_identifier: str):
     return None
 
 
+def _next_branch_code_for_company(company: Company) -> str:
+    """
+    Auto-generates the next unique sequential branch code for a company
+    (e.g. ACME-BR02, ACME-BR03), avoiding collisions with both existing
+    branches in the tenant schema and pending BranchJoinRequests.
+    """
+    prefix = re.sub(r'[^A-Z0-9]', '', (company.schema_name or company.name or 'BR').upper())[:4] or 'BR'
+    existing_codes = set()
+    with safe_schema_context(company.schema_name):
+        from branches.models import Branch
+        existing_codes.update(
+            str(c).upper() for c in Branch.objects.values_list('branch_code', flat=True) if c
+        )
+    with safe_schema_context('public'):
+        existing_codes.update(
+            str(c).upper()
+            for c in BranchJoinRequest.objects.filter(company=company, status='PENDING').values_list('branch_code', flat=True)
+            if c
+        )
+
+    seq = max(len(existing_codes) + 1, 2 if existing_codes else 1)
+    while True:
+        candidate = f"{prefix}-BR{seq:02d}"
+        if candidate not in existing_codes:
+            return candidate
+        seq += 1
+
+
+@csrf_exempt
+@require_POST
+def edge_tenant_lookup_api(request):
+    """
+    Returns global company details and an auto-generated next branch code for an active
+    Company tenant so a new LAN installation can adopt a sibling branch from online.
+    Endpoint: POST /api/edge/tenant-lookup/
+    """
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid JSON payload.'}, status=400)
+
+    tenant_identifier = str(payload.get('tenant_domain') or payload.get('tenant_identifier') or payload.get('subdomain') or '').strip()
+    if not tenant_identifier:
+        return JsonResponse({'status': 'error', 'message': 'Target tenant domain or workspace subdomain is required.'}, status=400)
+
+    company = _resolve_company_for_join(tenant_identifier)
+    if not company:
+        return JsonResponse({
+            'status': 'error',
+            'message': f"No active tenant workspace found matching '{tenant_identifier}'. Please verify the tenant domain or subdomain."
+        }, status=404)
+
+    with safe_schema_context(company.schema_name):
+        from branches.models import Branch
+        existing_branch_count = Branch.objects.count()
+
+    suggested_code = _next_branch_code_for_company(company)
+    primary_domain = _primary_domain_for_company(company, request=request)
+
+    return JsonResponse({
+        'status': 'success',
+        'company_id': company.id,
+        'company_name': company.name,
+        'trade_name': company.trade_name or company.name,
+        'schema_name': company.schema_name,
+        'domain': primary_domain,
+        'tin_number': company.tin_number or '',
+        'vat_number': company.vat_number or '',
+        'prz_number': company.prz_number or '',
+        'currency_code': company.currency_code or 'USD',
+        'currency_symbol': company.currency_symbol or '$',
+        'timezone': company.timezone or 'Africa/Harare',
+        'company_email': company.email or '',
+        'company_phone': company.phone or '',
+        'head_office_address': company.address or '',
+        'existing_branch_count': existing_branch_count,
+        'suggested_branch_code': suggested_code,
+    })
+
+
 @csrf_exempt
 @require_POST
 def edge_register_main_branch_api(request):
@@ -1220,6 +1319,7 @@ def edge_register_main_branch_api(request):
     owner_name = str(payload.get('owner_name') or '').strip()
     owner_email = str(payload.get('owner_email') or company_email).strip().lower()
     owner_password = str(payload.get('owner_password') or '')
+    request_secret = str(payload.get('request_secret') or '').strip()
 
     if not company_name:
         return JsonResponse({'status': 'error', 'message': 'Company name is required.'}, status=400)
@@ -1227,6 +1327,8 @@ def edge_register_main_branch_api(request):
         return JsonResponse({'status': 'error', 'message': 'A valid Hub administrator email is required.'}, status=400)
     if len(owner_password) < 6:
         return JsonResponse({'status': 'error', 'message': 'Hub administrator password must be at least 6 characters.'}, status=400)
+    if len(request_secret) < 16:
+        return JsonResponse({'status': 'error', 'message': 'Valid request_secret is required.'}, status=400)
 
     # Validate explicit subdomain if provided
     if raw_subdomain:
@@ -1278,7 +1380,7 @@ def edge_register_main_branch_api(request):
                     address=address or None,
                     currency_code=currency_code,
                     currency_symbol=currency_symbol,
-                    is_active=True,
+                    is_active=False,  # Pending System Superuser approval online
                 )
 
                 base_domain = getattr(settings, 'TENANT_BASE_DOMAIN', 'localhost')
@@ -1338,7 +1440,7 @@ def edge_register_main_branch_api(request):
                     }
                 )
 
-            # Create authoritative Main Branch inside the newly provisioned tenant schema
+            # Create Main Branch inside the newly provisioned tenant schema (INACTIVE until System Superuser approves)
             with safe_schema_context(company.schema_name):
                 from branches.models import Branch
                 branch = Branch.objects.create(
@@ -1353,8 +1455,24 @@ def edge_register_main_branch_api(request):
                     hardware_fingerprint=hardware_fingerprint or None,
                     pairing_status='PAIRED_LOCKED' if hardware_fingerprint else 'UNPAIRED',
                     paired_at=timezone.now() if hardware_fingerprint else None,
-                    status='ACTIVE',
+                    status='INACTIVE',
                 )
+
+            join_req = BranchJoinRequest.objects.create(
+                company=company,
+                request_type='MAIN_TENANT',
+                branch_code=branch.branch_code,
+                branch_name=branch.name,
+                manager_name=manager_name or owner_name or '',
+                phone=phone or '',
+                email=company_email or owner_email,
+                address=address or '',
+                request_notes=f"New tenant registration by Main Branch ({branch.name}) — Owner: {owner_email}",
+                hardware_fingerprint=hardware_fingerprint or '',
+                request_secret_hash=hash_join_secret(request_secret),
+                approved_branch_id=str(branch.id),
+                status='PENDING',
+            )
         except Exception as e:
             return JsonResponse({
                 'status': 'error',
@@ -1367,7 +1485,9 @@ def edge_register_main_branch_api(request):
 
     return JsonResponse({
         'status': 'success',
-        'message': f"Tenant '{company.name}' and Main Branch '{branch.name}' [{branch.branch_code}] created successfully.",
+        'approval_status': 'PENDING',
+        'request_id': str(join_req.id),
+        'message': f"Tenant '{company.name}' & Main Branch '{branch.name}' [{branch.branch_code}] created and submitted for System Superuser approval on Retail Hub.",
         'company_id': company.id,
         'company_name': company.name,
         'schema_name': company.schema_name,
@@ -1377,7 +1497,6 @@ def edge_register_main_branch_api(request):
         'branch_code': branch.branch_code,
         'branch_name': branch.name,
         'is_main_branch': True,
-        'sync_token': branch.sync_token,
     }, status=201)
 
 
@@ -1407,8 +1526,8 @@ def edge_join_tenant_request_api(request):
 
     if not tenant_identifier:
         return JsonResponse({'status': 'error', 'message': 'Target tenant domain or workspace subdomain is required.'}, status=400)
-    if not branch_code or not branch_name:
-        return JsonResponse({'status': 'error', 'message': 'Branch code and branch name are required.'}, status=400)
+    if not branch_name:
+        return JsonResponse({'status': 'error', 'message': 'Branch name is required.'}, status=400)
     if len(request_secret) < 16:
         return JsonResponse({'status': 'error', 'message': 'Valid request_secret is required.'}, status=400)
 
@@ -1418,6 +1537,10 @@ def edge_join_tenant_request_api(request):
             'status': 'error',
             'message': f"No active tenant workspace found matching '{tenant_identifier}'. Please verify the tenant domain or subdomain."
         }, status=404)
+
+    # Auto-assign the next unique sequential branch code if not explicitly supplied
+    if not branch_code:
+        branch_code = _next_branch_code_for_company(company)
 
     # Ensure branch_code does not already exist inside that tenant
     with safe_schema_context(company.schema_name):
@@ -1530,7 +1653,7 @@ def edge_join_request_status_api(request):
             'branch_id': join_req.approved_branch_id,
             'branch_code': join_req.branch_code,
             'branch_name': join_req.branch_name,
-            'is_main_branch': False,
+            'is_main_branch': (join_req.request_type == 'MAIN_TENANT'),
             'sync_token': token_to_return,
             'already_claimed': not bool(token_to_return),
         })
@@ -1539,6 +1662,7 @@ def edge_join_request_status_api(request):
 def process_branch_join_decision(join_req: BranchJoinRequest, decision: str, reviewer: User, review_notes: str = ''):
     """
     Shared decision processor used by both Tenant Admins (COMPANY_MANAGER) and System Admins (is_superuser).
+    MAIN_TENANT requests strictly require a System Superuser (reviewer.is_superuser).
     Returns (ok: bool, message: str, extra: dict).
     """
     decision = str(decision or '').strip().upper()
@@ -1546,7 +1670,10 @@ def process_branch_join_decision(join_req: BranchJoinRequest, decision: str, rev
         return False, 'Decision must be APPROVED or REJECTED.', {}
 
     if join_req.status != 'PENDING':
-        return False, f"This join request has already been {join_req.status.lower()}.", {}
+        return False, f"This request has already been {join_req.status.lower()}.", {}
+
+    if join_req.request_type == 'MAIN_TENANT' and not getattr(reviewer, 'is_superuser', False):
+        return False, 'Only a System Superuser can approve or reject new tenant (Main Branch) registrations.', {}
 
     now = timezone.now()
     if decision == 'REJECTED':
@@ -1556,9 +1683,58 @@ def process_branch_join_decision(join_req: BranchJoinRequest, decision: str, rev
             join_req.reviewed_at = now
             join_req.review_notes = review_notes or 'Declined by administrator.'
             join_req.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'review_notes', 'updated_at'])
-        return True, f"Rejected join request for '{join_req.branch_name}' [{join_req.branch_code}].", {'status': 'REJECTED'}
+        return True, f"Rejected request for '{join_req.branch_name}' [{join_req.branch_code}].", {'status': 'REJECTED'}
 
-    # APPROVED: create sibling branch inside the target tenant schema
+    # APPROVED
+    if join_req.request_type == 'MAIN_TENANT':
+        with safe_schema_context('public'):
+            Company.objects.filter(id=join_req.company_id).update(is_active=True)
+
+        with safe_schema_context(join_req.company.schema_name):
+            from branches.models import Branch
+            branch = None
+            if join_req.approved_branch_id:
+                branch = Branch.objects.filter(id=join_req.approved_branch_id).first()
+            if not branch:
+                branch = Branch.objects.filter(branch_code__iexact=join_req.branch_code).first()
+            if not branch:
+                branch = Branch.objects.create(
+                    branch_code=join_req.branch_code,
+                    name=join_req.branch_name,
+                    manager_name=join_req.manager_name or None,
+                    phone=join_req.phone or None,
+                    email=join_req.email or None,
+                    address=join_req.address or None,
+                    is_headquarters=True,
+                    is_main_branch=True,
+                    status='ACTIVE',
+                )
+            else:
+                branch.status = 'ACTIVE'
+                branch.is_main_branch = True
+                branch.save(update_fields=['status', 'is_main_branch'])
+            created_branch_id = str(branch.id)
+            created_sync_token = branch.sync_token
+
+        with safe_schema_context('public'):
+            join_req.status = 'APPROVED'
+            join_req.reviewed_by = reviewer
+            join_req.reviewed_at = now
+            join_req.review_notes = review_notes
+            join_req.approved_branch_id = created_branch_id
+            join_req.issued_sync_token = created_sync_token
+            join_req.save(update_fields=[
+                'status', 'reviewed_by', 'reviewed_at', 'review_notes',
+                'approved_branch_id', 'issued_sync_token', 'updated_at'
+            ])
+
+        return True, f"Approved new tenant '{join_req.company.name}' and activated Main Branch '{join_req.branch_name}' [{join_req.branch_code}].", {
+            'status': 'APPROVED',
+            'branch_id': created_branch_id,
+            'branch_code': join_req.branch_code,
+        }
+
+    # SIBLING_JOIN APPROVED: create sibling branch inside the target tenant schema
     with safe_schema_context(join_req.company.schema_name):
         from branches.models import Branch
         if Branch.objects.filter(branch_code__iexact=join_req.branch_code).exists():

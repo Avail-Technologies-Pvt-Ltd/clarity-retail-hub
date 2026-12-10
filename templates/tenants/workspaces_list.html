@@ -245,6 +245,9 @@
                 <span style="background:rgba(16,185,129,0.2); color:#6ee7b7; border:1px solid rgba(16,185,129,0.4); font-size:.68rem; padding:2px 7px; border-radius:10px; margin-left:6px; font-weight:700;">STAFF</span>
                 {% endif %}
             </div>
+            <a href="{% url 'public_home' %}" style="background:transparent; border:1px solid var(--border-color); color:#cbd5e1; padding:6px 14px; border-radius:8px; font-size:.8rem; text-decoration:none; display:inline-flex; align-items:center; gap:6px;" title="Return to Public Home">
+                <i class="fa-solid fa-house" style="color:#38bdf8;"></i> Public Home
+            </a>
             <a href="{% url 'user_logout' %}" style="background:transparent; border:1px solid var(--border-color); color:#94a3b8; padding:6px 14px; border-radius:8px; font-size:.8rem; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
                 <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
             </a>
@@ -256,6 +259,29 @@
             <h1>Select What to Log In As</h1>
             <p>Choose the dashboard or tenant business workspace you want to open right now.</p>
         </div>
+
+        {% if pending_join_requests_count > 0 %}
+        <div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); border-left:4px solid #f59e0b; border-radius:12px; padding:16px 20px; margin-bottom:24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div style="width:40px; height:40px; border-radius:10px; background:rgba(245,158,11,0.2); color:#fbbf24; display:flex; align-items:center; justify-content:center; font-size:1.1rem;">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+                <div>
+                    <div style="font-weight:800; color:#fef3c7; font-size:.96rem;">
+                        {{ pending_join_requests_count }} Incoming Branch / Tenant Request{% if pending_join_requests_count != 1 %}s{% endif %} Awaiting Approval
+                    </div>
+                    <div style="color:#fde68a; font-size:.8rem; opacity:.85; margin-top:2px;">
+                        New Clarity Retail LAN installations are waiting for you to approve or decline.
+                    </div>
+                </div>
+            </div>
+            {% if user.is_superuser %}
+            <a href="{% url 'system_admin_dashboard' %}#join-requests-section" style="background:#d97706; color:#fff; font-weight:700; font-size:.82rem; padding:9px 16px; border-radius:8px; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                <i class="fa-solid fa-inbox"></i> Review Requests ({{ pending_join_requests_count }})
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
 
         <!-- 1. System Administration & Django Admin (Rendered according to privileges) -->
         {% if user.is_superuser or user.is_staff %}
@@ -272,7 +298,12 @@
                             <i class="fa-solid fa-gauge-high"></i>
                         </div>
                         <div>
-                            <div class="card-title">System Admin</div>
+                            <div class="card-title" style="display:flex; align-items:center; gap:8px;">
+                                System Admin
+                                {% if pending_join_requests_count > 0 %}
+                                <span style="background:#f59e0b; color:#0f172a; font-size:.68rem; font-weight:800; padding:2px 8px; border-radius:99px;">{{ pending_join_requests_count }} Pending</span>
+                                {% endif %}
+                            </div>
                             <div class="card-desc">Platform Control &amp; Tenant Operations</div>
                         </div>
                     </div>

@@ -18,10 +18,11 @@ def _err(title, message, status=400):
 def team_list(request):
     """
     Team & User Management implementing the 4 universal tiers:
-    Staff, Supervisor, Branch Manager, and Company Manager.
+    Staff, Supervisor, Branch Manager, and Company Manager,
+    with per-user multi-branch access & privilege controls.
     """
     tenant = getattr(request, 'tenant', None)
-    branches = Branch.objects.all().order_by('branch_code')
+    branches = list(Branch.objects.all().order_by('branch_code'))
     users = User.objects.all().select_related('hub_profile').order_by('-date_joined')
 
     # Ensure all users have a HubUserProfile
@@ -30,18 +31,37 @@ def team_list(request):
             HubUserProfile.objects.create(
                 user=u,
                 role='COMPANY_MANAGER' if u.is_superuser else 'STAFF',
-                job_title='Administrator' if u.is_superuser else 'Retail Associate'
+                all_branches_access=u.is_superuser,
+                can_approve=u.is_superuser,
+                can_read=True,
+                job_title='Administrator' if u.is_superuser else 'Retail Associate',
             )
 
-    # Re-query with profiles
-    users = User.objects.all().select_related('hub_profile', 'hub_profile__assigned_branch').order_by('-date_joined')
+    # Re-query with profiles & allowed_branches
+    users = list(
+        User.objects.all()
+        .select_related('hub_profile', 'hub_profile__assigned_branch')
+        .prefetch_related('hub_profile__allowed_branches')
+        .order_by('-date_joined')
+    )
+
+    for u in users:
+        prof = u.hub_profile
+        u.has_global_branches = prof.has_global_branch_access()
+        if u.has_global_branches:
+            u.scoped_branches = branches
+            u.allowed_branch_ids_csv = ''
+        else:
+            scoped = list(prof.get_accessible_branches())
+            u.scoped_branches = scoped
+            u.allowed_branch_ids_csv = ','.join(str(b.id) for b in scoped)
 
     context = {
         'page_title': 'Team & User Roles',
         'tenant': tenant,
         'users': users,
         'branches': branches,
-        'total_members': users.count(),
+        'total_members': len(users),
         'roles': HubUserProfile.ROLE_CHOICES,
     }
     return render(request, 'accounts_hub/team_list.html', context)
@@ -49,27 +69,38 @@ def team_list(request):
 
 @company_manager_required
 def ajax_save_user(request):
-    """Creates or updates a tenant user and assigns role and branch."""
+    """Creates or updates a tenant user, role, privileges, and per-branch access."""
     if request.method != 'POST':
         return _err('Method Not Allowed', 'Only POST requests allowed.', 405)
 
-    user_id = request.POST.get('user_id')
-    username = request.POST.get('username', '').strip()
-    first_name = request.POST.get('first_name', '').strip()
-    last_name = request.POST.get('last_name', '').strip()
-    email = request.POST.get('email', '').strip()
-    role = request.POST.get('role', 'STAFF')
-    job_title = request.POST.get('job_title', 'Retail Associate').strip()
-    branch_id = request.POST.get('branch_id')
-    phone = request.POST.get('phone', '').strip()
-    password = request.POST.get('password', '').strip()
+    user_id = (request.POST.get('user_id') or '').strip()
+    username = (request.POST.get('username') or '').strip()
+    first_name = (request.POST.get('first_name') or '').strip()
+    last_name = (request.POST.get('last_name') or '').strip()
+    email = (request.POST.get('email') or '').strip()
+    role = (request.POST.get('role') or 'STAFF').strip()
+    job_title = (request.POST.get('job_title') or 'Retail Associate').strip()
+    phone = (request.POST.get('phone') or '').strip()
+    password = (request.POST.get('password') or '').strip()
 
-    if not username:
-        return _err('Validation Error', 'Username is required.')
+    all_branches_access = request.POST.get('all_branches_access') in ('1', 'true', 'True', 'on', 'yes')
+    can_approve = request.POST.get('can_approve') in ('1', 'true', 'True', 'on', 'yes')
+    can_read = request.POST.get('can_read', 'on') in ('1', 'true', 'True', 'on', 'yes')
 
-    branch = None
-    if branch_id and branch_id != 'ALL':
-        branch = Branch.objects.filter(id=branch_id).first()
+    raw_branch_ids = [bid.strip() for bid in request.POST.getlist('allowed_branch_ids') if bid.strip()]
+    # Backwards-compat fallback if single branch_id was posted
+    legacy_branch_id = (request.POST.get('branch_id') or '').strip()
+    if not raw_branch_ids and legacy_branch_id:
+        if legacy_branch_id == 'ALL':
+            all_branches_access = True
+        else:
+            raw_branch_ids = [legacy_branch_id]
+
+    selected_branches = []
+    if not all_branches_access and raw_branch_ids:
+        selected_branches = list(Branch.objects.filter(id__in=raw_branch_ids).order_by('branch_code'))
+
+    primary_branch = None if all_branches_access else (selected_branches[0] if selected_branches else None)
 
     if user_id:
         user = get_object_or_404(User, id=user_id)
@@ -83,12 +114,21 @@ def ajax_save_user(request):
         profile, _ = HubUserProfile.objects.get_or_create(user=user)
         profile.role = role
         profile.job_title = job_title
-        profile.assigned_branch = branch
+        profile.all_branches_access = all_branches_access
+        profile.assigned_branch = primary_branch
+        profile.can_approve = can_approve
+        profile.can_read = can_read
         profile.phone = phone
         profile.save()
+        if all_branches_access:
+            profile.allowed_branches.clear()
+        else:
+            profile.allowed_branches.set(selected_branches)
 
-        return _ok('Team Member Updated', f"User '{user.username}' successfully updated.")
+        return _ok('Team Member Updated', f"User '{user.username}' privileges and branch access updated.")
     else:
+        if not username:
+            return _err('Validation Error', 'Username is required.')
         if User.objects.filter(username=username).exists():
             return _err('Username Exists', f"Username '{username}' is already in use.")
 
@@ -97,17 +137,22 @@ def ajax_save_user(request):
             email=email,
             password=password or 'ClarityRetail2026!',
             first_name=first_name,
-            last_name=last_name
+            last_name=last_name,
         )
 
-        HubUserProfile.objects.create(
+        profile = HubUserProfile.objects.create(
             user=user,
             role=role,
             job_title=job_title,
-            assigned_branch=branch,
+            all_branches_access=all_branches_access,
+            assigned_branch=primary_branch,
+            can_approve=can_approve,
+            can_read=can_read,
             phone=phone,
-            is_active=True
+            is_active=True,
         )
+        if not all_branches_access and selected_branches:
+            profile.allowed_branches.set(selected_branches)
 
         return _ok('Team Member Added', f"User '{username}' created with role {role}.")
 
