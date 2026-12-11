@@ -32,17 +32,46 @@
         }
     }
 
-    /* ── Mobile Executive Reporting Pulse Styles ── */
+    /* ── Lean Native-App Mobile View (Zoho Books inspired: Black, White & Clean Blue) ── */
     .mobile-pulse-view {
-        padding-bottom: 24px;
+        padding-bottom: 20px;
+        font-variant-numeric: tabular-nums;
+    }
+    .m-app-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+        padding: 0 2px;
+    }
+    .m-app-title {
+        font-size: 1.02rem;
+        font-weight: 600;
+        color: #ffffff;
+        letter-spacing: -0.01em;
+        margin: 0;
+    }
+    .m-live-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: .68rem;
+        font-weight: 500;
+        color: #94a3b8;
+    }
+    .m-live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #3b82f6;
     }
     .period-segmented-bar {
         display: flex;
-        background: #0f172a;
-        border: 1px solid #334155;
-        border-radius: 12px;
+        background: #111827;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
         padding: 3px;
-        gap: 3px;
+        gap: 2px;
         margin-bottom: 14px;
     }
     .period-btn {
@@ -50,265 +79,183 @@
         background: transparent;
         border: none;
         color: #94a3b8;
-        font-size: .8rem;
-        font-weight: 600;
-        padding: 8px 4px;
-        border-radius: 9px;
+        font-size: .75rem;
+        font-weight: 500;
+        padding: 7px 4px;
+        border-radius: 7px;
         cursor: pointer;
         text-align: center;
-        transition: all .15s ease;
+        transition: background .15s ease, color .15s ease;
     }
     .period-btn.active {
-        background: #14b8a6;
+        background: #2563eb;
         color: #ffffff;
-        font-weight: 700;
-        box-shadow: 0 2px 8px rgba(20, 184, 166, 0.4);
+        font-weight: 600;
     }
-
-    .mobile-hero-kpi {
-        background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-        border: 1px solid #334155;
-        border-radius: 16px;
-        padding: 22px 16px;
-        text-align: center;
-        margin-bottom: 16px;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    .m-surface {
+        background: #111827;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        margin-bottom: 12px;
+        overflow: hidden;
     }
-    .m-hero-sub {
-        font-size: .75rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: .08em;
+    .m-fin-top {
+        padding: 16px 16px 14px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .m-lbl {
+        font-size: .72rem;
+        font-weight: 500;
         color: #94a3b8;
         margin-bottom: 4px;
     }
-    .m-hero-value {
-        font-size: 2.2rem;
-        font-weight: 800;
-        color: #10b981;
-        letter-spacing: -0.02em;
-        line-height: 1.1;
-        margin-bottom: 12px;
-    }
-    .m-hero-chips {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-    .m-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: .74rem;
+    .m-sales-val {
+        font-size: 1.6rem;
         font-weight: 600;
-        padding: 4px 10px;
-        border-radius: 99px;
-        background: #0f172a;
-        border: 1px solid #334155;
-    }
-    .m-chip-cash {
-        color: #34d399;
-        border-color: rgba(52, 211, 153, 0.35);
-        background: rgba(16, 185, 129, 0.1);
-    }
-    .m-chip-count {
-        color: #38bdf8;
-        border-color: rgba(56, 189, 248, 0.35);
-        background: rgba(56, 189, 248, 0.1);
-    }
-    .m-chip-exp {
-        color: #f43f5e;
-        border-color: rgba(244, 63, 94, 0.35);
-        background: rgba(244, 63, 94, 0.1);
-    }
-
-    .m-kpi-pair {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        margin-bottom: 14px;
-    }
-    .m-kpi-box {
-        background: #1e293b;
-        border: 1px solid #334155;
-        border-radius: 14px;
-        padding: 14px 13px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-    }
-    .m-kpi-box-lbl {
-        font-size: .7rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: .05em;
-        color: #94a3b8;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .m-kpi-box-val {
-        font-size: 1.32rem;
-        font-weight: 800;
+        color: #ffffff;
         letter-spacing: -0.02em;
         line-height: 1.15;
     }
-    .m-kpi-box-sub {
-        font-size: .7rem;
-        color: #94a3b8;
+    .m-receipts-pill {
+        font-size: .72rem;
+        font-weight: 500;
+        color: #60a5fa;
+        background: rgba(59, 130, 246, 0.12);
+        padding: 3px 9px;
+        border-radius: 99px;
+        white-space: nowrap;
     }
-    .m-critical-strip {
+    .m-fin-split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .m-fin-cell {
+        padding: 13px 16px;
+    }
+    .m-fin-cell + .m-fin-cell {
+        border-left: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .m-sub-val {
+        font-size: 1.04rem;
+        font-weight: 600;
+        color: #f8fafc;
+        line-height: 1.25;
+    }
+    .m-sub-meta {
+        font-size: .69rem;
+        font-weight: 500;
+        color: #64748b;
+        margin-top: 2px;
+    }
+    .m-crit-row {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin-bottom: 18px;
     }
-    .m-crit-tile {
-        background: #0f172a;
-        border: 1px solid #334155;
-        border-radius: 12px;
-        padding: 11px 8px;
+    .m-crit-item {
+        padding: 12px 8px;
         text-align: center;
         text-decoration: none;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 3px;
+        gap: 2px;
     }
-    .m-crit-val {
-        font-size: 1.05rem;
-        font-weight: 800;
-        color: #f8fafc;
+    .m-crit-item + .m-crit-item {
+        border-left: 1px solid rgba(255, 255, 255, 0.07);
     }
-    .m-crit-lbl {
-        font-size: .65rem;
+    .m-crit-num {
+        font-size: .96rem;
         font-weight: 600;
-        color: #94a3b8;
-        text-transform: uppercase;
-        letter-spacing: .03em;
+        color: #ffffff;
     }
-
-    .mobile-branch-section {
-        margin-bottom: 16px;
+    .m-crit-num.accent {
+        color: #60a5fa;
     }
-    .m-sec-title-row {
+    .m-crit-cap {
+        font-size: .67rem;
+        font-weight: 500;
+        color: #8b95a5;
+    }
+    .m-list-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 10px;
-        padding: 0 4px;
+        padding: 11px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        font-size: .74rem;
+        font-weight: 600;
+        color: #cbd5e1;
     }
-    .m-sec-title {
-        font-size: .95rem;
-        font-weight: 700;
-        color: #f1f5f9;
-    }
-    .m-sec-meta {
-        font-size: .72rem;
-        color: #94a3b8;
-    }
-
-    .mobile-branch-card {
-        background: #1e293b;
-        border: 1px solid #334155;
-        border-radius: 12px;
-        padding: 13px 14px;
-        margin-bottom: 10px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    }
-    .m-card-top {
+    .m-branch-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 8px;
+        padding: 12px 16px;
+        gap: 10px;
     }
-    .m-store-name {
-        font-size: .88rem;
-        font-weight: 700;
+    .m-branch-row + .m-branch-row {
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .m-b-name {
+        font-size: .84rem;
+        font-weight: 500;
         color: #f8fafc;
         display: flex;
         align-items: center;
         gap: 6px;
     }
-    .m-dot-online {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #10b981;
-        box-shadow: 0 0 6px rgba(16,185,129,0.7);
-        flex-shrink: 0;
+    .m-b-code {
+        font-size: .68rem;
+        color: #64748b;
+        margin-top: 2px;
     }
-    .m-main-tag {
+    .m-b-tag {
         font-size: .62rem;
-        background: rgba(20,184,166,0.18);
-        color: #2dd4bf;
-        border: 1px solid rgba(20,184,166,0.35);
-        padding: 1px 5px;
-        border-radius: 3px;
-        font-weight: 700;
+        font-weight: 600;
+        color: #60a5fa;
+        background: rgba(59, 130, 246, 0.12);
+        padding: 1px 6px;
+        border-radius: 4px;
     }
-    .m-store-sales {
-        font-size: 1.02rem;
-        font-weight: 800;
-        color: #2dd4bf;
+    .m-b-amt {
+        font-size: .88rem;
+        font-weight: 600;
+        color: #ffffff;
         text-align: right;
     }
-    .m-store-sub-sales {
+    .m-b-sub {
         font-size: .68rem;
-        color: #94a3b8;
+        color: #64748b;
         text-align: right;
+        margin-top: 1px;
     }
-    .m-bar-track {
-        width: 100%;
-        height: 5px;
-        background: #0f172a;
-        border-radius: 99px;
-        overflow: hidden;
-        margin-top: 8px;
-        margin-bottom: 6px;
+    .m-quick-bar {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 12px;
     }
-    .m-bar-fill {
-        height: 100%;
-        background: linear-gradient(90deg, #0d9488, #2dd4bf);
-        border-radius: 99px;
-        transition: width .25s ease;
-    }
-    .m-bar-info {
+    .m-quick-link {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: .68rem;
-        color: #94a3b8;
-    }
-
-    .mobile-footer-card {
-        background: #0f172a;
-        border: 1px solid #334155;
-        border-radius: 14px;
-        padding: 18px 14px;
-        text-align: center;
-        margin-top: 16px;
-    }
-    .m-pill-btn {
-        display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 8px 16px;
-        border-radius: 99px;
-        font-size: .8rem;
-        font-weight: 600;
+        padding: 10px 8px;
+        border-radius: 10px;
+        background: #111827;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
         text-decoration: none;
-        border: 1px solid #334155;
-        color: #cbd5e1;
-        background: #1e293b;
-        transition: all .15s ease;
+        font-size: .76rem;
+        font-weight: 500;
     }
-    .m-pill-btn:hover {
-        border-color: #14b8a6;
-        color: #2dd4bf;
+    .m-quick-link i {
+        color: #60a5fa;
+        font-size: .78rem;
     }
 </style>
 {% endblock %}
@@ -316,83 +263,78 @@
 {% block content %}
 
 <!-- =================================================================== -->
-<!-- 1. MOBILE EXECUTIVE REPORTING PULSE (Strictly <= 768px)            -->
+<!-- 1. LEAN MOBILE APP VIEW (Strictly <= 768px)                         -->
 <!-- =================================================================== -->
 <div class="mobile-pulse-view">
-    <!-- Clean Minimalist Header -->
-    <div style="margin-bottom: 14px; padding: 0 2px;">
-        <h1 style="font-size: 1.35rem; font-weight: 800; color: #f8fafc; letter-spacing: -0.01em; margin-bottom: 2px;">
-            {{ company.name }}
-        </h1>
-        <p style="font-size: .78rem; color: #94a3b8; margin-bottom: 0;">Executive Sales &amp; Multi-Branch Pulse</p>
+    <div class="m-app-header">
+        <h1 class="m-app-title">{{ company.name }}</h1>
+        <span class="m-live-tag"><span class="m-live-dot"></span><span id="mLiveTime">Live</span></span>
     </div>
 
-    {% if active_branch %}
-    <div style="background:#0f172a; border:1px solid #0d9488; border-radius:10px; padding:8px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; font-size:.78rem;">
-        <span style="color:#f1f5f9;">Filter: <strong>{{ active_branch.name }}</strong></span>
-        <a href="?branch=ALL" style="color:#38bdf8; text-decoration:none; font-weight:600;">All Branches &times;</a>
+    {% if active_branch and can_switch_branches %}
+    <div style="background:#111827; border:1px solid rgba(59,130,246,0.35); border-radius:9px; padding:7px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; font-size:.74rem;">
+        <span style="color:#e2e8f0;">{{ active_branch.name }}</span>
+        <a href="?branch=ALL" style="color:#60a5fa; text-decoration:none; font-weight:500;">All Branches</a>
     </div>
     {% endif %}
 
-    <!-- Segmented Time Period Toggle (Today, Week, Month, Year) -->
+    <!-- Clean Period Selector -->
     <div class="period-segmented-bar">
         <button type="button" class="period-btn active" data-period="today" onclick="switchMobilePeriod('today')">Today</button>
-        <button type="button" class="period-btn" data-period="week" onclick="switchMobilePeriod('week')">This Week</button>
-        <button type="button" class="period-btn" data-period="month" onclick="switchMobilePeriod('month')">This Month</button>
-        <button type="button" class="period-btn" data-period="year" onclick="switchMobilePeriod('year')">This Year</button>
+        <button type="button" class="period-btn" data-period="week" onclick="switchMobilePeriod('week')">Week</button>
+        <button type="button" class="period-btn" data-period="month" onclick="switchMobilePeriod('month')">Month</button>
+        <button type="button" class="period-btn" data-period="year" onclick="switchMobilePeriod('year')">Year</button>
     </div>
 
-    <!-- Essential Hero Sales Card -->
-    <div class="mobile-hero-kpi" style="margin-bottom:10px; padding:18px 16px;">
-        <div class="m-hero-sub" id="mPeriodLabel">Today's Total Sales</div>
-        <div class="m-hero-value" id="mHeroGross" style="margin-bottom:8px;">{{ currency_symbol }}{{ today_gross|floatformat:2 }}</div>
-        <div class="m-hero-chips">
-            <div class="m-chip m-chip-count">
-                <i class="fa-solid fa-receipt" style="font-size:.65rem;"></i>
-                <span><strong id="mHeroCount">{{ today_sales_count }}</strong> receipts</span>
+    <!-- Unified Financial Summary Card (Sales, Net Profit, Expenses) -->
+    <div class="m-surface">
+        <div class="m-fin-top">
+            <div>
+                <div class="m-lbl" id="mPeriodLabel">Today's Total Sales</div>
+                <div class="m-sales-val" id="mHeroGross">{{ currency_symbol }}{{ today_gross|floatformat:2 }}</div>
+            </div>
+            <span class="m-receipts-pill"><span id="mHeroCount">{{ today_sales_count }}</span> receipts</span>
+        </div>
+        <div class="m-fin-split">
+            <div class="m-fin-cell">
+                <div class="m-lbl">Net Profit</div>
+                <div class="m-sub-val" id="mHeroProfit">{{ currency_symbol }}{{ today_profit|floatformat:2 }}</div>
+                <div class="m-sub-meta" style="color:#60a5fa;"><span id="mHeroMargin">{{ today_margin }}%</span> margin</div>
+            </div>
+            <div class="m-fin-cell">
+                <div class="m-lbl">Expenses</div>
+                <div class="m-sub-val" id="mHeroExp" style="color:#cbd5e1;">{{ currency_symbol }}{{ today_expenses|floatformat:2 }}</div>
+                <div class="m-sub-meta"><span id="mHeroExpPct">{{ today_exp_pct }}%</span> of sales</div>
             </div>
         </div>
     </div>
 
-    <!-- Dedicated Profits & Expenses Cards -->
-    <div class="m-kpi-pair">
-        <div class="m-kpi-box" style="border-top:3px solid #10b981;">
-            <div class="m-kpi-box-lbl"><i class="fa-solid fa-arrow-trend-up" style="color:#34d399;"></i> Net Profit</div>
-            <div class="m-kpi-box-val" id="mHeroProfit" style="color:#34d399;">{{ currency_symbol }}{{ today_profit|floatformat:2 }}</div>
-            <div class="m-kpi-box-sub"><span id="mHeroMargin">{{ today_margin }}%</span> margin</div>
-        </div>
-        <div class="m-kpi-box" style="border-top:3px solid #f43f5e;">
-            <div class="m-kpi-box-lbl"><i class="fa-solid fa-money-bill-transfer" style="color:#fb7185;"></i> Expenses</div>
-            <div class="m-kpi-box-val" id="mHeroExp" style="color:#fb7185;">{{ currency_symbol }}{{ today_expenses|floatformat:2 }}</div>
-            <div class="m-kpi-box-sub"><span id="mHeroExpPct">{{ today_exp_pct }}%</span> of sales</div>
+    <!-- Unified Critical Overview Strip -->
+    <div class="m-surface">
+        <div class="m-crit-row">
+            <a href="/branches/" class="m-crit-item">
+                <span class="m-crit-num accent" id="mCritStores">{{ active_branches_count }}/{{ total_branches_count }}</span>
+                <span class="m-crit-cap">Stores Online</span>
+            </a>
+            <a href="/branches/transfers/" class="m-crit-item">
+                <span class="m-crit-num {% if in_transit_count > 0 %}accent{% endif %}" id="mCritTransit">{{ in_transit_count }}</span>
+                <span class="m-crit-cap">In Transit</span>
+            </a>
+            <a href="/notifications/" class="m-crit-item">
+                <span class="m-crit-num {% if pending_approvals_count > 0 or pending_branch_join_requests_count > 0 %}accent{% endif %}" id="mCritAlerts">{{ pending_approvals_count|add:pending_branch_join_requests_count }}</span>
+                <span class="m-crit-cap">Alerts</span>
+            </a>
         </div>
     </div>
 
-    <!-- Critical Operational Strip (Just the Essential Few) -->
-    <div class="m-critical-strip">
-        <a href="/branches/" class="m-crit-tile">
-            <span class="m-crit-val" style="color:#2dd4bf;">{{ active_branches_count }}/{{ total_branches_count }}</span>
-            <span class="m-crit-lbl">Stores Online</span>
-        </a>
-        <a href="/branches/transfers/" class="m-crit-tile">
-            <span class="m-crit-val" style="color:{% if in_transit_count > 0 %}#fbbf24{% else %}#94a3b8{% endif %};">{{ in_transit_count }}</span>
-            <span class="m-crit-lbl">In Transit</span>
-        </a>
-        <a href="/notifications/" class="m-crit-tile">
-            <span class="m-crit-val" style="color:{% if pending_approvals_count > 0 or pending_branch_join_requests_count > 0 %}#f87171{% else %}#34d399{% endif %};">{{ pending_approvals_count|add:pending_branch_join_requests_count }}</span>
-            <span class="m-crit-lbl">Pending Alerts</span>
-        </a>
-    </div>
-
-    <!-- Branch Sales Performance (Correlated to Branches) -->
-    <div class="mobile-branch-section">
-        <div class="m-sec-title-row">
-            <span class="m-sec-title">Sales by Store</span>
-            <span class="m-sec-meta">{{ active_branches_count }} online</span>
+    <!-- Flat Store Breakdown List -->
+    <div class="m-surface">
+        <div class="m-list-head">
+            <span>Branches</span>
+            <span style="font-weight:500; color:#64748b;">{{ active_branches_count }} active</span>
         </div>
-
         {% for item in branch_performance %}
-        <div class="mobile-branch-card"
+        <div class="m-branch-row mobile-branch-card"
              data-branch-id="{{ item.branch.id }}"
              data-today-gross="{{ item.today_gross }}"
              data-today-count="{{ item.today_count }}"
@@ -406,56 +348,30 @@
              data-year-gross="{{ item.year_gross }}"
              data-year-count="{{ item.year_count }}"
              data-year-pct="{{ item.pct_year }}">
-
-            <div class="m-card-top">
-                <div class="m-store-name">
-                    <span class="m-dot-online"></span>
+            <div>
+                <div class="m-b-name">
                     <span>{{ item.branch.name }}</span>
                     {% if item.branch.is_main_branch %}
-                    <span class="m-main-tag"><i class="fa-solid fa-crown" style="font-size:.58rem;"></i> MAIN</span>
+                    <span class="m-b-tag">Main</span>
                     {% endif %}
                 </div>
-                <div>
-                    <div class="m-store-sales" id="bGross_{{ item.branch.id }}">{{ currency_symbol }}{{ item.today_gross|floatformat:2 }}</div>
-                    <div class="m-store-sub-sales" id="bCount_{{ item.branch.id }}">{{ item.today_count }} sales</div>
-                </div>
+                <div class="m-b-code">{{ item.branch.branch_code }} &bull; <span id="bPct_{{ item.branch.id }}">{{ item.pct_today }}%</span></div>
             </div>
-
-            <div class="m-bar-track">
-                <div class="m-bar-fill" id="bBar_{{ item.branch.id }}" style="width: {% if item.pct_today > 0 %}{{ item.pct_today }}{% else %}2{% endif %}%;"></div>
-            </div>
-            <div class="m-bar-info">
-                <span style="font-family:monospace; color:#38bdf8;">{{ item.branch.branch_code }}</span>
-                <span id="bPct_{{ item.branch.id }}">{{ item.pct_today }}% of chain</span>
+            <div>
+                <div class="m-b-amt" id="bGross_{{ item.branch.id }}">{{ currency_symbol }}{{ item.today_gross|floatformat:2 }}</div>
+                <div class="m-b-sub" id="bCount_{{ item.branch.id }}">{{ item.today_count }} sales</div>
             </div>
         </div>
         {% empty %}
-        <div style="background:#1e293b; border:1px solid #334155; border-radius:12px; padding:20px; text-align:center; color:#94a3b8; font-size:.82rem;">
-            No store branches registered yet.
-        </div>
+        <div style="padding:18px; text-align:center; color:#64748b; font-size:.78rem;">No branches connected yet.</div>
         {% endfor %}
     </div>
 
-    <!-- Mobile Simplified Action Drawer & Desktop Reference -->
-    <div class="mobile-footer-card">
-        <div style="font-size: .8rem; font-weight: 700; color: #cbd5e1; margin-bottom: 6px;">
-            <i class="fa-solid fa-desktop" style="color: #38bdf8; margin-right: 4px;"></i>
-            Detailed Reports &amp; Ledger Auditing
-        </div>
-        <p style="font-size: .74rem; color: #94a3b8; line-height: 1.4; margin-bottom: 14px;">
-            Line-item receipt journals, fiscal tax splits, hardware locks, and CSV exports are formatted for larger desktop screens.
-        </p>
-        <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-            <a href="/reports/" class="m-pill-btn">
-                <i class="fa-solid fa-chart-column"></i> All Reports
-            </a>
-            <a href="/reports/stock-matrix/" class="m-pill-btn" style="border-color:#0d9488; color:#2dd4bf;">
-                <i class="fa-solid fa-table-cells"></i> Stock Matrix
-            </a>
-            <a href="/branches/transfers/" class="m-pill-btn">
-                <i class="fa-solid fa-truck-fast"></i> Transfers
-            </a>
-        </div>
+    <!-- Lean Quick Links -->
+    <div class="m-quick-bar">
+        <a href="/reports/" class="m-quick-link"><i class="fa-solid fa-chart-column"></i> Reports</a>
+        <a href="/reports/stock-matrix/" class="m-quick-link"><i class="fa-solid fa-boxes-stacked"></i> Stock</a>
+        <a href="/branches/transfers/" class="m-quick-link"><i class="fa-solid fa-arrows-left-right"></i> Transfers</a>
     </div>
 </div>
 
@@ -467,7 +383,13 @@
     <!-- Executive Header -->
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:16px;">
         <div>
-            <h1 class="hub-title">{{ company.name }}</h1>
+            <h1 class="hub-title" style="display:flex; align-items:center; gap:10px;">
+                {{ company.name }}
+                <span id="live-pulse-indicator" style="display:inline-flex; align-items:center; gap:6px; font-size:.68rem; font-weight:700; color:#34d399; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); padding:2px 9px; border-radius:99px;">
+                    <span style="width:6px; height:6px; border-radius:50%; background:#10b981; box-shadow:0 0 6px #10b981;"></span>
+                    <span id="live-pulse-time">Live</span>
+                </span>
+            </h1>
             <p class="hub-subtitle" style="margin-bottom:0;">Financial Pulse &amp; Critical Store Operations</p>
         </div>
         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -546,15 +468,15 @@
                 <div style="display:flex; flex-direction:column; gap:5px; font-size:.78rem;">
                     <a href="/branches/" style="display:flex; justify-content:space-between; text-decoration:none; color:#cbd5e1;">
                         <span><i class="fa-solid fa-shop" style="color:#2dd4bf; width:16px;"></i> Stores Online</span>
-                        <strong style="color:#2dd4bf;">{{ active_branches_count }}/{{ total_branches_count }}</strong>
+                        <strong id="dCritStores" style="color:#2dd4bf;">{{ active_branches_count }}/{{ total_branches_count }}</strong>
                     </a>
                     <a href="/branches/transfers/" style="display:flex; justify-content:space-between; text-decoration:none; color:#cbd5e1;">
                         <span><i class="fa-solid fa-truck-fast" style="color:#fbbf24; width:16px;"></i> In-Transit Transfers</span>
-                        <strong style="color:{% if in_transit_count > 0 %}#fbbf24{% else %}#94a3b8{% endif %};">{{ in_transit_count }}</strong>
+                        <strong id="dCritTransit" style="color:{% if in_transit_count > 0 %}#fbbf24{% else %}#94a3b8{% endif %};">{{ in_transit_count }}</strong>
                     </a>
                     <a href="/notifications/" style="display:flex; justify-content:space-between; text-decoration:none; color:#cbd5e1;">
                         <span><i class="fa-solid fa-bell" style="color:#f87171; width:16px;"></i> Pending Alerts</span>
-                        <strong style="color:{% if pending_approvals_count > 0 or pending_branch_join_requests_count > 0 %}#f87171{% else %}#34d399{% endif %};">{{ pending_approvals_count|add:pending_branch_join_requests_count }}</strong>
+                        <strong id="dCritAlerts" style="color:{% if pending_approvals_count > 0 or pending_branch_join_requests_count > 0 %}#f87171{% else %}#34d399{% endif %};">{{ pending_approvals_count|add:pending_branch_join_requests_count }}</strong>
                     </a>
                 </div>
             </div>
@@ -796,7 +718,10 @@
         }
     };
 
+    let activeDashboardPeriod = 'today';
+
     function switchDashboardPeriod(period) {
+        activeDashboardPeriod = period;
         document.querySelectorAll('.period-btn').forEach(btn => {
             btn.classList.toggle('active', btn.getAttribute('data-period') === period);
         });
@@ -834,13 +759,77 @@
 
             if (grossEl) grossEl.textContent = '{{ currency_symbol }}' + gross.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
             if (countEl) countEl.textContent = count + ' sales';
-            if (barEl) barEl.style.width = Math.min(100, Math.max(pct > 0 ? 3 : 0, pct)) + '%';
-            if (pctEl) pctEl.textContent = pct + '% of chain';
+            if (pctEl) pctEl.textContent = pct + '%';
         });
     }
 
     function switchMobilePeriod(period) {
         switchDashboardPeriod(period);
     }
+
+    // ── Silent Background AJAX Auto-Refresh (every 15 seconds) ─────────
+    async function refreshDashboardLivePulse() {
+        if (document.hidden) return;
+        try {
+            const res = await fetch("{% url 'ajax_dashboard_live_pulse' %}", {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.status !== 'success') return;
+
+            // Update all 4 period datasets
+            if (data.periods) {
+                Object.keys(data.periods).forEach(k => {
+                    dashboardPeriodData[k] = data.periods[k];
+                });
+            }
+
+            // Update branch breakdown attributes
+            if (Array.isArray(data.branches)) {
+                data.branches.forEach(b => {
+                    const card = document.querySelector(`.mobile-branch-card[data-branch-id="${b.id}"]`);
+                    if (!card) return;
+                    ['today', 'week', 'month', 'year'].forEach(p => {
+                        card.setAttribute(`data-${p}-gross`, b[`${p}_gross`]);
+                        card.setAttribute(`data-${p}-count`, b[`${p}_count`]);
+                        card.setAttribute(`data-${p}-pct`, b[`pct_${p}`]);
+                    });
+                });
+            }
+
+            // Re-render active period KPIs & branch cards
+            switchDashboardPeriod(activeDashboardPeriod);
+
+            // Update Critical Status numbers (Desktop & Mobile)
+            if (data.critical) {
+                const storesTxt = `${data.critical.active_branches_count}/${data.critical.total_branches_count}`;
+                const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                setTxt('dCritStores', storesTxt);
+                setTxt('mCritStores', storesTxt);
+                setTxt('dCritTransit', data.critical.in_transit_count);
+                setTxt('mCritTransit', data.critical.in_transit_count);
+                setTxt('dCritAlerts', data.critical.pending_alerts_count);
+                setTxt('mCritAlerts', data.critical.pending_alerts_count);
+            }
+
+            const timeEl = document.getElementById('live-pulse-time');
+            if (timeEl && data.updated_at) {
+                timeEl.textContent = `Live • ${data.updated_at}`;
+            }
+            const mTimeEl = document.getElementById('mLiveTime');
+            if (mTimeEl && data.updated_at) {
+                mTimeEl.textContent = data.updated_at;
+            }
+        } catch (e) {
+            // Silent retry on next interval
+        }
+    }
+
+    setInterval(refreshDashboardLivePulse, 15000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshDashboardLivePulse();
+    });
 </script>
 {% endblock %}

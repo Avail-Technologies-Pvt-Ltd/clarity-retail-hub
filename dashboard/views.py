@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from django.http import JsonResponse
 from django.utils import timezone
 from datetime import timedelta
 from branches.models import Branch, InterBranchTransferBuffer, PendingApproval
@@ -8,16 +9,8 @@ from retail_hub.decorators import staff_required
 from decimal import Decimal
 
 
-@staff_required
-def dashboard_home(request):
-    """
-    Tenant executive dashboard.
-    Prioritizes the core pillars:
-      1. Live Financial Pulse: Today, Week, Month, and Annual Performance.
-      2. Branch-Correlated Breakdown: Sales and contribution per branch.
-      3. Multi-Branch Store Network: Single Main Branch Authority and edge online presence.
-      4. Inter-Branch Stock Transfer Buffer: Live in-transit dispatches between stores.
-    """
+def _build_dashboard_context(request):
+    """Computes live financial, branch, and critical operational metrics for the active tenant."""
     tenant = getattr(request, 'tenant', None)
     profile = getattr(request.user, 'hub_profile', None) if request.user.is_authenticated else None
     if profile:
@@ -227,4 +220,107 @@ def dashboard_home(request):
         'total_products_synced': total_products_synced,
         'currency_symbol': getattr(tenant, 'currency_symbol', '$'),
     }
-    return render(request, 'dashboard/dashboard.html', context)
+    return context
+
+
+@staff_required
+def dashboard_home(request):
+    """Tenant executive dashboard."""
+    return render(request, 'dashboard/dashboard.html', _build_dashboard_context(request))
+
+
+@staff_required
+def ajax_dashboard_live_pulse(request):
+    """
+    Lightweight JSON endpoint polled via AJAX so the Hub dashboard updates
+    Sales, Profit, Expenses, Branch breakdowns, and Critical Alerts automatically
+    without requiring a manual browser refresh.
+    """
+    ctx = _build_dashboard_context(request)
+    sym = ctx['currency_symbol']
+
+    def _fmt(val):
+        return f"{sym}{float(val or 0.0):,.2f}"
+
+    pending_join = 0
+    tenant = ctx.get('company')
+    if tenant and getattr(tenant, 'schema_name', None) != 'public':
+        try:
+            from tenants.models import BranchJoinRequest
+            from tenants.views import safe_schema_context
+            with safe_schema_context('public'):
+                pending_join = BranchJoinRequest.objects.filter(
+                    company=tenant,
+                    request_type='SIBLING_JOIN',
+                    status='PENDING',
+                ).count()
+        except Exception:
+            pending_join = 0
+
+    return JsonResponse({
+        'status': 'success',
+        'updated_at': timezone.localtime().strftime('%H:%M:%S'),
+        'currency_symbol': sym,
+        'periods': {
+            'today': {
+                'label': "Today's Total Sales",
+                'gross': _fmt(ctx['today_gross']),
+                'profit': _fmt(ctx['today_profit']),
+                'margin': f"{ctx['today_margin']}%",
+                'count': str(ctx['today_sales_count']),
+                'exp': _fmt(ctx['today_expenses']),
+                'expPct': f"{ctx['today_exp_pct']}%",
+            },
+            'week': {
+                'label': "This Week's Total Sales",
+                'gross': _fmt(ctx['week_gross']),
+                'profit': _fmt(ctx['week_profit']),
+                'margin': f"{ctx['week_margin']}%",
+                'count': str(ctx['week_sales_count']),
+                'exp': _fmt(ctx['week_expenses']),
+                'expPct': f"{ctx['week_exp_pct']}%",
+            },
+            'month': {
+                'label': "This Month's Total Sales",
+                'gross': _fmt(ctx['month_gross']),
+                'profit': _fmt(ctx['month_profit']),
+                'margin': f"{ctx['month_margin']}%",
+                'count': str(ctx['month_sales_count']),
+                'exp': _fmt(ctx['month_expenses']),
+                'expPct': f"{ctx['month_exp_pct']}%",
+            },
+            'year': {
+                'label': "This Year's Total Sales",
+                'gross': _fmt(ctx['year_gross']),
+                'profit': _fmt(ctx['year_profit']),
+                'margin': f"{ctx['year_margin']}%",
+                'count': str(ctx['year_sales_count']),
+                'exp': _fmt(ctx['year_expenses']),
+                'expPct': f"{ctx['year_exp_pct']}%",
+            },
+        },
+        'critical': {
+            'active_branches_count': ctx['active_branches_count'],
+            'total_branches_count': ctx['total_branches_count'],
+            'in_transit_count': ctx['in_transit_count'],
+            'pending_alerts_count': ctx['pending_approvals_count'] + pending_join,
+        },
+        'branches': [
+            {
+                'id': item['branch'].id,
+                'today_gross': item['today_gross'],
+                'today_count': item['today_count'],
+                'pct_today': item['pct_today'],
+                'week_gross': item['week_gross'],
+                'week_count': item['week_count'],
+                'pct_week': item['pct_week'],
+                'month_gross': item['month_gross'],
+                'month_count': item['month_count'],
+                'pct_month': item['pct_month'],
+                'year_gross': item['year_gross'],
+                'year_count': item['year_count'],
+                'pct_year': item['pct_year'],
+            }
+            for item in ctx['branch_performance']
+        ],
+    })

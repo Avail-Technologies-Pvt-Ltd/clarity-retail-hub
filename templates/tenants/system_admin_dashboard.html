@@ -2076,14 +2076,14 @@
                 const keysRows = (data.keys || []).length > 0
                     ? data.keys.map(k => `
                         <tr style="border-bottom:1px solid #334155;">
-                            <td style="padding:7px 8px; font-family:'JetBrains Mono',monospace; font-weight:800; color:#fbbf24;">${k.key_code}</td>
-                            <td style="padding:7px 8px; color:#cbd5e1;">${k.plan_label} (+${k.duration_days}d)</td>
+                            <td style="padding:7px 8px; font-family:'JetBrains Mono',monospace; font-weight:800; color:#fbbf24;">${_escHtml(k.key_code)}</td>
+                            <td style="padding:7px 8px; color:#f1f5f9; font-weight:600;">${_escHtml(k.nickname || k.plan_label)}</td>
+                            <td style="padding:7px 8px; color:#cbd5e1; font-size:.74rem;">${_escHtml(k.period_served || ('+' + k.duration_days + 'd'))}</td>
                             <td style="padding:7px 8px;">
                                 ${k.is_redeemed
                                     ? `<span style="background:rgba(16,185,129,0.16); color:#34d399; padding:2px 7px; border-radius:99px; font-size:.7rem; font-weight:700;">REDEEMED</span>`
                                     : `<span style="background:rgba(245,158,11,0.16); color:#fbbf24; padding:2px 7px; border-radius:99px; font-size:.7rem; font-weight:700;">PENDING</span>`}
                             </td>
-                            <td style="padding:7px 8px; color:#94a3b8; font-size:.73rem;">${k.redeemed_at || k.created_at}</td>
                         </tr>
                     `).join('')
                     : `<tr><td colspan="4" style="padding:14px; text-align:center; color:#64748b;">No subscription tokens issued yet.</td></tr>`;
@@ -2127,9 +2127,15 @@
                                         <input id="swal-key-plan" type="text" value="Monthly" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px;">
                                     </div>
                                 </div>
-                                <div style="margin-bottom:10px;">
-                                    <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Payment / Reference Notes</label>
-                                    <input id="swal-key-notes" type="text" placeholder="e.g. EcoCash ref #12345" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px;">
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                                    <div>
+                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Token Nickname</label>
+                                        <input id="swal-key-nickname" type="text" placeholder="e.g. Dec 2026 Renewal" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Payment / Reference Notes</label>
+                                        <input id="swal-key-notes" type="text" placeholder="e.g. EcoCash ref #12345" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px;">
+                                    </div>
                                 </div>
                                 <label style="display:flex; align-items:center; gap:8px; color:#cbd5e1; cursor:pointer; font-size:.8rem;">
                                     <input id="swal-key-apply" type="checkbox" style="accent-color:#14b8a6;">
@@ -2137,14 +2143,14 @@
                                 </label>
                             </div>
 
-                            <div style="max-height:200px; overflow-y:auto; border:1px solid #334155; border-radius:8px;">
+                            <div style="max-height:220px; overflow-y:auto; border:1px solid #334155; border-radius:8px;">
                                 <table style="width:100%; border-collapse:collapse; font-size:.78rem;">
                                     <thead style="background:#0f172a; color:#94a3b8;">
                                         <tr>
-                                            <th style="padding:7px 8px; text-align:left;">Token Word</th>
-                                            <th style="padding:7px 8px; text-align:left;">Plan</th>
+                                            <th style="padding:7px 8px; text-align:left;">Token</th>
+                                            <th style="padding:7px 8px; text-align:left;">Nickname</th>
+                                            <th style="padding:7px 8px; text-align:left;">Period Served</th>
                                             <th style="padding:7px 8px; text-align:left;">Status</th>
-                                            <th style="padding:7px 8px; text-align:left;">Date</th>
                                         </tr>
                                     </thead>
                                     <tbody>${keysRows}</tbody>
@@ -2170,6 +2176,7 @@
                     preConfirm: () => ({
                         duration_days: document.getElementById('swal-key-days').value,
                         plan_label: document.getElementById('swal-key-plan').value.trim(),
+                        nickname: document.getElementById('swal-key-nickname').value.trim(),
                         notes: document.getElementById('swal-key-notes').value.trim(),
                         apply_now: document.getElementById('swal-key-apply').checked ? 'true' : 'false',
                     })

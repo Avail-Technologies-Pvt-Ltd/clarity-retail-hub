@@ -5,6 +5,7 @@ urlpatterns = [
     path('ping/', views.sync_ping, name='sync_ping'),
     path('push/', views.sync_push, name='sync_push'),
     path('branches/pull/', views.sync_branches_pull, name='sync_branches_pull'),
+    path('branch/profile/', views.sync_branch_profile_update, name='sync_branch_profile_update'),
     path('transfers/pending/', views.sync_pending_transfers, name='sync_pending_transfers'),
     path('transfers/outgoing-status/', views.sync_outgoing_transfers_status, name='sync_outgoing_transfers_status'),
     path('catalog/pull/', views.sync_catalog_pull, name='sync_catalog_pull'),

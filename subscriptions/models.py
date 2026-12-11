@@ -196,14 +196,27 @@ class SubscriptionKey(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     company = models.ForeignKey('tenants.Company', on_delete=models.CASCADE, related_name='subscription_keys')
     key_code = models.CharField(max_length=32, unique=True, default=_generate_key_code)
+    nickname = models.CharField(max_length=100, blank=True, default='', help_text="Friendly label or nickname for this token")
     plan_label = models.CharField(max_length=64, default='Monthly')
     duration_days = models.IntegerField(default=30)
+    period_start = models.DateField(null=True, blank=True, help_text="Start date of the period served by this token")
+    period_end = models.DateField(null=True, blank=True, help_text="End date of the period served by this token")
     notes = models.CharField(max_length=255, blank=True, default='')
     is_redeemed = models.BooleanField(default=False)
     redeemed_at = models.DateTimeField(null=True, blank=True)
     redeemed_by_branch = models.CharField(max_length=64, blank=True, default='')
     created_by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='issued_subscription_keys')
     created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def display_nickname(self) -> str:
+        return (self.nickname or self.notes or self.plan_label or 'Subscription Renewal').strip()
+
+    @property
+    def period_served_display(self) -> str:
+        if self.period_start and self.period_end:
+            return f"{self.period_start.strftime('%d %b %Y')} → {self.period_end.strftime('%d %b %Y')} (+{self.duration_days}d)"
+        return f"+{self.duration_days} days ({self.plan_label})"
 
     class Meta:
         verbose_name = "Subscription Key"

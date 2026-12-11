@@ -1827,15 +1827,19 @@ def system_admin_tenant_keys(request, company_id):
             {
                 'id': str(k.id),
                 'key_code': k.key_code,
+                'nickname': k.display_nickname,
                 'plan_label': k.plan_label,
                 'duration_days': k.duration_days,
+                'period_start': k.period_start.isoformat() if k.period_start else None,
+                'period_end': k.period_end.isoformat() if k.period_end else None,
+                'period_served': k.period_served_display,
                 'notes': k.notes,
                 'is_redeemed': k.is_redeemed,
                 'redeemed_at': k.redeemed_at.strftime('%Y-%m-%d %H:%M') if k.redeemed_at else None,
                 'redeemed_by_branch': k.redeemed_by_branch,
                 'created_at': k.created_at.strftime('%Y-%m-%d %H:%M'),
             }
-            for k in SubscriptionKey.objects.filter(company=company).order_by('-created_at')[:20]
+            for k in SubscriptionKey.objects.filter(company=company).order_by('-created_at')[:30]
         ]
         snapshot = sub.subscription_snapshot()
 
@@ -1869,6 +1873,7 @@ def system_admin_issue_subscription_key(request, company_id):
         return JsonResponse({'type': 'error', 'message': 'duration_days must be between 1 and 3650.'}, status=400)
 
     plan_label = (request.POST.get('plan_label') or ('Annual' if duration_days >= 360 else ('Quarterly' if duration_days >= 85 else 'Monthly'))).strip()[:64]
+    nickname = (request.POST.get('nickname') or '').strip()[:100]
     notes = (request.POST.get('notes') or '').strip()[:255]
     apply_now = str(request.POST.get('apply_now', 'false')).lower() in ('true', '1', 'yes', 'on')
 
@@ -1888,18 +1893,25 @@ def system_admin_issue_subscription_key(request, company_id):
                     billing_email=company.email or '',
                     billing_phone=company.phone or '',
                 )
+            p_start = None
+            p_end = None
+            if apply_now:
+                today_d = timezone.localdate()
+                p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
+                p_end = sub.apply_subscription_days(duration_days)
             key = SubscriptionKey.objects.create(
                 company=company,
+                nickname=nickname,
                 plan_label=plan_label,
                 duration_days=duration_days,
+                period_start=p_start,
+                period_end=p_end,
                 notes=notes,
                 is_redeemed=apply_now,
                 redeemed_at=timezone.now() if apply_now else None,
                 redeemed_by_branch='HUB-ADMIN' if apply_now else '',
                 created_by=request.user,
             )
-            if apply_now:
-                sub.apply_subscription_days(duration_days)
             snapshot = sub.subscription_snapshot()
 
     return JsonResponse({

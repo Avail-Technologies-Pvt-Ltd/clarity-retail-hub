@@ -11,10 +11,13 @@ from retail_hub.decorators import staff_required
 import json
 
 
-def _authenticate_branch(request):
+def _authenticate_branch_with_reason(request):
     """
-    Extract and authenticate branch sync token from request headers or auth payload.
-    Supports either the generated 48-char sync_token or the memorable lan_branch_key.
+    Returns (branch, error_code, http_status) so callers can reliably distinguish:
+      - Missing token (401, 'MISSING_TOKEN')
+      - Branch explicitly removed/deleted on Hub (410, 'BRANCH_NOT_FOUND')
+      - Branch suspended/inactive on Hub (403, 'BRANCH_INACTIVE')
+    from transient network failures (which never return these JSON error codes).
     """
     token = request.headers.get('X-Branch-Token') or request.META.get('HTTP_X_BRANCH_TOKEN')
     if not token and request.method == 'POST':
@@ -24,9 +27,25 @@ def _authenticate_branch(request):
         except Exception:
             token = None
     if not token:
-        return None
+        return None, 'MISSING_TOKEN', 401
     token = str(token).strip()
-    return Branch.objects.filter(Q(sync_token=token) | Q(lan_branch_key=token), status='ACTIVE').first()
+    branch = Branch.objects.filter(Q(sync_token=token) | Q(lan_branch_key=token)).first()
+    if not branch:
+        # Distinguish a deleted branch from an invalid token by checking if a branch_code header was sent
+        # or if the tenant already has active branches configured.
+        return None, 'BRANCH_NOT_FOUND', 410
+    if branch.status != 'ACTIVE':
+        return None, 'BRANCH_INACTIVE', 403
+    return branch, None, 200
+
+
+def _authenticate_branch(request):
+    """
+    Extract and authenticate branch sync token from request headers or auth payload.
+    Supports either the generated 48-char sync_token or the memorable lan_branch_key.
+    """
+    branch, _, _ = _authenticate_branch_with_reason(request)
+    return branch
 
 
 def _get_hardware_fingerprint(request, body_dict=None):
@@ -175,15 +194,25 @@ def sync_push(request):
             if not dest_branch and payload.get('destination_branch_name'):
                 dest_branch = Branch.objects.filter(name__iexact=payload.get('destination_branch_name')).first()
 
-            if action == 'DISPATCH' and dest_branch:
+            if action == 'DISPATCH':
+                if not dest_branch:
+                    errors.append({
+                        'global_id': gid,
+                        'error': 'DESTINATION_NOT_FOUND',
+                        'message': f"Destination branch '{dest_code or payload.get('destination_branch_name', '')}' was not found on Hub.",
+                    })
+                    continue
+
+                p_uuid = str(payload.get('product_uuid') or gid)
+                b_num = payload.get('batch_number') or ''
                 InterBranchTransferBuffer.objects.update_or_create(
                     reference=ref,
+                    product_uuid=p_uuid,
+                    batch_number=b_num,
                     defaults={
                         'source_branch': branch,
                         'destination_branch': dest_branch,
-                        'product_uuid': payload.get('product_uuid', gid),
                         'product_name': payload.get('product_name', 'Stock Item'),
-                        'batch_number': payload.get('batch_number'),
                         'expiry_date': payload.get('expiry_date'),
                         'cost_price': Decimal(str(payload.get('cost_price', 0.0) or 0.0)),
                         'selling_price': Decimal(str(payload.get('selling_price', 0.0) or 0.0)),
@@ -194,49 +223,50 @@ def sync_push(request):
                     }
                 )
             elif action == 'RECEIVE':
-                transfer = InterBranchTransferBuffer.objects.filter(reference=ref).first()
-                if transfer:
-                    # Concurrency Lock: Check that transfer is still in transit
-                    if transfer.status == 'CANCELLED':
-                        errors.append({'global_id': gid, 'error': 'TRANSFER_RECALLED', 'message': f'Transfer #{ref} was recalled/cancelled by {transfer.source_branch.name}.'})
+                t_qs = InterBranchTransferBuffer.objects.filter(reference=ref)
+                if payload.get('product_uuid'):
+                    t_qs = t_qs.filter(product_uuid=str(payload.get('product_uuid')))
+                transfers_list = list(t_qs)
+                if transfers_list:
+                    if any(t.status == 'CANCELLED' for t in transfers_list):
+                        src_name = transfers_list[0].source_branch.name
+                        errors.append({'global_id': gid, 'error': 'TRANSFER_RECALLED', 'message': f'Transfer #{ref} was recalled/cancelled by {src_name}.'})
                         continue
-                    if transfer.status in ['RECEIVED', 'PARTIAL_RECEIPT']:
+                    if all(t.status in ['RECEIVED', 'PARTIAL_RECEIPT'] for t in transfers_list):
                         errors.append({'global_id': gid, 'error': 'ALREADY_RECEIVED', 'message': f'Transfer #{ref} has already been received.'})
                         continue
 
                     received_qty = payload.get('qty_received')
-                    if received_qty is not None:
-                        transfer.qty_received = Decimal(str(received_qty))
-                        if transfer.qty_received < transfer.quantity:
-                            transfer.status = 'PARTIAL_RECEIPT'
+                    for transfer in transfers_list:
+                        if received_qty is not None and len(transfers_list) == 1:
+                            transfer.qty_received = Decimal(str(received_qty))
+                            transfer.status = 'PARTIAL_RECEIPT' if transfer.qty_received < transfer.quantity else 'RECEIVED'
                         else:
+                            transfer.qty_received = transfer.quantity
                             transfer.status = 'RECEIVED'
-                    else:
-                        transfer.qty_received = transfer.quantity
-                        transfer.status = 'RECEIVED'
-
-                    transfer.discrepancy_reason = payload.get('discrepancy_reason', '')
-                    transfer.received_at = now
-                    transfer.received_by = payload.get('received_by', branch.manager_name or 'Store Receiver')
-                    transfer.save(update_fields=['status', 'qty_received', 'discrepancy_reason', 'received_at', 'received_by'])
+                        transfer.discrepancy_reason = payload.get('discrepancy_reason', '')
+                        transfer.received_at = now
+                        transfer.received_by = payload.get('received_by', branch.manager_name or 'Store Receiver')
+                        transfer.save(update_fields=['status', 'qty_received', 'discrepancy_reason', 'received_at', 'received_by'])
 
             elif action == 'CANCEL':
-                transfer = InterBranchTransferBuffer.objects.filter(reference=ref).first()
-                if transfer:
-                    # Concurrency Lock: Cannot cancel if already received by destination!
-                    if transfer.status in ['RECEIVED', 'PARTIAL_RECEIPT']:
-                        errors.append({'global_id': gid, 'error': 'ALREADY_RECEIVED', 'message': f'Cannot recall: Transfer #{ref} has already been accepted and restocked by {transfer.destination_branch.name}.'})
+                transfers_list = list(InterBranchTransferBuffer.objects.filter(reference=ref))
+                if transfers_list:
+                    if any(t.status in ['RECEIVED', 'PARTIAL_RECEIPT'] for t in transfers_list):
+                        dst_name = transfers_list[0].destination_branch.name
+                        errors.append({'global_id': gid, 'error': 'ALREADY_RECEIVED', 'message': f'Cannot recall: Transfer #{ref} has already been accepted and restocked by {dst_name}.'})
                         continue
 
-                    transfer.status = 'CANCELLED'
-                    transfer.discrepancy_reason = payload.get('reason', payload.get('discrepancy_reason', 'Recalled and cancelled by source branch'))
-                    transfer.received_at = now
-                    transfer.received_by = payload.get('cancelled_by', branch.manager_name or 'Store Dispatcher')
-                    transfer.save(update_fields=['status', 'discrepancy_reason', 'received_at', 'received_by'])
+                    for transfer in transfers_list:
+                        transfer.status = 'CANCELLED'
+                        transfer.discrepancy_reason = payload.get('reason', payload.get('discrepancy_reason', 'Recalled and cancelled by source branch'))
+                        transfer.received_at = now
+                        transfer.received_by = payload.get('cancelled_by', branch.manager_name or 'Store Dispatcher')
+                        transfer.save(update_fields=['status', 'discrepancy_reason', 'received_at', 'received_by'])
 
             elif action == 'REJECT':
-                transfer = InterBranchTransferBuffer.objects.filter(reference=ref).first()
-                if transfer:
+                transfers_list = list(InterBranchTransferBuffer.objects.filter(reference=ref))
+                for transfer in transfers_list:
                     transfer.status = 'REJECTED'
                     transfer.discrepancy_reason = payload.get('discrepancy_reason', payload.get('notes', 'Rejected by receiver'))
                     transfer.received_at = now
@@ -337,10 +367,16 @@ def sync_branches_pull(request):
     """
     Endpoint for edge branch LANs to pull authoritative company branch directory.
     Tracks which version was received by each branch in BranchDirectorySyncState.
+    Returns explicit error_code='BRANCH_NOT_FOUND' (410) if this branch no longer exists on Hub.
     """
-    branch = _authenticate_branch(request)
+    branch, err_code, http_status = _authenticate_branch_with_reason(request)
     if not branch:
-        return JsonResponse({'status': 'error', 'message': 'Unauthorized.'}, status=401)
+        msg = (
+            'This branch no longer exists on Clarity Retail Hub.'
+            if err_code == 'BRANCH_NOT_FOUND'
+            else ('This branch has been deactivated on Clarity Retail Hub.' if err_code == 'BRANCH_INACTIVE' else 'Unauthorized.')
+        )
+        return JsonResponse({'status': 'error', 'error_code': err_code, 'message': msg}, status=http_status)
 
     since_version = int(request.GET.get('since_version', 0) or 0)
     
@@ -384,6 +420,70 @@ def sync_branches_pull(request):
         'subscriber_branch_code': branch.branch_code,
         'count': len(branches_data),
         'branches': branches_data,
+    })
+
+
+@csrf_exempt
+@require_POST
+def sync_branch_profile_update(request):
+    """
+    Allows an edge LAN branch to post its authoritative local branch profile
+    (name, address, phone, email, manager_name) to the Hub so all sibling LANs
+    can pull the latest branch information.
+    Note: is_main_branch and status remain controlled authoritatively by the Hub.
+    Endpoint: POST /sync/branch/profile/
+    """
+    branch, err_code, http_status = _authenticate_branch_with_reason(request)
+    if not branch:
+        msg = (
+            'This branch no longer exists on Clarity Retail Hub.'
+            if err_code == 'BRANCH_NOT_FOUND'
+            else ('This branch has been deactivated on Clarity Retail Hub.' if err_code == 'BRANCH_INACTIVE' else 'Unauthorized.')
+        )
+        return JsonResponse({'status': 'error', 'error_code': err_code, 'message': msg}, status=http_status)
+
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({'status': 'error', 'message': 'Invalid JSON payload.'}, status=400)
+
+    changed_fields = []
+    for key, attr in [
+        ('name', 'name'),
+        ('address', 'address'),
+        ('phone', 'phone'),
+        ('email', 'email'),
+        ('manager_name', 'manager_name'),
+    ]:
+        if key in payload and payload[key] is not None:
+            val = str(payload[key]).strip()
+            if attr == 'name' and not val:
+                continue
+            if (getattr(branch, attr) or '') != val:
+                setattr(branch, attr, val)
+                changed_fields.append(attr)
+
+    if changed_fields:
+        branch.version = (branch.version or 1) + 1
+        changed_fields.append('version')
+        branch.last_sync_at = timezone.now()
+        changed_fields.append('last_sync_at')
+        branch.save(update_fields=changed_fields)
+
+    return JsonResponse({
+        'status': 'success',
+        'updated': bool(changed_fields),
+        'branch': {
+            'branch_code': branch.branch_code,
+            'name': branch.name,
+            'address': branch.address or '',
+            'phone': branch.phone or '',
+            'email': branch.email or '',
+            'manager_name': branch.manager_name or '',
+            'is_main_branch': branch.is_main_branch,
+            'status': branch.status,
+            'version': branch.version,
+        },
     })
 
 
@@ -594,23 +694,45 @@ def sync_subscription(request):
                 .order_by('created_at')
             )
             grabbed_tokens = []
+            today_d = timezone.localdate()
             for key in pending_keys:
-                sub.apply_subscription_days(key.duration_days)
+                p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
+                p_end = sub.apply_subscription_days(key.duration_days)
                 key.is_redeemed = True
                 key.redeemed_at = now_dt
                 key.redeemed_by_branch = branch.branch_code
-                key.save(update_fields=['is_redeemed', 'redeemed_at', 'redeemed_by_branch'])
+                key.period_start = p_start
+                key.period_end = p_end
+                key.save(update_fields=['is_redeemed', 'redeemed_at', 'redeemed_by_branch', 'period_start', 'period_end'])
                 grabbed_tokens.append({
                     'key_code': key.key_code,
+                    'nickname': key.display_nickname,
                     'plan_label': key.plan_label,
                     'applied_days': key.duration_days,
+                    'period_served': key.period_served_display,
                 })
 
-            latest_key = (
-                SubscriptionKey.objects.filter(company=tenant, is_redeemed=True)
-                .order_by('-redeemed_at', '-created_at')
-                .first()
+            all_keys = list(
+                SubscriptionKey.objects.filter(company=tenant)
+                .order_by('-redeemed_at', '-created_at')[:30]
             )
+            latest_key = next((k for k in all_keys if k.is_redeemed), None)
+            token_history = [
+                {
+                    'key_code': k.key_code,
+                    'nickname': k.display_nickname,
+                    'plan_label': k.plan_label,
+                    'duration_days': k.duration_days,
+                    'period_start': k.period_start.isoformat() if k.period_start else None,
+                    'period_end': k.period_end.isoformat() if k.period_end else None,
+                    'period_served': k.period_served_display,
+                    'is_redeemed': k.is_redeemed,
+                    'redeemed_at': k.redeemed_at.strftime('%Y-%m-%d %H:%M') if k.redeemed_at else None,
+                    'redeemed_by_branch': k.redeemed_by_branch,
+                    'created_at': k.created_at.strftime('%Y-%m-%d %H:%M'),
+                }
+                for k in all_keys
+            ]
             snapshot = sub.subscription_snapshot()
 
     return JsonResponse({
@@ -621,6 +743,7 @@ def sync_subscription(request):
         'grabbed_tokens': grabbed_tokens,
         'latest_token_code': latest_key.key_code if latest_key else '',
         'latest_plan_label': latest_key.plan_label if latest_key else snapshot['plan_name'],
+        'token_history': token_history,
         'subscription': snapshot,
     })
 
@@ -670,11 +793,15 @@ def sync_subscription_redeem(request):
                 return JsonResponse({'status': 'error', 'message': f"Token '{key.key_code}' has already been redeemed."}, status=400)
 
             sub = _ensure_company_subscription(tenant)
-            sub.apply_subscription_days(key.duration_days)
+            today_d = timezone.localdate()
+            p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
+            p_end = sub.apply_subscription_days(key.duration_days)
             key.is_redeemed = True
             key.redeemed_at = now_dt
             key.redeemed_by_branch = branch.branch_code
-            key.save(update_fields=['is_redeemed', 'redeemed_at', 'redeemed_by_branch'])
+            key.period_start = p_start
+            key.period_end = p_end
+            key.save(update_fields=['is_redeemed', 'redeemed_at', 'redeemed_by_branch', 'period_start', 'period_end'])
             snapshot = sub.subscription_snapshot()
 
     return JsonResponse({

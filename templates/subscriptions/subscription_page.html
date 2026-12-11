@@ -85,6 +85,66 @@
     </div>
 </div>
 
+<!-- ── Historical Subscription Tokens ─────────────────────────────── -->
+<div class="hub-card" style="margin-bottom:24px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <div>
+            <h3 style="font-size:1.05rem; font-weight:700; color:#f1f5f9; margin:0; display:flex; align-items:center; gap:8px;">
+                <i class="fa-solid fa-key" style="color:#fbbf24;"></i> Historical Subscription Tokens
+            </h3>
+            <p style="color:#94a3b8; font-size:.78rem; margin:3px 0 0;">Record of every subscription token issued and the period it served.</p>
+        </div>
+        <span style="font-size:.74rem; color:#94a3b8; background:#0f172a; border:1px solid #334155; padding:3px 10px; border-radius:99px;">
+            {{ token_history|length }} token{% if token_history|length != 1 %}s{% endif %}
+        </span>
+    </div>
+
+    <div class="hub-table-container">
+        <table class="hub-table">
+            <thead>
+                <tr>
+                    <th>Token</th>
+                    <th>Nickname</th>
+                    <th>Period Served</th>
+                    <th style="text-align:right;">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tk in token_history %}
+                <tr>
+                    <td>
+                        <code style="font-family:monospace; font-weight:800; color:#fbbf24; background:#0f172a; border:1px solid #334155; padding:2px 8px; border-radius:5px; font-size:.8rem;">{{ tk.key_code }}</code>
+                    </td>
+                    <td style="color:#f1f5f9; font-weight:600;">
+                        {{ tk.display_nickname }}
+                        {% if tk.notes and tk.nickname %}
+                        <div style="font-size:.72rem; color:#94a3b8; font-weight:400;">{{ tk.notes }}</div>
+                        {% endif %}
+                    </td>
+                    <td style="color:#cbd5e1; font-size:.8rem;">
+                        {{ tk.period_served_display }}
+                    </td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        {% if tk.is_redeemed %}
+                        <span class="badge-status active" style="font-size:.7rem;"><i class="fa-solid fa-check"></i> Redeemed</span>
+                        {% if tk.redeemed_at %}
+                        <div style="font-size:.7rem; color:#64748b; margin-top:2px;">{{ tk.redeemed_at|date:"d M Y" }}{% if tk.redeemed_by_branch %} &bull; {{ tk.redeemed_by_branch }}{% endif %}</div>
+                        {% endif %}
+                        {% else %}
+                        <span class="badge-status" style="background:rgba(245,158,11,0.15); color:#fbbf24; border:1px solid rgba(245,158,11,0.3); font-size:.7rem;">Pending</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align:center; padding:24px; color:#64748b;">No subscription tokens recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
 <!-- ── Plan Upgrade Tiers ──────────────────────────────────────────── -->
 <div style="margin-bottom:20px;">
     <h3 style="font-size:1.1rem; font-weight:700; color:#f1f5f9; margin-bottom:4px;">Available Subscription Plans</h3>

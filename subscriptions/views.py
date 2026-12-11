@@ -3,7 +3,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from datetime import timedelta
 from branches.models import Branch
-from .models import CompanySubscription, SubscriptionPlan
+from .models import CompanySubscription, SubscriptionPlan, SubscriptionKey
 from retail_hub.decorators import company_manager_required
 
 
@@ -69,6 +69,18 @@ def subscription_page(request):
         }
     ]
 
+    token_history = []
+    if company:
+        try:
+            from tenants.views import safe_schema_context
+            with safe_schema_context('public'):
+                token_history = list(
+                    SubscriptionKey.objects.filter(company=company)
+                    .order_by('-redeemed_at', '-created_at')[:50]
+                )
+        except Exception:
+            token_history = []
+
     context = {
         'page_title': 'Subscription & Plan',
         'company': company,
@@ -78,6 +90,7 @@ def subscription_page(request):
         'branch_usage_pct': branch_usage_pct,
         'days_remaining': sub.days_remaining if sub else 365,
         'plans': plans,
+        'token_history': token_history,
     }
     return render(request, 'subscriptions/subscription_page.html', context)
 
