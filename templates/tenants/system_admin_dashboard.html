@@ -2120,12 +2120,27 @@
                                             <option value="90">90 Days (Quarterly)</option>
                                             <option value="180">180 Days (6 Months)</option>
                                             <option value="365">365 Days (Annual)</option>
+                                            <option value="custom">Custom Date Range</option>
                                         </select>
                                     </div>
                                     <div>
                                         <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Plan Label</label>
                                         <input id="swal-key-plan" type="text" value="Monthly" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px;">
                                     </div>
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                                    <div>
+                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Coverage Start Date</label>
+                                        <input id="swal-key-start" type="date" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px; color-scheme:dark;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Coverage End Date</label>
+                                        <input id="swal-key-end" type="date" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px; color-scheme:dark;">
+                                    </div>
+                                </div>
+                                <div id="swal-key-coverage-preview" style="background:rgba(20,184,166,0.1); border:1px solid rgba(20,184,166,0.35); border-radius:8px; padding:8px 12px; margin-bottom:10px; font-size:.78rem; color:#5eead4; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                    <span><i class="fa-regular fa-calendar-check" style="margin-right:6px;"></i><strong>Dates Covered:</strong> <span id="swal-key-coverage-text">—</span></span>
+                                    <span id="swal-key-coverage-days" style="font-weight:800; color:#f8fafc; background:rgba(13,148,136,0.35); padding:2px 8px; border-radius:99px; font-size:.72rem;">30 days</span>
                                 </div>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
                                     <div>
@@ -2149,7 +2164,7 @@
                                         <tr>
                                             <th style="padding:7px 8px; text-align:left;">Token</th>
                                             <th style="padding:7px 8px; text-align:left;">Nickname</th>
-                                            <th style="padding:7px 8px; text-align:left;">Period Served</th>
+                                            <th style="padding:7px 8px; text-align:left;">Dates Covered</th>
                                             <th style="padding:7px 8px; text-align:left;">Status</th>
                                         </tr>
                                     </thead>
@@ -2166,20 +2181,118 @@
                     didOpen: () => {
                         const sel = document.getElementById('swal-key-days');
                         const lbl = document.getElementById('swal-key-plan');
-                        if (sel && lbl) {
+                        const startEl = document.getElementById('swal-key-start');
+                        const endEl = document.getElementById('swal-key-end');
+                        const covText = document.getElementById('swal-key-coverage-text');
+                        const covDays = document.getElementById('swal-key-coverage-days');
+
+                        const toIso = (d) => {
+                            const y = d.getFullYear();
+                            const m = String(d.getMonth() + 1).padStart(2, '0');
+                            const day = String(d.getDate()).padStart(2, '0');
+                            return `${y}-${m}-${day}`;
+                        };
+                        const parseIso = (s) => {
+                            if (!s || s.length < 10) return null;
+                            const [y, m, d] = s.slice(0, 10).split('-').map(Number);
+                            if (!y || !m || !d) return null;
+                            return new Date(y, m - 1, d);
+                        };
+                        const fmtNice = (d) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                        const addDays = (d, n) => {
+                            const out = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+                            return out;
+                        };
+
+                        const todayD = new Date();
+                        todayD.setHours(0, 0, 0, 0);
+                        const curExp = parseIso(sub.expires_at);
+                        const defaultStart = (curExp && curExp >= todayD) ? curExp : todayD;
+
+                        const refreshPreview = () => {
+                            const sD = parseIso(startEl.value);
+                            const eD = parseIso(endEl.value);
+                            if (sD && eD && eD > sD) {
+                                const diff = Math.round((eD - sD) / 86400000);
+                                covText.textContent = `${fmtNice(sD)} → ${fmtNice(eD)}`;
+                                covDays.textContent = `${diff} day${diff === 1 ? '' : 's'}`;
+                                covDays.style.background = 'rgba(13,148,136,0.35)';
+                            } else {
+                                covText.textContent = 'End date must be after start date';
+                                covDays.textContent = 'Invalid';
+                                covDays.style.background = 'rgba(239,68,68,0.35)';
+                            }
+                        };
+
+                        const syncEndFromDuration = () => {
+                            const d = parseInt(sel.value, 10);
+                            const sD = parseIso(startEl.value) || defaultStart;
+                            if (!isNaN(d) && d > 0) {
+                                endEl.value = toIso(addDays(sD, d));
+                                if (lbl) {
+                                    lbl.value = d >= 360 ? 'Annual' : (d >= 180 ? 'Semi-Annual' : (d >= 85 ? 'Quarterly' : 'Monthly'));
+                                }
+                            }
+                            refreshPreview();
+                        };
+
+                        startEl.value = toIso(defaultStart);
+                        syncEndFromDuration();
+
+                        if (sel) {
                             sel.addEventListener('change', () => {
-                                const d = parseInt(sel.value, 10);
-                                lbl.value = d >= 360 ? 'Annual' : (d >= 180 ? 'Semi-Annual' : (d >= 85 ? 'Quarterly' : 'Monthly'));
+                                if (sel.value !== 'custom') {
+                                    syncEndFromDuration();
+                                } else {
+                                    refreshPreview();
+                                }
+                            });
+                        }
+                        if (startEl) {
+                            startEl.addEventListener('change', () => {
+                                if (sel && sel.value !== 'custom') {
+                                    syncEndFromDuration();
+                                } else {
+                                    refreshPreview();
+                                }
+                            });
+                        }
+                        if (endEl) {
+                            endEl.addEventListener('change', () => {
+                                const sD = parseIso(startEl.value);
+                                const eD = parseIso(endEl.value);
+                                if (sD && eD && eD > sD) {
+                                    const diff = Math.round((eD - sD) / 86400000);
+                                    const preset = ['30', '90', '180', '365'].includes(String(diff)) ? String(diff) : 'custom';
+                                    if (sel) sel.value = preset;
+                                    if (lbl) {
+                                        lbl.value = diff >= 360 ? 'Annual' : (diff >= 180 ? 'Semi-Annual' : (diff >= 85 ? 'Quarterly' : (diff >= 28 ? 'Monthly' : `${diff}-Day Pass`)));
+                                    }
+                                }
+                                refreshPreview();
                             });
                         }
                     },
-                    preConfirm: () => ({
-                        duration_days: document.getElementById('swal-key-days').value,
-                        plan_label: document.getElementById('swal-key-plan').value.trim(),
-                        nickname: document.getElementById('swal-key-nickname').value.trim(),
-                        notes: document.getElementById('swal-key-notes').value.trim(),
-                        apply_now: document.getElementById('swal-key-apply').checked ? 'true' : 'false',
-                    })
+                    preConfirm: () => {
+                        const startVal = document.getElementById('swal-key-start').value;
+                        const endVal = document.getElementById('swal-key-end').value;
+                        if (!startVal || !endVal || endVal <= startVal) {
+                            Swal.showValidationMessage('Coverage End Date must be after Coverage Start Date.');
+                            return false;
+                        }
+                        const sParts = startVal.split('-').map(Number);
+                        const eParts = endVal.split('-').map(Number);
+                        const diffDays = Math.round((new Date(eParts[0], eParts[1] - 1, eParts[2]) - new Date(sParts[0], sParts[1] - 1, sParts[2])) / 86400000);
+                        return {
+                            duration_days: String(diffDays),
+                            period_start: startVal,
+                            period_end: endVal,
+                            plan_label: document.getElementById('swal-key-plan').value.trim(),
+                            nickname: document.getElementById('swal-key-nickname').value.trim(),
+                            notes: document.getElementById('swal-key-notes').value.trim(),
+                            apply_now: document.getElementById('swal-key-apply').checked ? 'true' : 'false',
+                        };
+                    }
                 });
 
                 if (formValues) {

@@ -20,6 +20,7 @@
     }
     .filter-select {
         cursor: pointer;
+        padding-right: 36px !important;
     }
     .pagination-wrap {
         display: flex;
@@ -447,6 +448,17 @@
     };
 
     // ── Fetch Matrix via AJAX ──
+    window.hubHandleBranchSwitch = function(branchId) {
+        const val = (!branchId || branchId === 'ALL') ? '' : String(branchId);
+        filterState.branch = val;
+        const dSel = document.getElementById('desktopBranch');
+        const mSel = document.getElementById('modalBranch');
+        if (dSel) dSel.value = val;
+        if (mSel) mSel.value = val;
+        fetchMatrix(1);
+        return true;
+    };
+
     function fetchMatrix(newPage = 1) {
         if (newPage) {
             filterState.page = newPage;

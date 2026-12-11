@@ -978,8 +978,272 @@
             color: #374151 !important;
         }
 
+        /* ── Global Styled Dropdowns & Filter Inputs ─────────────────────── */
+        select,
+        .filter-select {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-color: #0f172a;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 11px center;
+            background-size: 15px 15px;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            color: #f1f5f9;
+            padding: 9px 36px 9px 12px;
+            font-size: .85rem;
+            font-weight: 500;
+            line-height: 1.35;
+            cursor: pointer;
+            outline: none;
+            transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+        }
+        select:hover,
+        .filter-select:hover {
+            border-color: #475569;
+        }
+        select:focus,
+        .filter-select:focus {
+            border-color: #14b8a6;
+            box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18);
+        }
+        select option,
+        .filter-select option {
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+        input[type="date"].filter-input,
+        input[type="number"].filter-input,
+        input[type="text"].filter-input {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            color: #f1f5f9;
+            padding: 9px 12px;
+            font-size: .85rem;
+            font-weight: 500;
+            outline: none;
+            color-scheme: dark;
+            transition: border-color .16s ease, box-shadow .16s ease;
+        }
+        input[type="date"].filter-input:focus,
+        input[type="number"].filter-input:focus,
+        input[type="text"].filter-input:focus {
+            border-color: #14b8a6;
+            box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18);
+        }
+
+        html.hub-theme-light select,
+        html.hub-theme-light .filter-select {
+            background-color: #ffffff !important;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+            border-color: #d1d5db !important;
+            color: #111827 !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        html.hub-theme-light select:focus,
+        html.hub-theme-light .filter-select:focus {
+            border-color: #0b7df4 !important;
+            box-shadow: 0 0 0 3px rgba(11, 125, 244, 0.15) !important;
+        }
+        html.hub-theme-light select option,
+        html.hub-theme-light .filter-select option {
+            background-color: #ffffff;
+            color: #111827;
+        }
+        html.hub-theme-light .filter-input,
+        html.hub-theme-light .filter-box {
+            background-color: #ffffff !important;
+            border-color: #d1d5db !important;
+            color: #111827 !important;
+            color-scheme: light !important;
+        }
+        html.hub-theme-light .filter-input:focus {
+            border-color: #0b7df4 !important;
+            box-shadow: 0 0 0 3px rgba(11, 125, 244, 0.15) !important;
+        }
+        html.hub-theme-light .filter-label {
+            color: #6b7280 !important;
+        }
+
+        /* ── Responsive Mobile Table -> Zoho-Style Cards (<= 768px) ─────── */
+        @media (max-width: 768px) {
+            select,
+            .filter-select {
+                background-color: #ffffff !important;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+                border-color: #d1d5db !important;
+                color: #111827 !important;
+                font-size: 14px !important;
+                min-height: 40px;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            }
+            select option,
+            .filter-select option {
+                background-color: #ffffff;
+                color: #111827;
+            }
+            .filter-input {
+                background-color: #ffffff !important;
+                border-color: #d1d5db !important;
+                color: #111827 !important;
+                color-scheme: light !important;
+                font-size: 14px !important;
+                min-height: 40px;
+            }
+            .filter-box {
+                background: #ffffff !important;
+                border-color: #e5e7eb !important;
+                margin: 0 12px 12px !important;
+                border-radius: 12px !important;
+            }
+            .filter-label {
+                color: #6b7280 !important;
+            }
+
+            /* Transform every .hub-table into crisp stacked cards on mobile */
+            .hub-table-container {
+                background: transparent !important;
+                border: none !important;
+                overflow: visible !important;
+            }
+            .hub-table,
+            .hub-table tbody {
+                display: block !important;
+                width: 100% !important;
+                min-width: 0 !important;
+            }
+            .hub-table thead {
+                display: none !important;
+            }
+            .hub-table tbody tr {
+                display: block !important;
+                background: #ffffff !important;
+                border: 1px solid #e5e7eb !important;
+                border-radius: 12px !important;
+                padding: 12px 14px !important;
+                margin-bottom: 10px !important;
+                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            }
+            .hub-table tbody tr:last-child {
+                margin-bottom: 0 !important;
+            }
+            .hub-table tbody td {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 12px !important;
+                width: 100% !important;
+                padding: 6px 0 !important;
+                border-bottom: 1px solid #f3f4f6 !important;
+                text-align: right !important;
+                font-size: .82rem !important;
+                color: #1f2937 !important;
+                min-width: 0 !important;
+            }
+            .hub-table tbody td:last-child {
+                border-bottom: none !important;
+                padding-bottom: 2px !important;
+            }
+            .hub-table tbody td:first-child:not([colspan]) {
+                display: block !important;
+                text-align: left !important;
+                padding: 0 0 9px 0 !important;
+                margin-bottom: 4px !important;
+                border-bottom: 1px solid #e5e7eb !important;
+                font-size: .9rem !important;
+                font-weight: 600 !important;
+                color: #111827 !important;
+            }
+            .hub-table tbody td:first-child:not([colspan])::before {
+                display: none !important;
+            }
+            .hub-table tbody td:not(:first-child):not([colspan])::before {
+                content: attr(data-label);
+                font-size: .74rem;
+                font-weight: 500;
+                color: #6b7280;
+                text-align: left;
+                flex-shrink: 0;
+                max-width: 48%;
+            }
+            .hub-table tbody td[colspan] {
+                display: block !important;
+                text-align: center !important;
+                border-bottom: none !important;
+                padding: 20px 8px !important;
+            }
+            .hub-table tbody td[colspan]::before {
+                display: none !important;
+            }
+            /* Prevent dark-theme inline light text from disappearing on white mobile cards */
+            .hub-table tbody td div[style*="#f8fafc"],
+            .hub-table tbody td div[style*="#f1f5f9"],
+            .hub-table tbody td span[style*="#f8fafc"],
+            .hub-table tbody td span[style*="#e2e8f0"],
+            .hub-card h3[style*="#f1f5f9"],
+            .hub-card h4[style*="#f1f5f9"] {
+                color: #111827 !important;
+            }
+            .hub-table tbody td[style*="#f8fafc"],
+            .hub-table tbody td[style*="#f1f5f9"],
+            .hub-table tbody td[style*="#cbd5e1"],
+            .hub-table tbody td[style*="#e2e8f0"] {
+                color: #1f2937 !important;
+            }
+            .hub-table tbody td code {
+                background: #f1f5f9 !important;
+                border-color: #e2e8f0 !important;
+                color: #0f172a !important;
+            }
+        }
+
         /* Explicit Dark Mode on Mobile when user toggles to Dark */
         @media (max-width: 768px) {
+            html.hub-theme-dark select,
+            html.hub-theme-dark .filter-select {
+                background-color: #0f172a !important;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+                border-color: #334155 !important;
+                color: #f8fafc !important;
+            }
+            html.hub-theme-dark .filter-input,
+            html.hub-theme-dark .filter-box {
+                background-color: #1e293b !important;
+                border-color: #334155 !important;
+                color: #f8fafc !important;
+                color-scheme: dark !important;
+            }
+            html.hub-theme-dark .hub-table tbody tr {
+                background: #0f172a !important;
+                border-color: #334155 !important;
+            }
+            html.hub-theme-dark .hub-table tbody td {
+                color: #e2e8f0 !important;
+                border-bottom-color: #1e293b !important;
+            }
+            html.hub-theme-dark .hub-table tbody td:first-child:not([colspan]) {
+                color: #f8fafc !important;
+                border-bottom-color: #334155 !important;
+            }
+            html.hub-theme-dark .hub-table tbody td:not(:first-child):not([colspan])::before {
+                color: #94a3b8 !important;
+            }
+            html.hub-theme-dark .hub-table tbody td div[style*="#f8fafc"],
+            html.hub-theme-dark .hub-table tbody td div[style*="#f1f5f9"],
+            html.hub-theme-dark .hub-table tbody td span[style*="#f8fafc"],
+            html.hub-theme-dark .hub-table tbody td span[style*="#e2e8f0"],
+            html.hub-theme-dark .hub-card h3[style*="#f1f5f9"],
+            html.hub-theme-dark .hub-card h4[style*="#f1f5f9"] {
+                color: #f8fafc !important;
+            }
+            html.hub-theme-dark .hub-table tbody td code {
+                background: #1e293b !important;
+                border-color: #334155 !important;
+                color: #fbbf24 !important;
+            }
             html.hub-theme-dark,
             html.hub-theme-dark body,
             html.hub-theme-dark #main-content {
@@ -1563,6 +1827,14 @@
         }
 
         function switchBranchScope(branchId) {
+            if (typeof window.hubHandleBranchSwitch === 'function') {
+                const handled = window.hubHandleBranchSwitch(branchId);
+                if (handled) {
+                    const bm = document.getElementById('branch-dropdown-menu');
+                    if (bm) bm.style.display = 'none';
+                    return;
+                }
+            }
             try {
                 const url = new URL(window.location.href);
                 if (!branchId || branchId === 'ALL') {
@@ -1828,7 +2100,36 @@
             try { localStorage.setItem('crh_hub_theme', next); } catch (e) {}
             _syncHubThemeIcon();
         }
-        window.addEventListener('DOMContentLoaded', _syncHubThemeIcon);
+        window.hubEnhanceMobileTables = function(root) {
+            const scope = root || document;
+            scope.querySelectorAll('table.hub-table').forEach(table => {
+                const headers = Array.from(table.querySelectorAll('thead th')).map(th => {
+                    const clone = th.cloneNode(true);
+                    clone.querySelectorAll('i, svg').forEach(el => el.remove());
+                    return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+                });
+                if (!headers.length) return;
+                table.querySelectorAll('tbody tr').forEach(tr => {
+                    const cells = tr.querySelectorAll('td');
+                    if (cells.length === 1 && cells[0].hasAttribute('colspan')) return;
+                    cells.forEach((td, idx) => {
+                        if (!td.getAttribute('data-label') && headers[idx]) {
+                            td.setAttribute('data-label', headers[idx]);
+                        }
+                    });
+                });
+            });
+        };
+
+        window.addEventListener('DOMContentLoaded', function() {
+            _syncHubThemeIcon();
+            window.hubEnhanceMobileTables(document);
+            const mainEl = document.getElementById('main-content');
+            if (mainEl && typeof MutationObserver !== 'undefined') {
+                const obs = new MutationObserver(() => window.hubEnhanceMobileTables(mainEl));
+                obs.observe(mainEl, { childList: true, subtree: true });
+            }
+        });
     </script>
 </body>
 </html>

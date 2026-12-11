@@ -1863,14 +1863,36 @@ def system_admin_issue_subscription_key(request, company_id):
     if not request.user.is_superuser:
         return JsonResponse({'type': 'error', 'message': 'Superuser privileges required.'}, status=403)
 
+    from datetime import date as dt_date
     from subscriptions.models import CompanySubscription, SubscriptionKey
 
-    try:
-        duration_days = int(request.POST.get('duration_days') or 30)
-    except (TypeError, ValueError):
-        return JsonResponse({'type': 'error', 'message': 'duration_days must be a valid integer.'}, status=400)
+    raw_start = (request.POST.get('period_start') or '').strip()
+    raw_end = (request.POST.get('period_end') or '').strip()
+    parsed_start = None
+    parsed_end = None
+    if raw_start:
+        try:
+            parsed_start = dt_date.fromisoformat(raw_start[:10])
+        except ValueError:
+            return JsonResponse({'type': 'error', 'message': 'period_start must be a valid YYYY-MM-DD date.'}, status=400)
+    if raw_end:
+        try:
+            parsed_end = dt_date.fromisoformat(raw_end[:10])
+        except ValueError:
+            return JsonResponse({'type': 'error', 'message': 'period_end must be a valid YYYY-MM-DD date.'}, status=400)
+
+    if parsed_start and parsed_end:
+        if parsed_end <= parsed_start:
+            return JsonResponse({'type': 'error', 'message': 'Coverage End Date must be after Coverage Start Date.'}, status=400)
+        duration_days = (parsed_end - parsed_start).days
+    else:
+        try:
+            duration_days = int(request.POST.get('duration_days') or 30)
+        except (TypeError, ValueError):
+            return JsonResponse({'type': 'error', 'message': 'duration_days must be a valid integer.'}, status=400)
+
     if duration_days < 1 or duration_days > 3650:
-        return JsonResponse({'type': 'error', 'message': 'duration_days must be between 1 and 3650.'}, status=400)
+        return JsonResponse({'type': 'error', 'message': 'Coverage duration must be between 1 and 3650 days.'}, status=400)
 
     plan_label = (request.POST.get('plan_label') or ('Annual' if duration_days >= 360 else ('Quarterly' if duration_days >= 85 else 'Monthly'))).strip()[:64]
     nickname = (request.POST.get('nickname') or '').strip()[:100]
@@ -1893,12 +1915,14 @@ def system_admin_issue_subscription_key(request, company_id):
                     billing_email=company.email or '',
                     billing_phone=company.phone or '',
                 )
-            p_start = None
-            p_end = None
+            today_d = timezone.localdate()
+            p_start = parsed_start or (sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d)
+            p_end = parsed_end or (p_start + timedelta(days=duration_days))
             if apply_now:
-                today_d = timezone.localdate()
-                p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
-                p_end = sub.apply_subscription_days(duration_days)
+                sub.expires_at = p_end
+                sub.status = 'ACTIVE'
+                sub.last_payment_date = today_d
+                sub.save(update_fields=['expires_at', 'status', 'last_payment_date', 'updated_at'])
             key = SubscriptionKey.objects.create(
                 company=company,
                 nickname=nickname,
@@ -1918,13 +1942,16 @@ def system_admin_issue_subscription_key(request, company_id):
         'type': 'success',
         'title': 'Subscription Token Issued',
         'message': (
-            f"Token {key.key_code} (+{key.duration_days}d) applied immediately to {company.name}."
+            f"Token {key.key_code} ({key.period_served_display}) applied immediately to {company.name}."
             if apply_now
-            else f"Token {key.key_code} (+{key.duration_days}d) generated for {company.name}. Share this word with the client or let LAN auto-sync it."
+            else f"Token {key.key_code} ({key.period_served_display}) generated for {company.name}. Share this word with the client or let LAN auto-sync it."
         ),
         'key_code': key.key_code,
         'plan_label': key.plan_label,
         'duration_days': key.duration_days,
+        'period_start': key.period_start.isoformat() if key.period_start else None,
+        'period_end': key.period_end.isoformat() if key.period_end else None,
+        'period_served': key.period_served_display,
         'is_redeemed': key.is_redeemed,
         'subscription': snapshot,
     }, status=201)

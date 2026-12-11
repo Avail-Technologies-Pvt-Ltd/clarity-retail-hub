@@ -696,8 +696,17 @@ def sync_subscription(request):
             grabbed_tokens = []
             today_d = timezone.localdate()
             for key in pending_keys:
-                p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
-                p_end = sub.apply_subscription_days(key.duration_days)
+                if key.period_start and key.period_end:
+                    p_start = key.period_start
+                    p_end = key.period_end
+                    if not sub.expires_at or p_end > sub.expires_at:
+                        sub.expires_at = p_end
+                    sub.status = 'ACTIVE'
+                    sub.last_payment_date = today_d
+                    sub.save(update_fields=['expires_at', 'status', 'last_payment_date', 'updated_at'])
+                else:
+                    p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
+                    p_end = sub.apply_subscription_days(key.duration_days)
                 key.is_redeemed = True
                 key.redeemed_at = now_dt
                 key.redeemed_by_branch = branch.branch_code
@@ -709,6 +718,8 @@ def sync_subscription(request):
                     'nickname': key.display_nickname,
                     'plan_label': key.plan_label,
                     'applied_days': key.duration_days,
+                    'period_start': p_start.isoformat() if p_start else None,
+                    'period_end': p_end.isoformat() if p_end else None,
                     'period_served': key.period_served_display,
                 })
 
@@ -794,22 +805,55 @@ def sync_subscription_redeem(request):
 
             sub = _ensure_company_subscription(tenant)
             today_d = timezone.localdate()
-            p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
-            p_end = sub.apply_subscription_days(key.duration_days)
+            if key.period_start and key.period_end:
+                p_start = key.period_start
+                p_end = key.period_end
+                if not sub.expires_at or p_end > sub.expires_at:
+                    sub.expires_at = p_end
+                sub.status = 'ACTIVE'
+                sub.last_payment_date = today_d
+                sub.save(update_fields=['expires_at', 'status', 'last_payment_date', 'updated_at'])
+            else:
+                p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
+                p_end = sub.apply_subscription_days(key.duration_days)
             key.is_redeemed = True
             key.redeemed_at = now_dt
             key.redeemed_by_branch = branch.branch_code
             key.period_start = p_start
             key.period_end = p_end
             key.save(update_fields=['is_redeemed', 'redeemed_at', 'redeemed_by_branch', 'period_start', 'period_end'])
+            all_keys = list(
+                SubscriptionKey.objects.filter(company=tenant)
+                .order_by('-redeemed_at', '-created_at')[:30]
+            )
+            token_history = [
+                {
+                    'key_code': k.key_code,
+                    'nickname': k.display_nickname,
+                    'plan_label': k.plan_label,
+                    'duration_days': k.duration_days,
+                    'period_start': k.period_start.isoformat() if k.period_start else None,
+                    'period_end': k.period_end.isoformat() if k.period_end else None,
+                    'period_served': k.period_served_display,
+                    'is_redeemed': k.is_redeemed,
+                    'redeemed_at': k.redeemed_at.strftime('%Y-%m-%d %H:%M') if k.redeemed_at else None,
+                    'redeemed_by_branch': k.redeemed_by_branch,
+                    'created_at': k.created_at.strftime('%Y-%m-%d %H:%M'),
+                }
+                for k in all_keys
+            ]
             snapshot = sub.subscription_snapshot()
 
     return JsonResponse({
         'status': 'success',
-        'message': f"Token '{key.key_code}' redeemed! Added {key.duration_days} days ({key.plan_label}).",
+        'message': f"Token '{key.key_code}' redeemed! Covered {key.period_served_display} ({key.plan_label}).",
         'key_code': key.key_code,
         'plan_label': key.plan_label,
         'applied_days': key.duration_days,
+        'period_start': key.period_start.isoformat() if key.period_start else None,
+        'period_end': key.period_end.isoformat() if key.period_end else None,
+        'period_served': key.period_served_display,
+        'token_history': token_history,
         'subscription': snapshot,
     })
 
