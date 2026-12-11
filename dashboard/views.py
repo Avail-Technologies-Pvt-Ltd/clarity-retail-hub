@@ -152,7 +152,50 @@ def _build_dashboard_context(request):
     month_profit, month_margin, month_exp_pct = _calc_profit_and_ratios(month_gross, month_net_cashflow, month_expenses)
     year_profit, year_margin, year_exp_pct = _calc_profit_and_ratios(year_gross, year_net_cashflow, year_expenses)
 
-    # 4. Monthly Sales vs Expenses Series (for clean Zoho-style mobile bar chart)
+    # 4. Dynamic Sales vs Expenses Chart Series per Timeframe (Today, Week, Month, Year)
+    # All computed in-memory from year_summaries (zero extra DB queries)
+    yesterday = today - timedelta(days=1)
+    yest_summaries = [s for s in year_summaries if s.summary_date == yesterday]
+    yest_sales = round(float(sum((s.gross_sales for s in yest_summaries), Decimal('0.00'))), 2)
+    yest_exp = round(float(sum((s.expenses_total for s in yest_summaries), Decimal('0.00'))), 2)
+
+    # Today chart: Yesterday vs Today (clean scale for daily figures)
+    today_chart = {
+        'labels': ['Yesterday', 'Today'],
+        'sales': [yest_sales, round(today_gross, 2)],
+        'expenses': [yest_exp, round(today_expenses, 2)],
+    }
+
+    # This Week chart: Mon..Sun
+    day_labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    w_sales = [0.0] * 7
+    w_exp = [0.0] * 7
+    for s in week_summaries:
+        d_idx = s.summary_date.weekday()
+        if 0 <= d_idx < 7:
+            w_sales[d_idx] = round(w_sales[d_idx] + float(s.gross_sales or 0), 2)
+            w_exp[d_idx] = round(w_exp[d_idx] + float(s.expenses_total or 0), 2)
+    week_chart = {
+        'labels': day_labels,
+        'sales': w_sales,
+        'expenses': w_exp,
+    }
+
+    # This Month chart: Wk 1..Wk 5
+    wk_labels = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5']
+    mw_sales = [0.0] * 5
+    mw_exp = [0.0] * 5
+    for s in month_summaries:
+        w_idx = min(4, (s.summary_date.day - 1) // 7)
+        mw_sales[w_idx] = round(mw_sales[w_idx] + float(s.gross_sales or 0), 2)
+        mw_exp[w_idx] = round(mw_exp[w_idx] + float(s.expenses_total or 0), 2)
+    month_chart = {
+        'labels': wk_labels,
+        'sales': mw_sales,
+        'expenses': mw_exp,
+    }
+
+    # This Year chart: Jan..Dec
     month_labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     m_sales = [0.0] * 12
     m_expenses = [0.0] * 12
@@ -165,6 +208,13 @@ def _build_dashboard_context(request):
         'labels': month_labels,
         'sales': m_sales,
         'expenses': m_expenses,
+    }
+
+    period_charts = {
+        'today': today_chart,
+        'week': week_chart,
+        'month': month_chart,
+        'year': monthly_chart,
     }
 
     # 5. Recent Daily Summaries Feed (Authoritative daily records)
@@ -233,6 +283,8 @@ def _build_dashboard_context(request):
         'total_products_synced': total_products_synced,
         'monthly_chart': monthly_chart,
         'monthly_chart_json': json.dumps(monthly_chart),
+        'period_charts': period_charts,
+        'period_charts_json': json.dumps(period_charts),
         'currency_symbol': getattr(tenant, 'currency_symbol', '$'),
     }
     return context
@@ -321,6 +373,7 @@ def ajax_dashboard_live_pulse(request):
             'pending_alerts_count': ctx['pending_approvals_count'] + pending_join,
         },
         'monthly_chart': ctx['monthly_chart'],
+        'period_charts': ctx['period_charts'],
         'branches': [
             {
                 'id': item['branch'].id,

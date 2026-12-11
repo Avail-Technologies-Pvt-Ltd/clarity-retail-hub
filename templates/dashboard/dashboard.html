@@ -832,7 +832,20 @@
     };
 
     let activeDashboardPeriod = 'today';
-    let monthlyChartState = {{ monthly_chart_json|safe }};
+    let periodChartsState = {{ period_charts_json|safe }};
+
+    function _niceChartMax(rawMax) {
+        if (rawMax <= 0) return 10;
+        const mag = Math.pow(10, Math.floor(Math.log10(rawMax)));
+        const norm = rawMax / mag;
+        let step = 1;
+        if (norm <= 1.2) step = 1.2;
+        else if (norm <= 2) step = 2;
+        else if (norm <= 3) step = 3;
+        else if (norm <= 5) step = 5;
+        else step = 10;
+        return Math.ceil((step * mag) / 2) * 2;
+    }
 
     function renderZbMonthlyChart(chart) {
         const svg = document.getElementById('zbMonthlySvg');
@@ -840,22 +853,25 @@
         const labels = chart.labels;
         const sales = chart.sales || [];
         const expenses = chart.expenses || [];
-        const maxVal = Math.max(10, ...sales, ...expenses);
-        const niceMax = Math.ceil(maxVal / 10) * 10;
+        const maxVal = Math.max(0, ...sales, ...expenses);
+        const niceMax = _niceChartMax(maxVal);
 
-        const padL = 32, padR = 6, padT = 10, padB = 22;
+        const padL = 36, padR = 8, padT = 10, padB = 22;
         const w = 340 - padL - padR;
         const h = 148 - padT - padB;
         const step = w / labels.length;
-        const barW = Math.max(4, step * 0.34);
+        const barW = Math.min(26, Math.max(5, step * 0.3));
+        const gap = Math.min(6, Math.max(1.5, barW * 0.25));
 
         let html = '';
-        // 3 horizontal hairline gridlines
+        // 3 horizontal hairline gridlines scaled dynamically to this timeframe
         [0, 0.5, 1].forEach(frac => {
             const y = padT + h - (frac * h);
-            const val = Math.round(niceMax * frac);
-            const lbl = val >= 1000 ? `${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `${val}`;
-            html += `<line x1="${padL}" y1="${y}" x2="${340 - padR}" y2="${y}" stroke="#f1f5f9" stroke-width="1" />`;
+            const val = niceMax * frac;
+            const lbl = val >= 1000
+                ? `${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k`
+                : (val % 1 === 0 ? `${Math.round(val)}` : val.toFixed(1));
+            html += `<line x1="${padL}" y1="${y}" x2="${340 - padR}" y2="${y}" stroke="#e5e7eb" stroke-opacity="0.55" stroke-width="1" />`;
             html += `<text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="#9ca3af">${lbl}</text>`;
         });
 
@@ -864,16 +880,18 @@
             const eVal = Number(expenses[i] || 0);
             const sH = Math.max(sVal > 0 ? 3 : 0, (sVal / niceMax) * h);
             const eH = Math.max(eVal > 0 ? 3 : 0, (eVal / niceMax) * h);
-            const xBase = padL + i * step + (step - barW * 2 - 1.5) / 2;
+            const xBase = padL + i * step + (step - barW * 2 - gap) / 2;
             const sY = padT + h - sH;
             const eY = padT + h - eH;
             html += `<g onclick="showZbChartTip('${m}', ${sVal}, ${eVal})" style="cursor:pointer;">`;
-            html += `<rect x="${xBase}" y="${sY}" width="${barW}" height="${sH}" rx="1.5" fill="#0b7df4" />`;
-            html += `<rect x="${xBase + barW + 1.5}" y="${eY}" width="${barW}" height="${eH}" rx="1.5" fill="#eab308" />`;
-            html += `<text x="${padL + i * step + step / 2}" y="${padT + h + 14}" text-anchor="middle" font-size="8.2" fill="#6b7280">${m}</text>`;
+            html += `<rect x="${xBase}" y="${sY}" width="${barW}" height="${sH}" rx="2" fill="#0b7df4" />`;
+            html += `<rect x="${xBase + barW + gap}" y="${eY}" width="${barW}" height="${eH}" rx="2" fill="#eab308" />`;
+            html += `<text x="${padL + i * step + step / 2}" y="${padT + h + 14}" text-anchor="middle" font-size="${labels.length <= 7 ? '9.2' : '8.2'}" fill="#6b7280">${m}</text>`;
             html += `</g>`;
         });
         svg.innerHTML = html;
+        const tip = document.getElementById('zbChartTip');
+        if (tip) tip.style.display = 'none';
     }
 
     function showZbChartTip(month, sVal, eVal) {
@@ -884,7 +902,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-        renderZbMonthlyChart(monthlyChartState);
+        renderZbMonthlyChart(periodChartsState[activeDashboardPeriod] || periodChartsState.today);
     });
 
     function switchDashboardPeriod(period) {
@@ -894,6 +912,9 @@
         });
         const sel = document.getElementById('mPeriodSelect');
         if (sel && sel.value !== period) sel.value = period;
+        if (periodChartsState && periodChartsState[period]) {
+            renderZbMonthlyChart(periodChartsState[period]);
+        }
 
         const p = dashboardPeriodData[period];
         if (p) {
@@ -983,9 +1004,9 @@
                 setTxt('mCritAlerts', data.critical.pending_alerts_count);
             }
 
-            if (data.monthly_chart) {
-                monthlyChartState = data.monthly_chart;
-                renderZbMonthlyChart(monthlyChartState);
+            if (data.period_charts) {
+                periodChartsState = data.period_charts;
+                renderZbMonthlyChart(periodChartsState[activeDashboardPeriod] || periodChartsState.today);
             }
 
             const timeEl = document.getElementById('live-pulse-time');
