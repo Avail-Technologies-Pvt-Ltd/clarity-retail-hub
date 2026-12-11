@@ -14,13 +14,18 @@
     <!-- SweetAlert2 (Local / CDN) -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    <!-- Immediate Viewpoint & Sidebar State Persistence -->
+    <!-- Immediate Viewpoint, Theme & Sidebar State Persistence -->
     <script>
         (function() {
             try {
                 if (localStorage.getItem('crh_sidebar_collapsed') === 'true' && window.innerWidth > 900) {
                     document.documentElement.classList.add('sidebar-collapsed-mode');
                 }
+                var savedTheme = localStorage.getItem('crh_hub_theme');
+                if (!savedTheme) {
+                    savedTheme = window.innerWidth <= 768 ? 'light' : 'dark';
+                }
+                document.documentElement.classList.add(savedTheme === 'light' ? 'hub-theme-light' : 'hub-theme-dark');
             } catch(e) {}
         })();
     </script>
@@ -157,27 +162,31 @@
             box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
         }
 
-        /* ── Sidebar (Fixed Viewport Position) ─────────────────────── */
+        /* ── Sidebar (Fixed Viewport Position, Smoothly Scrollable) ── */
         #sidebar {
             position: fixed;
             top: var(--topbar-h);
             left: 0;
             bottom: 0;
             height: calc(100vh - var(--topbar-h));
+            height: calc(100dvh - var(--topbar-h));
             width: var(--sidebar-w);
             background-color: var(--bg-surface);
             border-right: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
-            padding: 14px 8px;
+            padding: 14px 8px 28px;
             gap: 4px;
             z-index: 900;
             overflow-y: auto;
             overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
             transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-            position: fixed;
             user-select: none;
             box-sizing: border-box;
+        }
+        #sidebar > * {
+            flex-shrink: 0;
         }
 
         #sidebar-collapse-btn {
@@ -714,112 +723,338 @@
             }
         }
 
-        /* Responsive Breakpoint: Tablets & Large Phones (<= 768px) */
+        /* ── Clean Zoho Books-Inspired Native Mobile Theme (<= 768px) ── */
         @media (max-width: 768px) {
+            :root {
+                --topbar-h: 56px;
+            }
+            html, body {
+                background-color: #f3f5fa !important;
+                color: #111827 !important;
+            }
             #topbar {
-                padding: 0 12px;
+                background-color: #ffffff !important;
+                backdrop-filter: none !important;
+                border-bottom: 1px solid #e5e7eb !important;
+                padding: 0 14px !important;
             }
-            .brand-title {
-                font-size: .95rem;
+            #mobile-menu-btn {
+                color: #111827 !important;
+                font-size: 1.15rem !important;
+                padding: 6px 8px 6px 2px !important;
             }
-            /* User profile: hide name and role, show stylish circular avatar */
-            #topbarUserName, #userMenuBtn > div:nth-child(2), #userMenuChevron {
+            .brand-wrap {
                 display: none !important;
             }
-            #userMenuBtn {
-                padding: 4px !important;
-                border-radius: 50% !important;
-            }
-            /* Representation Switcher compact */
-            #representationSwitcherContainer .tenant-pill > div > span:first-child,
-            #representationSwitcherContainer .tenant-pill > span:last-child {
-                display: none !important;
-            }
-            #representationSwitcherContainer .tenant-pill {
-                padding: 5px 9px;
-                max-width: 130px;
-            }
-            #representationSwitcherContainer .tenant-pill > div > span:last-child {
-                max-width: 100px;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                font-size: .75rem;
-            }
-            /* Branch Selector compact */
-            #branch-mode-container button span {
-                max-width: 85px;
+            .mobile-topbar-title {
+                display: inline-block !important;
+                font-size: 1.02rem;
+                font-weight: 600;
+                color: #111827;
+                letter-spacing: -0.01em;
+                max-width: 62vw;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
             }
-            /* Ensure dropdowns stay strictly within viewport */
-            #branch-dropdown-menu,
-            #representationDropdownMenu,
-            #userMenuDropdown {
-                max-width: calc(100vw - 20px) !important;
-                width: 290px;
-                right: 0 !important;
-                left: auto !important;
+            #sidebar {
+                background-color: #ffffff !important;
+                border-right: 1px solid #e5e7eb !important;
+                padding: 0 0 28px !important;
+                width: 285px !important;
+                height: 100vh !important;
+                height: 100dvh !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+                left: -300px;
+                box-shadow: 8px 0 32px rgba(15, 23, 42, 0.16) !important;
             }
-        }
-
-        /* Responsive Breakpoint: Phones (<= 520px) */
-        @media (max-width: 520px) {
-            .brand-title {
-                display: none;
-            }
-            .stats-grid,
-            .metrics-grid {
-                grid-template-columns: 1fr !important;
-            }
-            /* Branch button: icon only on tiny screens */
-            #branch-mode-container button span {
-                display: none !important;
-            }
-            #branch-mode-container button {
-                padding: 6px 8px !important;
-            }
-            /* Representation pill: dot only on tiny screens */
-            #representationSwitcherContainer .tenant-pill > div {
-                display: none !important;
-            }
-            #representationSwitcherContainer .tenant-pill {
-                padding: 8px !important;
+            #topbar-notif-btn,
+            #theme-toggle-btn {
+                width: 36px;
+                height: 36px;
+                padding: 0 !important;
                 border-radius: 50% !important;
+                background: #f1f5f9 !important;
+                border: none !important;
+                color: #111827 !important;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
             }
+            #sidebar-overlay {
+                background: rgba(15, 23, 42, 0.35) !important;
+                backdrop-filter: none !important;
+            }
+            #sidebar-mobile-header {
+                padding: 20px 18px 16px !important;
+                margin-bottom: 0 !important;
+                border-bottom: 1px solid #e5e7eb !important;
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 10px !important;
+                background: #ffffff !important;
+            }
+            #sidebar-mobile-controls {
+                padding: 10px 16px !important;
+                margin-bottom: 4px !important;
+                border-bottom: 1px solid #f1f5f9 !important;
+                background: #f8fafc !important;
+            }
+            #sidebar-mobile-controls select {
+                background: #ffffff !important;
+                border: 1px solid #d1d5db !important;
+                color: #111827 !important;
+            }
+            #sidebar .nav-section-title {
+                color: #9ca3af !important;
+                padding: 14px 20px 6px !important;
+                font-size: .68rem !important;
+                letter-spacing: .06em !important;
+            }
+            #sidebar .nav-item {
+                color: #1f2937 !important;
+                border-radius: 0 !important;
+                padding: 12px 20px !important;
+                font-size: .9rem !important;
+                font-weight: 500 !important;
+                gap: 14px !important;
+            }
+            #sidebar .nav-item i {
+                color: #374151 !important;
+                font-size: 1rem !important;
+            }
+            #sidebar .nav-item:hover {
+                background-color: #f3f4f6 !important;
+                color: #111827 !important;
+            }
+            #sidebar .nav-item.active {
+                background-color: #e8f2ff !important;
+                color: #0b7df4 !important;
+                font-weight: 600 !important;
+            }
+            #sidebar .nav-item.active i {
+                color: #0b7df4 !important;
+            }
+            #sidebar .sl-submenu {
+                border-left: none !important;
+                margin-left: 36px !important;
+                padding-left: 0 !important;
+            }
+            #sidebar .sub-nav-link {
+                color: #4b5563 !important;
+                padding: 9px 14px !important;
+                font-size: .85rem !important;
+            }
+            #sidebar .sub-nav-link.active {
+                color: #0b7df4 !important;
+                background: transparent !important;
+            }
+            #sidebar .sub-nav-link.active::before {
+                display: none !important;
+            }
+            #sidebar-mobile-footer {
+                display: flex !important;
+                flex-direction: column;
+                border-top: 1px solid #e5e7eb;
+                margin-top: 14px;
+                padding: 8px 0 20px;
+            }
+            /* Hide topbar avatar on mobile — profile lives cleanly at top of hamburger drawer */
+            #userMenuContainer {
+                display: none !important;
+            }
+            #main-content {
+                background-color: #f3f5fa !important;
+                padding: 0 0 24px !important;
+            }
+            /* Light-mode cards & tables on other Hub pages in mobile view */
             .hub-card {
-                padding: 16px 12px;
-                border-radius: 10px;
+                background-color: #ffffff !important;
+                border: 1px solid #e5e7eb !important;
+                color: #111827 !important;
+                border-radius: 12px !important;
+                margin: 12px !important;
+                padding: 16px !important;
             }
             .hub-title {
-                font-size: 1.15rem;
+                color: #111827 !important;
+                font-size: 1.08rem !important;
+                font-weight: 600 !important;
             }
             .hub-subtitle {
-                font-size: .78rem;
-                margin-bottom: 12px;
+                color: #6b7280 !important;
             }
-            .btn-hub-primary,
+            .hub-table-container {
+                background: #ffffff !important;
+                border-color: #e5e7eb !important;
+            }
+            .hub-table th {
+                background: #f8fafc !important;
+                color: #6b7280 !important;
+                border-bottom-color: #e5e7eb !important;
+            }
+            .hub-table td {
+                color: #1f2937 !important;
+                border-bottom-color: #f1f5f9 !important;
+            }
+            .btn-hub-primary {
+                background-color: #0b7df4 !important;
+                color: #ffffff !important;
+            }
             .btn-hub-ghost {
-                font-size: .8rem;
-                padding: 7px 12px;
+                background: #ffffff !important;
+                border-color: #d1d5db !important;
+                color: #374151 !important;
             }
-            /* SweetAlert responsive constraints */
             .swal2-popup {
-                width: 95% !important;
-                padding: 16px 12px !important;
-                border-radius: 12px !important;
+                width: 94% !important;
+                border-radius: 14px !important;
             }
-            .swal2-title {
-                font-size: 1.15rem !important;
+        }
+        .mobile-topbar-title,
+        #sidebar-mobile-footer {
+            display: none;
+        }
+
+        /* ── Global Light / Dark Theme Overrides (Controlled by Toggle Button) ── */
+        html.hub-theme-light,
+        html.hub-theme-light body,
+        html.hub-theme-light #main-content {
+            background-color: #f3f5fa !important;
+            color: #111827 !important;
+        }
+        html.hub-theme-light #topbar {
+            background-color: #ffffff !important;
+            border-bottom-color: #e5e7eb !important;
+        }
+        html.hub-theme-light #sidebar {
+            background-color: #ffffff !important;
+            border-right-color: #e5e7eb !important;
+        }
+        html.hub-theme-light #sidebar .nav-section-title {
+            color: #9ca3af !important;
+        }
+        html.hub-theme-light #sidebar .nav-item {
+            color: #1f2937 !important;
+        }
+        html.hub-theme-light #sidebar .nav-item:hover {
+            background-color: #f3f4f6 !important;
+            color: #111827 !important;
+        }
+        html.hub-theme-light #sidebar .nav-item.active {
+            background-color: #e8f2ff !important;
+            color: #0b7df4 !important;
+        }
+        html.hub-theme-light .hub-card,
+        html.hub-theme-light .stat-card {
+            background-color: #ffffff !important;
+            border-color: #e5e7eb !important;
+            color: #111827 !important;
+        }
+        html.hub-theme-light .hub-title {
+            color: #111827 !important;
+        }
+        html.hub-theme-light .hub-subtitle,
+        html.hub-theme-light .stat-lbl {
+            color: #6b7280 !important;
+        }
+        html.hub-theme-light .hub-table-container {
+            background: #ffffff !important;
+            border-color: #e5e7eb !important;
+        }
+        html.hub-theme-light .hub-table th {
+            background: #f8fafc !important;
+            color: #6b7280 !important;
+            border-bottom-color: #e5e7eb !important;
+        }
+        html.hub-theme-light .hub-table td {
+            color: #1f2937 !important;
+            border-bottom-color: #f1f5f9 !important;
+        }
+        html.hub-theme-light .btn-hub-ghost {
+            background: #ffffff !important;
+            border-color: #d1d5db !important;
+            color: #374151 !important;
+        }
+
+        /* Explicit Dark Mode on Mobile when user toggles to Dark */
+        @media (max-width: 768px) {
+            html.hub-theme-dark,
+            html.hub-theme-dark body,
+            html.hub-theme-dark #main-content {
+                background-color: #0b1120 !important;
+                color: #f8fafc !important;
             }
-            .swal2-content, .swal2-html-container {
-                margin: 0.5em 0 !important;
-                font-size: .84rem !important;
+            html.hub-theme-dark #topbar {
+                background-color: #0f172a !important;
+                border-bottom-color: #1e293b !important;
             }
-            .swal2-html-container div[style*="grid-template-columns:1fr 1fr"],
-            .swal2-html-container div[style*="grid-template-columns: 1fr 1fr"] {
-                grid-template-columns: 1fr !important;
+            html.hub-theme-dark #mobile-menu-btn,
+            html.hub-theme-dark .mobile-topbar-title {
+                color: #f8fafc !important;
+            }
+            html.hub-theme-dark #topbar-notif-btn,
+            html.hub-theme-dark #theme-toggle-btn {
+                background: #1e293b !important;
+                color: #f8fafc !important;
+            }
+            html.hub-theme-dark #sidebar {
+                background-color: #0f172a !important;
+                border-right-color: #1e293b !important;
+            }
+            html.hub-theme-dark #sidebar-mobile-header {
+                background: #0f172a !important;
+                border-bottom-color: #1e293b !important;
+            }
+            html.hub-theme-dark #sidebar-mobile-header div {
+                color: #f1f5f9 !important;
+            }
+            html.hub-theme-dark #sidebar-mobile-controls {
+                background: #0b1120 !important;
+                border-bottom-color: #1e293b !important;
+            }
+            html.hub-theme-dark #sidebar-mobile-controls select {
+                background: #1e293b !important;
+                border-color: #334155 !important;
+                color: #f8fafc !important;
+            }
+            html.hub-theme-dark #sidebar .nav-item {
+                color: #cbd5e1 !important;
+            }
+            html.hub-theme-dark #sidebar .nav-item i {
+                color: #94a3b8 !important;
+            }
+            html.hub-theme-dark #sidebar .nav-item.active {
+                background-color: rgba(11, 125, 244, 0.18) !important;
+                color: #60a5fa !important;
+            }
+            html.hub-theme-dark #sidebar .nav-item.active i {
+                color: #60a5fa !important;
+            }
+            html.hub-theme-dark #sidebar-mobile-footer {
+                border-top-color: #1e293b !important;
+            }
+            html.hub-theme-dark .hub-card {
+                background-color: #1e293b !important;
+                border-color: #334155 !important;
+                color: #f8fafc !important;
+            }
+            html.hub-theme-dark .hub-title {
+                color: #f8fafc !important;
+            }
+            html.hub-theme-dark .hub-table-container {
+                background: #0f172a !important;
+                border-color: #334155 !important;
+            }
+            html.hub-theme-dark .hub-table th {
+                background: #0b1120 !important;
+                color: #94a3b8 !important;
+                border-bottom-color: #334155 !important;
+            }
+            html.hub-theme-dark .hub-table td {
+                color: #cbd5e1 !important;
+                border-bottom-color: #1e293b !important;
             }
         }
     </style>
@@ -840,6 +1075,7 @@
                 <img src="{% static 'images/clarity-retail-logo.png' %}" alt="Clarity Retail" style="height:28px; width:auto; object-fit:contain; filter:drop-shadow(0 2px 6px rgba(0,0,0,0.4));">
                 <span style="font-size:.65rem; background:rgba(20,184,166,0.16); color:#2dd4bf; border:1px solid rgba(20,184,166,0.35); padding:1px 6px; border-radius:3px; font-weight:700; text-transform:uppercase;">Hub</span>
             </a>
+            <span class="mobile-topbar-title">{{ request.tenant.name|default:"Clarity Retail" }}</span>
         </div>
 
         <!-- ── Branch Mode Switcher, Business Identity & User Menu ─── -->
@@ -947,9 +1183,14 @@
             </div>
             {% endif %}
 
+            <!-- Light / Dark Mode Toggle -->
+            <button type="button" id="theme-toggle-btn" onclick="toggleHubTheme()" class="btn-hub-ghost" style="padding:6px 10px; font-size:.82rem;" title="Switch Light / Dark Mode">
+                <i class="fa-regular fa-moon" id="theme-toggle-icon"></i>
+            </button>
+
             <!-- Notifications -->
-            <a href="/notifications/" class="btn-hub-ghost" style="padding:6px 10px; font-size:.82rem;" title="Notifications">
-                <i class="fa-solid fa-bell"></i>
+            <a href="/notifications/" id="topbar-notif-btn" class="btn-hub-ghost" style="padding:6px 10px; font-size:.82rem;" title="Notifications">
+                <i class="fa-regular fa-bell"></i>
             </a>
 
             <!-- ── Top-Right User Profile & Logout (just like in LAN) ── -->
@@ -1053,18 +1294,20 @@
 
     <!-- ── Left Sidebar (Collapsible with Expandable Submenus) ──────── -->
     <aside id="sidebar">
-        <!-- Mobile Drawer Header with Close Button -->
+        <!-- Mobile Drawer Profile Header (Zoho Books Style) -->
         <div id="sidebar-mobile-header">
-            <div style="display:flex; align-items:center; gap:8px;">
-                <img src="{% static 'images/clarity-retail-mark.png' %}" alt="Clarity" style="height:26px; width:26px; object-fit:contain;">
-                <div>
-                    <span style="font-weight:700; font-size:.9rem; color:#f1f5f9; display:block; line-height:1.2;">{{ request.tenant.name|default:"Retail Hub" }}</span>
-                    <span style="font-size:.65rem; color:#2dd4bf; text-transform:uppercase; font-weight:600;">Cloud Operations</span>
+            <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+                <div style="width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#0b7df4,#2563eb); color:#ffffff; font-weight:700; font-size:1.1rem; display:flex; align-items:center; justify-content:center;">
+                    {{ request.user.first_name|first|upper|default:request.user.username|first|upper|default:"A" }}
                 </div>
+                <button type="button" onclick="toggleMobileSidebar()" style="background:#f3f4f6; border:none; color:#4b5563; font-size:.95rem; cursor:pointer; width:32px; height:32px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;" title="Close Menu">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
-            <button type="button" onclick="toggleMobileSidebar()" style="background:#0f172a; border:1px solid #334155; color:#cbd5e1; font-size:.9rem; cursor:pointer; width:30px; height:30px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center;" title="Close Menu">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
+            <div>
+                <div style="font-weight:600; font-size:.95rem; color:#111827; line-height:1.25;">{{ request.tenant.name|default:"Clarity Retail" }}</div>
+                <div style="font-size:.76rem; color:#6b7280; margin-top:2px;">{{ request.user.email|default:request.user.username }}</div>
+            </div>
         </div>
 
         <!-- Mobile-Only Branch & Workspace Controls (keeps topbar clean) -->
@@ -1160,6 +1403,16 @@
         <a href="/accounts/" class="nav-item {% block nav_users %}{% endblock %}" data-title="Team & Roles" title="Team & Roles">
             <i class="fa-solid fa-user-group"></i> <span>Team & Roles</span>
         </a>
+
+        <!-- Mobile Drawer Footer (Account & Sign Out) -->
+        <div id="sidebar-mobile-footer">
+            <a href="javascript:void(0)" onclick="openUserProfileModal('info'); toggleMobileSidebar();" class="nav-item">
+                <i class="fa-regular fa-user"></i> <span>Account Settings</span>
+            </a>
+            <a href="{% url 'user_logout' %}" class="nav-item" style="color:#dc2626 !important;">
+                <i class="fa-solid fa-right-from-bracket" style="color:#dc2626 !important;"></i> <span>Sign Out</span>
+            </a>
+        </div>
     </aside>
 
     <!-- ── Main Content Body (Window Scrollable with Maintained Viewpoint) ── -->
@@ -1559,5 +1812,23 @@
         });
     </script>
     {% block extra_scripts %}{% endblock %}
+    <script>
+        function _syncHubThemeIcon() {
+            const icon = document.getElementById('theme-toggle-icon');
+            if (!icon) return;
+            const isLight = document.documentElement.classList.contains('hub-theme-light');
+            icon.className = isLight ? 'fa-regular fa-moon' : 'fa-regular fa-sun';
+        }
+        function toggleHubTheme() {
+            const root = document.documentElement;
+            const isLight = root.classList.contains('hub-theme-light');
+            root.classList.remove('hub-theme-light', 'hub-theme-dark');
+            const next = isLight ? 'dark' : 'light';
+            root.classList.add(next === 'light' ? 'hub-theme-light' : 'hub-theme-dark');
+            try { localStorage.setItem('crh_hub_theme', next); } catch (e) {}
+            _syncHubThemeIcon();
+        }
+        window.addEventListener('DOMContentLoaded', _syncHubThemeIcon);
+    </script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import json
 from django.shortcuts import render
 from django.http import JsonResponse
 from django.utils import timezone
@@ -32,41 +33,38 @@ def _build_dashboard_context(request):
     month_start = today.replace(day=1)
     year_start = today.replace(month=1, day=1)
 
-    # 1. Financial KPIs from DailyBranchSummary across periods
+    # 1. Financial KPIs from DailyBranchSummary — single query for YTD, sliced in memory for Today/WTD/MTD
     summaries_qs = DailyBranchSummary.objects.filter(branch_id__in=accessible_branch_ids).select_related('branch')
     if active_branch_id:
         summaries_qs = summaries_qs.filter(branch_id=active_branch_id)
 
-    # Today
-    today_summaries = summaries_qs.filter(summary_date=today)
+    year_summaries = list(summaries_qs.filter(summary_date__gte=year_start, summary_date__lte=today).order_by('-summary_date'))
+    month_summaries = [s for s in year_summaries if s.summary_date >= month_start]
+    week_summaries = [s for s in year_summaries if s.summary_date >= week_start]
+    today_summaries = [s for s in year_summaries if s.summary_date == today]
+
     today_gross = float(sum((s.gross_sales for s in today_summaries), Decimal('0.00')))
     today_sales_count = sum(s.sales_count for s in today_summaries)
     today_net_cashflow = float(sum((s.net_cashflow for s in today_summaries), Decimal('0.00')))
     today_expenses = float(sum((s.expenses_total for s in today_summaries), Decimal('0.00')))
 
-    # This Week (WTD)
-    week_summaries = summaries_qs.filter(summary_date__gte=week_start, summary_date__lte=today)
     week_gross = float(sum((s.gross_sales for s in week_summaries), Decimal('0.00')))
     week_sales_count = sum(s.sales_count for s in week_summaries)
     week_net_cashflow = float(sum((s.net_cashflow for s in week_summaries), Decimal('0.00')))
     week_expenses = float(sum((s.expenses_total for s in week_summaries), Decimal('0.00')))
 
-    # This Month (MTD)
-    month_summaries = summaries_qs.filter(summary_date__gte=month_start, summary_date__lte=today)
     month_gross = float(sum((s.gross_sales for s in month_summaries), Decimal('0.00')))
     month_sales_count = sum(s.sales_count for s in month_summaries)
     month_net_cashflow = float(sum((s.net_cashflow for s in month_summaries), Decimal('0.00')))
     month_expenses = float(sum((s.expenses_total for s in month_summaries), Decimal('0.00')))
 
-    # This Year (YTD)
-    year_summaries = summaries_qs.filter(summary_date__gte=year_start, summary_date__lte=today)
     year_gross = float(sum((s.gross_sales for s in year_summaries), Decimal('0.00')))
     year_sales_count = sum(s.sales_count for s in year_summaries)
     year_net_cashflow = float(sum((s.net_cashflow for s in year_summaries), Decimal('0.00')))
     year_expenses = float(sum((s.expenses_total for s in year_summaries), Decimal('0.00')))
 
     # Fallback to legacy ProcessedEvent if no DailyBranchSummary records exist yet
-    if not summaries_qs.exists():
+    if not year_summaries and not summaries_qs.exists():
         sales_events = ProcessedEvent.objects.filter(entity_type='Sale')
         if active_branch_id:
             sales_events = sales_events.filter(branch_id=active_branch_id)
@@ -154,10 +152,25 @@ def _build_dashboard_context(request):
     month_profit, month_margin, month_exp_pct = _calc_profit_and_ratios(month_gross, month_net_cashflow, month_expenses)
     year_profit, year_margin, year_exp_pct = _calc_profit_and_ratios(year_gross, year_net_cashflow, year_expenses)
 
-    # 4. Recent Daily Summaries Feed (Authoritative daily records)
+    # 4. Monthly Sales vs Expenses Series (for clean Zoho-style mobile bar chart)
+    month_labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    m_sales = [0.0] * 12
+    m_expenses = [0.0] * 12
+    for s in year_summaries:
+        idx = s.summary_date.month - 1
+        if 0 <= idx < 12:
+            m_sales[idx] = round(m_sales[idx] + float(s.gross_sales or 0), 2)
+            m_expenses[idx] = round(m_expenses[idx] + float(s.expenses_total or 0), 2)
+    monthly_chart = {
+        'labels': month_labels,
+        'sales': m_sales,
+        'expenses': m_expenses,
+    }
+
+    # 5. Recent Daily Summaries Feed (Authoritative daily records)
     recent_summaries = summaries_qs.order_by('-summary_date')[:6]
 
-    # 5. Catalog & Live Matrix Items
+    # 6. Catalog & Live Matrix Items
     total_products_synced = ProcessedEvent.objects.filter(entity_type='Product').count()
 
     context = {
@@ -218,6 +231,8 @@ def _build_dashboard_context(request):
         # Feeds & Catalog
         'recent_summaries': recent_summaries,
         'total_products_synced': total_products_synced,
+        'monthly_chart': monthly_chart,
+        'monthly_chart_json': json.dumps(monthly_chart),
         'currency_symbol': getattr(tenant, 'currency_symbol', '$'),
     }
     return context
@@ -305,6 +320,7 @@ def ajax_dashboard_live_pulse(request):
             'in_transit_count': ctx['in_transit_count'],
             'pending_alerts_count': ctx['pending_approvals_count'] + pending_join,
         },
+        'monthly_chart': ctx['monthly_chart'],
         'branches': [
             {
                 'id': item['branch'].id,

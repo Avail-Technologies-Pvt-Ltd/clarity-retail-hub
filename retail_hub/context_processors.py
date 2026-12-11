@@ -41,11 +41,12 @@ def platform_port_context(request):
 def branch_context(request):
     """
     Context processor providing multi-level branch mode and permission scoping.
-    Supports:
-      1. Combined Chain Mode (all branches consolidated)
-      2. Specific Branch Mode (filtered strictly to one physical store)
-      3. Role privilege validation (reading, approving, managing)
+    Skips unnecessary DB queries on JSON/AJAX API endpoints and caches cross-schema
+    public counts briefly to keep page loads snappy.
     """
+    if request.path.startswith('/api/') or request.path.startswith('/sync/') or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return {}
+
     tenant = getattr(request, 'tenant', None)
     if not tenant or getattr(tenant, 'schema_name', '') == 'public':
         return {
@@ -150,28 +151,35 @@ def branch_context(request):
     pending_branch_join_requests_count = 0
     accessible_tenants_count = 0
     if request.user.is_authenticated and tenant and getattr(tenant, 'schema_name', None) != 'public':
-        try:
-            from tenants.models import BranchJoinRequest, Company, TenantMembership
-            from tenants.views import safe_schema_context
-            with safe_schema_context('public'):
-                pending_branch_join_requests_count = BranchJoinRequest.objects.filter(
-                    company=tenant,
-                    request_type='SIBLING_JOIN',
-                    status='PENDING',
-                ).count()
-                if request.user.is_superuser:
-                    accessible_tenants_count = Company.objects.exclude(
-                        schema_name='public'
-                    ).filter(is_active=True).count()
-                else:
-                    accessible_tenants_count = TenantMembership.objects.filter(
-                        user=request.user,
-                        is_active=True,
-                        company__is_active=True,
-                    ).exclude(company__schema_name='public').values('company_id').distinct().count()
-        except Exception:
-            pending_branch_join_requests_count = 0
-            accessible_tenants_count = 0
+        from django.core.cache import cache
+        cache_key = f"hub_ctx_pub_counts_v1:{tenant.schema_name}:{request.user.id}:{int(request.user.is_superuser)}"
+        cached_counts = cache.get(cache_key)
+        if cached_counts is not None:
+            pending_branch_join_requests_count, accessible_tenants_count = cached_counts
+        else:
+            try:
+                from tenants.models import BranchJoinRequest, Company, TenantMembership
+                from tenants.views import safe_schema_context
+                with safe_schema_context('public'):
+                    pending_branch_join_requests_count = BranchJoinRequest.objects.filter(
+                        company=tenant,
+                        request_type='SIBLING_JOIN',
+                        status='PENDING',
+                    ).count()
+                    if request.user.is_superuser:
+                        accessible_tenants_count = Company.objects.exclude(
+                            schema_name='public'
+                        ).filter(is_active=True).count()
+                    else:
+                        accessible_tenants_count = TenantMembership.objects.filter(
+                            user=request.user,
+                            is_active=True,
+                            company__is_active=True,
+                        ).exclude(company__schema_name='public').values('company_id').distinct().count()
+                cache.set(cache_key, (pending_branch_join_requests_count, accessible_tenants_count), timeout=30)
+            except Exception:
+                pending_branch_join_requests_count = 0
+                accessible_tenants_count = 0
 
     can_switch_tenants = accessible_tenants_count > 1
     can_switch_representation = bool(

@@ -32,46 +32,228 @@
         }
     }
 
-    /* ── Lean Native-App Mobile View (Zoho Books inspired: Black, White & Clean Blue) ── */
+    /* ── Zoho Books–Inspired Clean White/Blue Native Mobile Dashboard (<= 768px) ── */
     .mobile-pulse-view {
-        padding-bottom: 20px;
+        padding-bottom: 24px;
+        background: #f3f5fa;
+        color: #111827;
         font-variant-numeric: tabular-nums;
     }
-    .m-app-header {
+    .zb-top-tabs {
+        display: flex;
+        align-items: center;
+        background: #ffffff;
+        border-bottom: 1px solid #e5e7eb;
+        padding: 0 14px;
+        gap: 22px;
+        margin-bottom: 10px;
+    }
+    .zb-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 12px 2px;
+        font-size: .84rem;
+        font-weight: 500;
+        color: #4b5563;
+        text-decoration: none;
+        border-bottom: 2.5px solid transparent;
+        white-space: nowrap;
+    }
+    .zb-tab.active {
+        color: #0b7df4;
+        font-weight: 600;
+        border-bottom-color: #0b7df4;
+    }
+    .zb-section-card {
+        background: #ffffff;
+        padding: 16px;
+        margin-bottom: 10px;
+        border-top: 1px solid #eceff5;
+        border-bottom: 1px solid #eceff5;
+    }
+    .zb-section-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 10px;
         margin-bottom: 14px;
-        padding: 0 2px;
     }
-    .m-app-title {
-        font-size: 1.02rem;
-        font-weight: 600;
-        color: #ffffff;
-        letter-spacing: -0.01em;
-        margin: 0;
-    }
-    .m-live-tag {
+    .zb-section-title {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        font-size: .68rem;
-        font-weight: 500;
-        color: #94a3b8;
+        gap: 8px;
+        font-size: .9rem;
+        font-weight: 600;
+        color: #1f2937;
     }
-    .m-live-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #3b82f6;
+    .zb-period-select {
+        background: #ffffff;
+        border: 1px solid #d1d5db;
+        border-radius: 99px;
+        padding: 5px 12px;
+        font-size: .76rem;
+        font-weight: 500;
+        color: #1f2937;
+        outline: none;
+    }
+    .zb-chart-wrap {
+        width: 100%;
+        height: 158px;
+        position: relative;
+        margin-bottom: 14px;
+    }
+    .zb-chart-tooltip {
+        display: none;
+        position: absolute;
+        top: 6px;
+        right: 8px;
+        background: #f3f4f6;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: .72rem;
+        color: #111827;
+        pointer-events: none;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .zb-totals-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        text-align: center;
+        padding-top: 6px;
+    }
+    .zb-tot-lbl {
+        font-size: .78rem;
+        font-weight: 500;
+        margin-bottom: 3px;
+    }
+    .zb-tot-val {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #111827;
+    }
+    .zb-tot-sub {
+        font-size: .69rem;
+        color: #6b7280;
+        margin-top: 2px;
+    }
+    .zb-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        padding: 0 14px;
+        margin-bottom: 12px;
+    }
+    .zb-tile-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 14px;
+        text-decoration: none;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .zb-tile-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .95rem;
+    }
+    .zb-tile-lbl {
+        font-size: .76rem;
+        font-weight: 500;
+        color: #4b5563;
+        margin-bottom: 2px;
+    }
+    .zb-tile-val {
+        font-size: .98rem;
+        font-weight: 700;
+        color: #111827;
+    }
+    .zb-tile-sub {
+        font-size: .68rem;
+        color: #6b7280;
+        margin-top: 1px;
+    }
+    .zb-list-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        margin: 0 14px 12px;
+        overflow: hidden;
+    }
+    .zb-list-title {
+        padding: 14px 16px 10px;
+        font-size: .88rem;
+        font-weight: 600;
+        color: #111827;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .zb-branch-item {
+        padding: 13px 16px;
+        border-top: 1px solid #f1f5f9;
+    }
+    .zb-branch-top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+    .zb-branch-ico {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: #f3f4f6;
+        color: #111827;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .95rem;
+        flex-shrink: 0;
+    }
+    .zb-branch-name {
+        font-size: .88rem;
+        font-weight: 600;
+        color: #111827;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .zb-branch-code {
+        font-size: .72rem;
+        color: #6b7280;
+        margin-top: 1px;
+    }
+    .zb-branch-metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .zb-bm-lbl {
+        font-size: .7rem;
+        color: #6b7280;
+        margin-bottom: 2px;
+    }
+    .zb-bm-val {
+        font-size: .88rem;
+        font-weight: 700;
+        color: #111827;
     }
     .period-segmented-bar {
         display: flex;
-        background: #111827;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #0f172a;
+        border: 1px solid #334155;
         border-radius: 10px;
         padding: 3px;
-        gap: 2px;
+        gap: 3px;
         margin-bottom: 14px;
     }
     .period-btn {
@@ -79,183 +261,74 @@
         background: transparent;
         border: none;
         color: #94a3b8;
-        font-size: .75rem;
-        font-weight: 500;
-        padding: 7px 4px;
+        font-size: .76rem;
+        font-weight: 600;
+        padding: 7px 6px;
         border-radius: 7px;
         cursor: pointer;
         text-align: center;
-        transition: background .15s ease, color .15s ease;
     }
     .period-btn.active {
-        background: #2563eb;
+        background: #0b7df4;
         color: #ffffff;
-        font-weight: 600;
     }
-    .m-surface {
-        background: #111827;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        margin-bottom: 12px;
-        overflow: hidden;
+
+    /* Dark Mode Overrides for Zoho-Style Mobile Dashboard */
+    html.hub-theme-dark .mobile-pulse-view {
+        background: #0b1120;
+        color: #f8fafc;
     }
-    .m-fin-top {
-        padding: 16px 16px 14px;
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 12px;
+    html.hub-theme-dark .zb-top-tabs {
+        background: #0f172a;
+        border-bottom-color: #1e293b;
     }
-    .m-lbl {
-        font-size: .72rem;
-        font-weight: 500;
+    html.hub-theme-dark .zb-tab {
         color: #94a3b8;
-        margin-bottom: 4px;
     }
-    .m-sales-val {
-        font-size: 1.6rem;
-        font-weight: 600;
-        color: #ffffff;
-        letter-spacing: -0.02em;
-        line-height: 1.15;
-    }
-    .m-receipts-pill {
-        font-size: .72rem;
-        font-weight: 500;
+    html.hub-theme-dark .zb-tab.active {
         color: #60a5fa;
-        background: rgba(59, 130, 246, 0.12);
-        padding: 3px 9px;
-        border-radius: 99px;
-        white-space: nowrap;
+        border-bottom-color: #60a5fa;
     }
-    .m-fin-split {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        border-top: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .m-fin-cell {
-        padding: 13px 16px;
-    }
-    .m-fin-cell + .m-fin-cell {
-        border-left: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .m-sub-val {
-        font-size: 1.04rem;
-        font-weight: 600;
-        color: #f8fafc;
-        line-height: 1.25;
-    }
-    .m-sub-meta {
-        font-size: .69rem;
-        font-weight: 500;
-        color: #64748b;
-        margin-top: 2px;
-    }
-    .m-crit-row {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-    }
-    .m-crit-item {
-        padding: 12px 8px;
-        text-align: center;
-        text-decoration: none;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 2px;
-    }
-    .m-crit-item + .m-crit-item {
-        border-left: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .m-crit-num {
-        font-size: .96rem;
-        font-weight: 600;
-        color: #ffffff;
-    }
-    .m-crit-num.accent {
-        color: #60a5fa;
-    }
-    .m-crit-cap {
-        font-size: .67rem;
-        font-weight: 500;
-        color: #8b95a5;
-    }
-    .m-list-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 11px 16px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-        font-size: .74rem;
-        font-weight: 600;
-        color: #cbd5e1;
-    }
-    .m-branch-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 16px;
-        gap: 10px;
-    }
-    .m-branch-row + .m-branch-row {
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .m-b-name {
-        font-size: .84rem;
-        font-weight: 500;
-        color: #f8fafc;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .m-b-code {
-        font-size: .68rem;
-        color: #64748b;
-        margin-top: 2px;
-    }
-    .m-b-tag {
-        font-size: .62rem;
-        font-weight: 600;
-        color: #60a5fa;
-        background: rgba(59, 130, 246, 0.12);
-        padding: 1px 6px;
-        border-radius: 4px;
-    }
-    .m-b-amt {
-        font-size: .88rem;
-        font-weight: 600;
-        color: #ffffff;
-        text-align: right;
-    }
-    .m-b-sub {
-        font-size: .68rem;
-        color: #64748b;
-        text-align: right;
-        margin-top: 1px;
-    }
-    .m-quick-bar {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin-top: 12px;
-    }
-    .m-quick-link {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        padding: 10px 8px;
-        border-radius: 10px;
+    html.hub-theme-dark .zb-section-card {
         background: #111827;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        color: #e2e8f0;
-        text-decoration: none;
-        font-size: .76rem;
-        font-weight: 500;
+        border-color: #1e293b;
     }
-    .m-quick-link i {
-        color: #60a5fa;
-        font-size: .78rem;
+    html.hub-theme-dark .zb-section-title,
+    html.hub-theme-dark .zb-tot-val,
+    html.hub-theme-dark .zb-tile-val,
+    html.hub-theme-dark .zb-list-title,
+    html.hub-theme-dark .zb-branch-name,
+    html.hub-theme-dark .zb-bm-val {
+        color: #f8fafc;
+    }
+    html.hub-theme-dark .zb-period-select {
+        background: #0f172a;
+        border-color: #334155;
+        color: #f1f5f9;
+    }
+    html.hub-theme-dark .zb-tile-card,
+    html.hub-theme-dark .zb-list-card {
+        background: #111827;
+        border-color: #1e293b;
+    }
+    html.hub-theme-dark .zb-branch-item {
+        border-top-color: #1e293b;
+    }
+    html.hub-theme-dark .zb-branch-ico {
+        background: #1e293b;
+        color: #e2e8f0;
+    }
+    html.hub-theme-dark .zb-tile-lbl,
+    html.hub-theme-dark .zb-tot-sub,
+    html.hub-theme-dark .zb-tile-sub,
+    html.hub-theme-dark .zb-branch-code,
+    html.hub-theme-dark .zb-bm-lbl {
+        color: #94a3b8;
+    }
+    html.hub-theme-dark .zb-chart-tooltip {
+        background: #1e293b;
+        border-color: #334155;
+        color: #f8fafc;
     }
 </style>
 {% endblock %}
@@ -263,78 +336,116 @@
 {% block content %}
 
 <!-- =================================================================== -->
-<!-- 1. LEAN MOBILE APP VIEW (Strictly <= 768px)                         -->
+<!-- 1. ZOHO BOOKS-STYLE CLEAN MOBILE APP VIEW (Strictly <= 768px)       -->
 <!-- =================================================================== -->
 <div class="mobile-pulse-view">
-    <div class="m-app-header">
-        <h1 class="m-app-title">{{ company.name }}</h1>
-        <span class="m-live-tag"><span class="m-live-dot"></span><span id="mLiveTime">Live</span></span>
+    <!-- Clean White Underline Tabs -->
+    <div class="zb-top-tabs">
+        <a href="/" class="zb-tab active"><i class="fa-regular fa-compass"></i> Dashboard</a>
+        <a href="/reports/" class="zb-tab"><i class="fa-solid fa-chart-simple"></i> Reports</a>
+        <a href="/branches/transfers/" class="zb-tab"><i class="fa-solid fa-arrows-left-right"></i> Transfers</a>
     </div>
 
     {% if active_branch and can_switch_branches %}
-    <div style="background:#111827; border:1px solid rgba(59,130,246,0.35); border-radius:9px; padding:7px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; font-size:.74rem;">
-        <span style="color:#e2e8f0;">{{ active_branch.name }}</span>
-        <a href="?branch=ALL" style="color:#60a5fa; text-decoration:none; font-weight:500;">All Branches</a>
+    <div style="margin:0 14px 10px; background:#ffffff; border:1px solid #dbeafe; border-radius:10px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; font-size:.76rem;">
+        <span style="color:#1f2937;">Scope: <strong>{{ active_branch.name }}</strong></span>
+        <a href="?branch=ALL" style="color:#0b7df4; text-decoration:none; font-weight:600;">All Branches</a>
     </div>
     {% endif %}
 
-    <!-- Clean Period Selector -->
-    <div class="period-segmented-bar">
-        <button type="button" class="period-btn active" data-period="today" onclick="switchMobilePeriod('today')">Today</button>
-        <button type="button" class="period-btn" data-period="week" onclick="switchMobilePeriod('week')">Week</button>
-        <button type="button" class="period-btn" data-period="month" onclick="switchMobilePeriod('month')">Month</button>
-        <button type="button" class="period-btn" data-period="year" onclick="switchMobilePeriod('year')">Year</button>
-    </div>
+    <!-- Section 1: Sales & Expense Chart Card -->
+    <div class="zb-section-card">
+        <div class="zb-section-head">
+            <span class="zb-section-title">
+                <i class="fa-regular fa-circle-dot" style="color:#374151;"></i> Sales and Expense
+            </span>
+            <select id="mPeriodSelect" class="zb-period-select" onchange="switchMobilePeriod(this.value)">
+                <option value="today" selected>Today</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+                <option value="year">This Year</option>
+            </select>
+        </div>
 
-    <!-- Unified Financial Summary Card (Sales, Net Profit, Expenses) -->
-    <div class="m-surface">
-        <div class="m-fin-top">
+        <div class="zb-chart-wrap">
+            <svg id="zbMonthlySvg" viewBox="0 0 340 148" style="width:100%; height:100%; overflow:visible;"></svg>
+            <div id="zbChartTip" class="zb-chart-tooltip"></div>
+        </div>
+
+        <div class="zb-totals-row">
             <div>
-                <div class="m-lbl" id="mPeriodLabel">Today's Total Sales</div>
-                <div class="m-sales-val" id="mHeroGross">{{ currency_symbol }}{{ today_gross|floatformat:2 }}</div>
+                <div class="zb-tot-lbl" style="color:#0b7df4;" id="mPeriodLabel">Today's Total Sales</div>
+                <div class="zb-tot-val" id="mHeroGross">{{ currency_symbol }}{{ today_gross|floatformat:2 }}</div>
+                <div class="zb-tot-sub"><span id="mHeroCount">{{ today_sales_count }}</span> receipts</div>
             </div>
-            <span class="m-receipts-pill"><span id="mHeroCount">{{ today_sales_count }}</span> receipts</span>
-        </div>
-        <div class="m-fin-split">
-            <div class="m-fin-cell">
-                <div class="m-lbl">Net Profit</div>
-                <div class="m-sub-val" id="mHeroProfit">{{ currency_symbol }}{{ today_profit|floatformat:2 }}</div>
-                <div class="m-sub-meta" style="color:#60a5fa;"><span id="mHeroMargin">{{ today_margin }}%</span> margin</div>
-            </div>
-            <div class="m-fin-cell">
-                <div class="m-lbl">Expenses</div>
-                <div class="m-sub-val" id="mHeroExp" style="color:#cbd5e1;">{{ currency_symbol }}{{ today_expenses|floatformat:2 }}</div>
-                <div class="m-sub-meta"><span id="mHeroExpPct">{{ today_exp_pct }}%</span> of sales</div>
+            <div>
+                <div class="zb-tot-lbl" style="color:#d97706;">Expenses</div>
+                <div class="zb-tot-val" id="mHeroExp">{{ currency_symbol }}{{ today_expenses|floatformat:2 }}</div>
+                <div class="zb-tot-sub"><span id="mHeroExpPct">{{ today_exp_pct }}%</span> of sales</div>
             </div>
         </div>
     </div>
 
-    <!-- Unified Critical Overview Strip -->
-    <div class="m-surface">
-        <div class="m-crit-row">
-            <a href="/branches/" class="m-crit-item">
-                <span class="m-crit-num accent" id="mCritStores">{{ active_branches_count }}/{{ total_branches_count }}</span>
-                <span class="m-crit-cap">Stores Online</span>
-            </a>
-            <a href="/branches/transfers/" class="m-crit-item">
-                <span class="m-crit-num {% if in_transit_count > 0 %}accent{% endif %}" id="mCritTransit">{{ in_transit_count }}</span>
-                <span class="m-crit-cap">In Transit</span>
-            </a>
-            <a href="/notifications/" class="m-crit-item">
-                <span class="m-crit-num {% if pending_approvals_count > 0 or pending_branch_join_requests_count > 0 %}accent{% endif %}" id="mCritAlerts">{{ pending_approvals_count|add:pending_branch_join_requests_count }}</span>
-                <span class="m-crit-cap">Alerts</span>
-            </a>
-        </div>
+    <!-- Section 2: Overview Tiles (2x2 White Cards like Zoho Banking Overview) -->
+    <div style="padding:4px 16px 10px; display:flex; align-items:center; justify-content:space-between;">
+        <span class="zb-section-title" style="font-size:.86rem;"><i class="fa-solid fa-layer-group" style="color:#374151; font-size:.82rem;"></i> Overview</span>
+        <span style="font-size:.7rem; color:#6b7280;" id="mLiveTime">Live</span>
     </div>
 
-    <!-- Flat Store Breakdown List -->
-    <div class="m-surface">
-        <div class="m-list-head">
-            <span>Branches</span>
-            <span style="font-weight:500; color:#64748b;">{{ active_branches_count }} active</span>
+    <div class="zb-grid-2">
+        <div class="zb-tile-card">
+            <div class="zb-tile-icon" style="background:#eff6ff; color:#0b7df4;">
+                <i class="fa-solid fa-arrow-trend-up"></i>
+            </div>
+            <div>
+                <div class="zb-tile-lbl">Net Profit</div>
+                <div class="zb-tile-val" id="mHeroProfit">{{ currency_symbol }}{{ today_profit|floatformat:2 }}</div>
+                <div class="zb-tile-sub"><span id="mHeroMargin">{{ today_margin }}%</span> margin</div>
+            </div>
+        </div>
+
+        <a href="/branches/" class="zb-tile-card">
+            <div class="zb-tile-icon" style="background:#ecfdf5; color:#10b981;">
+                <i class="fa-solid fa-store"></i>
+            </div>
+            <div>
+                <div class="zb-tile-lbl">Stores Online</div>
+                <div class="zb-tile-val" id="mCritStores">{{ active_branches_count }}/{{ total_branches_count }}</div>
+                <div class="zb-tile-sub">Active terminals</div>
+            </div>
+        </a>
+
+        <a href="/branches/transfers/" class="zb-tile-card">
+            <div class="zb-tile-icon" style="background:#f3f4f6; color:#374151;">
+                <i class="fa-solid fa-truck-fast"></i>
+            </div>
+            <div>
+                <div class="zb-tile-lbl">In Transit</div>
+                <div class="zb-tile-val" id="mCritTransit">{{ in_transit_count }}</div>
+                <div class="zb-tile-sub">Stock transfers</div>
+            </div>
+        </a>
+
+        <a href="/notifications/" class="zb-tile-card">
+            <div class="zb-tile-icon" style="background:#f3f4f6; color:#374151;">
+                <i class="fa-regular fa-bell"></i>
+            </div>
+            <div>
+                <div class="zb-tile-lbl">Pending Alerts</div>
+                <div class="zb-tile-val" id="mCritAlerts">{{ pending_approvals_count|add:pending_branch_join_requests_count }}</div>
+                <div class="zb-tile-sub">Requires attention</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Section 3: Active Branches Card (Zoho Active Accounts style) -->
+    <div class="zb-list-card">
+        <div class="zb-list-title">
+            <span>Active Branches</span>
+            <a href="/branches/" style="font-size:.74rem; font-weight:500; color:#0b7df4; text-decoration:none;">View all</a>
         </div>
         {% for item in branch_performance %}
-        <div class="m-branch-row mobile-branch-card"
+        <div class="zb-branch-item mobile-branch-card"
              data-branch-id="{{ item.branch.id }}"
              data-today-gross="{{ item.today_gross }}"
              data-today-count="{{ item.today_count }}"
@@ -348,30 +459,32 @@
              data-year-gross="{{ item.year_gross }}"
              data-year-count="{{ item.year_count }}"
              data-year-pct="{{ item.pct_year }}">
-            <div>
-                <div class="m-b-name">
-                    <span>{{ item.branch.name }}</span>
-                    {% if item.branch.is_main_branch %}
-                    <span class="m-b-tag">Main</span>
-                    {% endif %}
+            <div class="zb-branch-top">
+                <div class="zb-branch-ico"><i class="fa-solid fa-shop"></i></div>
+                <div>
+                    <div class="zb-branch-name">
+                        <span>{{ item.branch.name }}</span>
+                        {% if item.branch.is_main_branch %}
+                        <span style="font-size:.64rem; font-weight:600; color:#0b7df4; background:#eff6ff; padding:1px 6px; border-radius:4px;">Main</span>
+                        {% endif %}
+                    </div>
+                    <div class="zb-branch-code">{{ item.branch.branch_code }}</div>
                 </div>
-                <div class="m-b-code">{{ item.branch.branch_code }} &bull; <span id="bPct_{{ item.branch.id }}">{{ item.pct_today }}%</span></div>
             </div>
-            <div>
-                <div class="m-b-amt" id="bGross_{{ item.branch.id }}">{{ currency_symbol }}{{ item.today_gross|floatformat:2 }}</div>
-                <div class="m-b-sub" id="bCount_{{ item.branch.id }}">{{ item.today_count }} sales</div>
+            <div class="zb-branch-metrics">
+                <div>
+                    <div class="zb-bm-lbl">Sales Volume</div>
+                    <div class="zb-bm-val" id="bGross_{{ item.branch.id }}">{{ currency_symbol }}{{ item.today_gross|floatformat:2 }}</div>
+                </div>
+                <div>
+                    <div class="zb-bm-lbl">Receipts &amp; Share</div>
+                    <div class="zb-bm-val"><span id="bCount_{{ item.branch.id }}">{{ item.today_count }} sales</span> <span style="font-weight:500; color:#6b7280; font-size:.74rem;">(<span id="bPct_{{ item.branch.id }}">{{ item.pct_today }}%</span>)</span></div>
+                </div>
             </div>
         </div>
         {% empty %}
-        <div style="padding:18px; text-align:center; color:#64748b; font-size:.78rem;">No branches connected yet.</div>
+        <div style="padding:20px; text-align:center; color:#6b7280; font-size:.8rem; border-top:1px solid #f1f5f9;">No branches connected yet.</div>
         {% endfor %}
-    </div>
-
-    <!-- Lean Quick Links -->
-    <div class="m-quick-bar">
-        <a href="/reports/" class="m-quick-link"><i class="fa-solid fa-chart-column"></i> Reports</a>
-        <a href="/reports/stock-matrix/" class="m-quick-link"><i class="fa-solid fa-boxes-stacked"></i> Stock</a>
-        <a href="/branches/transfers/" class="m-quick-link"><i class="fa-solid fa-arrows-left-right"></i> Transfers</a>
     </div>
 </div>
 
@@ -719,12 +832,68 @@
     };
 
     let activeDashboardPeriod = 'today';
+    let monthlyChartState = {{ monthly_chart_json|safe }};
+
+    function renderZbMonthlyChart(chart) {
+        const svg = document.getElementById('zbMonthlySvg');
+        if (!svg || !chart || !Array.isArray(chart.labels)) return;
+        const labels = chart.labels;
+        const sales = chart.sales || [];
+        const expenses = chart.expenses || [];
+        const maxVal = Math.max(10, ...sales, ...expenses);
+        const niceMax = Math.ceil(maxVal / 10) * 10;
+
+        const padL = 32, padR = 6, padT = 10, padB = 22;
+        const w = 340 - padL - padR;
+        const h = 148 - padT - padB;
+        const step = w / labels.length;
+        const barW = Math.max(4, step * 0.34);
+
+        let html = '';
+        // 3 horizontal hairline gridlines
+        [0, 0.5, 1].forEach(frac => {
+            const y = padT + h - (frac * h);
+            const val = Math.round(niceMax * frac);
+            const lbl = val >= 1000 ? `${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `${val}`;
+            html += `<line x1="${padL}" y1="${y}" x2="${340 - padR}" y2="${y}" stroke="#f1f5f9" stroke-width="1" />`;
+            html += `<text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="#9ca3af">${lbl}</text>`;
+        });
+
+        labels.forEach((m, i) => {
+            const sVal = Number(sales[i] || 0);
+            const eVal = Number(expenses[i] || 0);
+            const sH = Math.max(sVal > 0 ? 3 : 0, (sVal / niceMax) * h);
+            const eH = Math.max(eVal > 0 ? 3 : 0, (eVal / niceMax) * h);
+            const xBase = padL + i * step + (step - barW * 2 - 1.5) / 2;
+            const sY = padT + h - sH;
+            const eY = padT + h - eH;
+            html += `<g onclick="showZbChartTip('${m}', ${sVal}, ${eVal})" style="cursor:pointer;">`;
+            html += `<rect x="${xBase}" y="${sY}" width="${barW}" height="${sH}" rx="1.5" fill="#0b7df4" />`;
+            html += `<rect x="${xBase + barW + 1.5}" y="${eY}" width="${barW}" height="${eH}" rx="1.5" fill="#eab308" />`;
+            html += `<text x="${padL + i * step + step / 2}" y="${padT + h + 14}" text-anchor="middle" font-size="8.2" fill="#6b7280">${m}</text>`;
+            html += `</g>`;
+        });
+        svg.innerHTML = html;
+    }
+
+    function showZbChartTip(month, sVal, eVal) {
+        const tip = document.getElementById('zbChartTip');
+        if (!tip) return;
+        tip.innerHTML = `<strong>${month}</strong> &bull; Sales: {{ currency_symbol }}${sVal.toFixed(2)} &bull; Exp: {{ currency_symbol }}${eVal.toFixed(2)}`;
+        tip.style.display = 'block';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        renderZbMonthlyChart(monthlyChartState);
+    });
 
     function switchDashboardPeriod(period) {
         activeDashboardPeriod = period;
         document.querySelectorAll('.period-btn').forEach(btn => {
             btn.classList.toggle('active', btn.getAttribute('data-period') === period);
         });
+        const sel = document.getElementById('mPeriodSelect');
+        if (sel && sel.value !== period) sel.value = period;
 
         const p = dashboardPeriodData[period];
         if (p) {
@@ -814,6 +983,11 @@
                 setTxt('mCritAlerts', data.critical.pending_alerts_count);
             }
 
+            if (data.monthly_chart) {
+                monthlyChartState = data.monthly_chart;
+                renderZbMonthlyChart(monthlyChartState);
+            }
+
             const timeEl = document.getElementById('live-pulse-time');
             if (timeEl && data.updated_at) {
                 timeEl.textContent = `Live • ${data.updated_at}`;
@@ -827,7 +1001,7 @@
         }
     }
 
-    setInterval(refreshDashboardLivePulse, 15000);
+    setInterval(refreshDashboardLivePulse, 30000);
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refreshDashboardLivePulse();
     });
