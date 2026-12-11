@@ -9,6 +9,37 @@ from subscriptions.models import CompanySubscription
 from .models import SyncLog, ProcessedEvent, BranchDatabaseBackup
 from retail_hub.decorators import staff_required
 import json
+import os
+
+
+def _prune_old_sync_logs(request=None, force=False):
+    """
+    Automatically trims SyncLog rows per tenant so frequent 1-minute syncs never bloat the DB.
+    Keeps logs within SYNC_LOG_RETENTION_DAYS (default 7 days) AND capped at SYNC_LOG_MAX_ROWS (default 200).
+    Throttled via cache to execute at most once per hour per tenant.
+    """
+    from datetime import timedelta
+    from django.core.cache import cache
+
+    tenant = getattr(request, 'tenant', None) if request is not None else None
+    schema = getattr(tenant, 'schema_name', 'default')
+    if not force and not cache.add(f'prune_synclogs_v1_{schema}', 1, timeout=3600):
+        return 0
+
+    try:
+        max_days = max(1, int(os.environ.get('SYNC_LOG_RETENTION_DAYS', '7') or 7))
+        max_rows = max(50, int(os.environ.get('SYNC_LOG_MAX_ROWS', '200') or 200))
+        cutoff = timezone.now() - timedelta(days=max_days)
+        deleted_old, _ = SyncLog.objects.filter(created_at__lt=cutoff).delete()
+        overflow_ids = list(
+            SyncLog.objects.order_by('-created_at').values_list('id', flat=True)[max_rows:]
+        )
+        deleted_overflow = 0
+        if overflow_ids:
+            deleted_overflow, _ = SyncLog.objects.filter(id__in=overflow_ids).delete()
+        return deleted_old + deleted_overflow
+    except Exception:
+        return 0
 
 
 def _authenticate_branch_with_reason(request):
@@ -341,7 +372,7 @@ def sync_push(request):
     branch.last_ping_at = now
     branch.save(update_fields=['last_sync_at', 'last_ping_at'])
 
-    # Record sync log
+    # Record sync log & periodically prune stale logs so the DB never bloats
     SyncLog.objects.create(
         branch=branch,
         direction='PUSH',
@@ -350,6 +381,7 @@ def sync_push(request):
         status='SUCCESS' if not skipped or accepted else 'WARNING',
         error_message=f"Processed: {len(accepted)}, Skipped (already synced): {len(skipped)}"
     )
+    _prune_old_sync_logs(request)
 
     return JsonResponse({
         'status': 'success',
@@ -705,8 +737,13 @@ def sync_subscription(request):
                     sub.last_payment_date = today_d
                     sub.save(update_fields=['expires_at', 'status', 'last_payment_date', 'updated_at'])
                 else:
-                    p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
-                    p_end = sub.apply_subscription_days(key.duration_days)
+                    p_start, p_end, _reason = sub.next_coverage_window(
+                        key.duration_days, today=today_d, include_pending_keys=False
+                    )
+                    sub.expires_at = p_end
+                    sub.status = 'ACTIVE'
+                    sub.last_payment_date = today_d
+                    sub.save(update_fields=['expires_at', 'status', 'last_payment_date', 'updated_at'])
                 key.is_redeemed = True
                 key.redeemed_at = now_dt
                 key.redeemed_by_branch = branch.branch_code
@@ -734,8 +771,8 @@ def sync_subscription(request):
                     'nickname': k.display_nickname,
                     'plan_label': k.plan_label,
                     'duration_days': k.duration_days,
-                    'period_start': k.period_start.isoformat() if k.period_start else None,
-                    'period_end': k.period_end.isoformat() if k.period_end else None,
+                    'period_start': k.effective_period_start.isoformat() if k.effective_period_start else None,
+                    'period_end': k.effective_period_end.isoformat() if k.effective_period_end else None,
                     'period_served': k.period_served_display,
                     'is_redeemed': k.is_redeemed,
                     'redeemed_at': k.redeemed_at.strftime('%Y-%m-%d %H:%M') if k.redeemed_at else None,
@@ -814,8 +851,13 @@ def sync_subscription_redeem(request):
                 sub.last_payment_date = today_d
                 sub.save(update_fields=['expires_at', 'status', 'last_payment_date', 'updated_at'])
             else:
-                p_start = sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d
-                p_end = sub.apply_subscription_days(key.duration_days)
+                p_start, p_end, _reason = sub.next_coverage_window(
+                    key.duration_days, today=today_d, include_pending_keys=False
+                )
+                sub.expires_at = p_end
+                sub.status = 'ACTIVE'
+                sub.last_payment_date = today_d
+                sub.save(update_fields=['expires_at', 'status', 'last_payment_date', 'updated_at'])
             key.is_redeemed = True
             key.redeemed_at = now_dt
             key.redeemed_by_branch = branch.branch_code
@@ -832,8 +874,8 @@ def sync_subscription_redeem(request):
                     'nickname': k.display_nickname,
                     'plan_label': k.plan_label,
                     'duration_days': k.duration_days,
-                    'period_start': k.period_start.isoformat() if k.period_start else None,
-                    'period_end': k.period_end.isoformat() if k.period_end else None,
+                    'period_start': k.effective_period_start.isoformat() if k.effective_period_start else None,
+                    'period_end': k.effective_period_end.isoformat() if k.effective_period_end else None,
                     'period_served': k.period_served_display,
                     'is_redeemed': k.is_redeemed,
                     'redeemed_at': k.redeemed_at.strftime('%Y-%m-%d %H:%M') if k.redeemed_at else None,
@@ -989,6 +1031,7 @@ def sync_database_backup(request):
             records_count=1,
             status='SUCCESS',
         )
+        _prune_old_sync_logs(request)
 
     tenant = getattr(request, 'tenant', None)
     sub = CompanySubscription.objects.filter(company=tenant).first() if tenant else None

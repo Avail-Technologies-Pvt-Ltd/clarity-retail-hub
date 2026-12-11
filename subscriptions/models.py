@@ -128,11 +128,63 @@ class CompanySubscription(models.Model):
             'plan_name': self.plan.name if self.plan else 'Clarity Retail Pro',
         }
 
-    def apply_subscription_days(self, duration_days: int, today=None):
-        """Extends expires_at from max(today, current expires_at) by duration_days and marks ACTIVE."""
+    def next_coverage_window(self, duration_days: int, today=None, include_pending_keys: bool = True):
+        """
+        Computes exact inclusive (period_start, period_end, reason) for the next subscription key:
+          - Active (anchor >= today): starts the day AFTER anchor (anchor + 1 day),
+            covering exactly `duration_days` inclusive (period_end = anchor + duration_days).
+          - Stacked keys: when `include_pending_keys=True`, anchor also considers the latest
+            `period_end` of any unredeemed SubscriptionKey for this company so buying N keys
+            chains them seamlessly end-to-end with zero gaps or overlaps.
+          - Grace period (anchor < today <= anchor + grace_period_days): backdates to
+            anchor + 1 day so unpaid grace days are consumed by the new key.
+          - Past grace / READ_ONLY or no prior expiry: starts fresh on `today`,
+            covering `duration_days` inclusive (period_end = today + duration_days - 1).
+        """
         today = today or timezone.localdate()
-        base = self.expires_at if (self.expires_at and self.expires_at > today) else today
-        self.expires_at = base + timedelta(days=max(1, int(duration_days)))
+        days = max(1, int(duration_days))
+        grace_days = max(0, int(self.grace_period_days if self.grace_period_days is not None else 30))
+
+        anchor = self.expires_at
+        chained_from_pending = False
+        if include_pending_keys and self.company_id:
+            latest_pending = (
+                SubscriptionKey.objects.filter(
+                    company_id=self.company_id,
+                    is_redeemed=False,
+                    period_end__isnull=False,
+                )
+                .order_by('-period_end')
+                .first()
+            )
+            if latest_pending and (anchor is None or latest_pending.period_end > anchor):
+                anchor = latest_pending.period_end
+                chained_from_pending = True
+
+        if anchor is not None:
+            grace_end = anchor + timedelta(days=grace_days)
+            if anchor >= today:
+                p_start = anchor + timedelta(days=1)
+                p_end = anchor + timedelta(days=days)
+                reason = 'CHAINED_PENDING' if chained_from_pending else 'NEXT_DAY_AFTER_EXPIRY'
+                return p_start, p_end, reason
+            if today <= grace_end:
+                # Operating in grace period: backdate to the day after expiry so unpaid grace days are paid for
+                p_start = anchor + timedelta(days=1)
+                p_end = anchor + timedelta(days=days)
+                return p_start, p_end, 'GRACE_BACKDATE'
+
+        p_start = today
+        p_end = today + timedelta(days=days - 1)
+        return p_start, p_end, 'FRESH_START'
+
+    def apply_subscription_days(self, duration_days: int, today=None):
+        """Extends expires_at using next_coverage_window (chaining active / backdating grace) and marks ACTIVE."""
+        today = today or timezone.localdate()
+        _p_start, p_end, _reason = self.next_coverage_window(
+            duration_days, today=today, include_pending_keys=False
+        )
+        self.expires_at = p_end
         self.status = 'ACTIVE'
         self.last_payment_date = today
         self.save(update_fields=['expires_at', 'status', 'last_payment_date', 'updated_at'])
@@ -213,9 +265,27 @@ class SubscriptionKey(models.Model):
         return (self.nickname or self.notes or self.plan_label or 'Subscription Renewal').strip()
 
     @property
+    def effective_period_start(self):
+        if self.period_start:
+            return self.period_start
+        anchor = self.redeemed_at or self.created_at
+        if anchor:
+            return timezone.localtime(anchor).date()
+        return timezone.localdate()
+
+    @property
+    def effective_period_end(self):
+        if self.period_end:
+            return self.period_end
+        start = self.effective_period_start
+        return start + timedelta(days=max(1, int(self.duration_days or 30)))
+
+    @property
     def period_served_display(self) -> str:
-        if self.period_start and self.period_end:
-            return f"{self.period_start.strftime('%d %b %Y')} → {self.period_end.strftime('%d %b %Y')} (+{self.duration_days}d)"
+        s = self.effective_period_start
+        e = self.effective_period_end
+        if s and e:
+            return f"{s.strftime('%d %b %Y')} → {e.strftime('%d %b %Y')}"
         return f"+{self.duration_days} days ({self.plan_label})"
 
     class Meta:

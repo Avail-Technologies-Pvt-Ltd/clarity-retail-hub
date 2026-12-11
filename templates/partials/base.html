@@ -972,6 +972,9 @@
             color: #1f2937 !important;
             border-bottom-color: #f1f5f9 !important;
         }
+        html.hub-theme-light .hub-table tr:hover td {
+            background-color: #f8fafc !important;
+        }
         html.hub-theme-light .btn-hub-ghost {
             background: #ffffff !important;
             border-color: #d1d5db !important;
@@ -1126,6 +1129,14 @@
                 padding: 12px 14px !important;
                 margin-bottom: 10px !important;
                 box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+                -webkit-tap-highlight-color: transparent;
+            }
+            .hub-table tbody tr:hover td,
+            .hub-table tbody tr:active td {
+                background-color: transparent !important;
+            }
+            .hub-table tbody tr:active {
+                background: #f8fafc !important;
             }
             .hub-table tbody tr:last-child {
                 margin-bottom: 0 !important;
@@ -1219,6 +1230,9 @@
             html.hub-theme-dark .hub-table tbody tr {
                 background: #0f172a !important;
                 border-color: #334155 !important;
+            }
+            html.hub-theme-dark .hub-table tbody tr:active {
+                background: #1e293b !important;
             }
             html.hub-theme-dark .hub-table tbody td {
                 color: #e2e8f0 !important;

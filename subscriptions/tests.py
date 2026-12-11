@@ -82,9 +82,9 @@ class SubscriptionGraceAndLifecycleTests(TestCase):
         self.assertEqual(snap_locked['status'], 'READ_ONLY')
         self.assertTrue(snap_locked['is_read_only'])
 
-        # Applying 30 days from expired state extends from today
+        # Applying 30 days from past-grace READ_ONLY state starts fresh from today (30 inclusive days)
         new_exp = sub.apply_subscription_days(30, today=today)
-        self.assertEqual(new_exp, today + timedelta(days=30))
+        self.assertEqual(new_exp, today + timedelta(days=29))
         self.assertEqual(sub.subscription_snapshot(today=today)['status'], 'ACTIVE')
 
     def test_subscription_key_generation_redeem_and_auto_sync(self):
@@ -129,4 +129,63 @@ class SubscriptionGraceAndLifecycleTests(TestCase):
         self.assertEqual(len(sdata['grabbed_tokens']), 1)
         self.assertEqual(sdata['grabbed_tokens'][0]['key_code'], key2.key_code)
         self.assertGreaterEqual(sdata['subscription']['days_remaining'], 390)
+
+    def test_key_chaining_six_keys_and_grace_period_backdating(self):
+        from subscriptions.models import SubscriptionKey
+
+        today = timezone.localdate()
+
+        # 1. Expiring tomorrow -> new 30-day key starts the day AFTER tomorrow
+        tomorrow = today + timedelta(days=1)
+        sub = CompanySubscription.objects.create(
+            company=self.company,
+            plan=self.plan,
+            status='ACTIVE',
+            expires_at=tomorrow,
+            grace_period_days=30,
+        )
+        start1, end1, reason1 = sub.next_coverage_window(30, today=today, include_pending_keys=True)
+        self.assertEqual(start1, tomorrow + timedelta(days=1))
+        self.assertEqual(end1, tomorrow + timedelta(days=30))
+        self.assertEqual((end1 - start1).days + 1, 30)
+        self.assertEqual(reason1, 'NEXT_DAY_AFTER_EXPIRY')
+
+        # 2. Buying 6 consecutive 30-day pending keys chains each from previous end + 1 day
+        prev_end = tomorrow
+        for i in range(6):
+            s, e, _r = sub.next_coverage_window(30, today=today, include_pending_keys=True)
+            self.assertEqual(s, prev_end + timedelta(days=1))
+            self.assertEqual(e, prev_end + timedelta(days=30))
+            SubscriptionKey.objects.create(
+                company=self.company,
+                plan_label=f'Month {i + 1}',
+                duration_days=30,
+                period_start=s,
+                period_end=e,
+                is_redeemed=False,
+            )
+            prev_end = e
+        self.assertEqual(prev_end, tomorrow + timedelta(days=180))
+
+        # Clean pending keys to test grace backdating
+        SubscriptionKey.objects.filter(company=self.company).delete()
+
+        # 3. Operating in Grace Period (expired 10 days ago, 30-day grace) -> backdates to expiry + 1 day
+        expired_10_days_ago = today - timedelta(days=10)
+        sub.expires_at = expired_10_days_ago
+        sub.save(update_fields=['expires_at'])
+        g_start, g_end, g_reason = sub.next_coverage_window(30, today=today, include_pending_keys=True)
+        self.assertEqual(g_reason, 'GRACE_BACKDATE')
+        self.assertEqual(g_start, expired_10_days_ago + timedelta(days=1))
+        self.assertEqual(g_end, expired_10_days_ago + timedelta(days=30))
+        self.assertEqual((g_end - today).days, 20)  # 10 unpaid grace days consumed, 20 days left
+
+        # 4. Past Grace Period (expired 45 days ago, READ_ONLY lock) -> starts fresh from today
+        sub.expires_at = today - timedelta(days=45)
+        sub.save(update_fields=['expires_at'])
+        f_start, f_end, f_reason = sub.next_coverage_window(30, today=today, include_pending_keys=True)
+        self.assertEqual(f_reason, 'FRESH_START')
+        self.assertEqual(f_start, today)
+        self.assertEqual(f_end, today + timedelta(days=29))
+
 

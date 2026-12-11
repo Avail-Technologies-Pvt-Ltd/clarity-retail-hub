@@ -10,9 +10,12 @@
         gap: 8px;
         border-bottom: 1px solid var(--border-color);
         margin-bottom: 24px;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
+        flex-wrap: wrap;
         padding-bottom: 2px;
+    }
+    .mobile-report-tab-wrap {
+        display: none;
+        margin: 0 12px 12px;
     }
     .report-tab-btn {
         display: inline-flex;
@@ -98,14 +101,12 @@
         100% { background-position: 200% 0%; }
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 768px) {
         .report-tabs {
-            margin-bottom: 16px;
-            gap: 4px;
+            display: none !important;
         }
-        .report-tab-btn {
-            padding: 8px 12px;
-            font-size: .8rem;
+        .mobile-report-tab-wrap {
+            display: block !important;
         }
         .filter-box {
             padding: 14px;
@@ -121,11 +122,6 @@
         }
         .filter-input, .filter-select {
             width: 100% !important;
-            font-size: 16px;
-        }
-        .filter-box button[type="submit"] {
-            width: 100%;
-            justify-content: center;
         }
     }
 </style>
@@ -175,7 +171,21 @@
     </div>
 </div>
 
-<!-- ── Navigation Tab Bar ──────────────────────────────────────────── -->
+<!-- ── Mobile Report Selector Dropdown (replaces horizontal scroll) ─ -->
+<div class="mobile-report-tab-wrap">
+    <div class="filter-group">
+        <label class="filter-label" for="mobileReportTabSelect">Report Type</label>
+        <select id="mobileReportTabSelect" class="filter-select">
+            <option value="daily" {% if active_tab == 'daily' %}selected{% endif %}>Daily Report &amp; Cash Flow</option>
+            <option value="weekly" {% if active_tab == 'weekly' %}selected{% endif %}>Weekly Operational Rollup</option>
+            <option value="monthly" {% if active_tab == 'monthly' %}selected{% endif %}>Monthly Ledger &amp; Financials</option>
+            <option value="annual" {% if active_tab == 'annual' %}selected{% endif %}>Annual Audit &amp; Performance</option>
+            <option value="stock" {% if active_tab == 'stock' %}selected{% endif %}>Stock &amp; Valuation</option>
+        </select>
+    </div>
+</div>
+
+<!-- ── Desktop Navigation Tab Bar ─────────────────────────────────── -->
 <div class="report-tabs">
     <a href="?tab=daily&branch={{ active_branch_id|default:'' }}" class="report-tab-btn {% if active_tab == 'daily' %}active{% endif %}">
         <i class="fa-solid fa-calendar-day"></i> Daily Report
@@ -688,6 +698,13 @@
 
         // Fire AJAX immediately whenever any dropdown or date changes
         rootEl.addEventListener('change', function(e) {
+            if (e.target.id === 'mobileReportTabSelect') {
+                const branchSel = document.querySelector('#reportsFilterForm select[name="branch"]');
+                const branchVal = branchSel ? branchSel.value : 'ALL';
+                const nextUrl = `${window.location.pathname}?tab=${encodeURIComponent(e.target.value)}&branch=${encodeURIComponent(branchVal)}`;
+                loadReportAjax(nextUrl);
+                return;
+            }
             if (!e.target.closest('#reportsFilterForm')) return;
             loadReportAjax(buildReportUrlFromForm());
         });

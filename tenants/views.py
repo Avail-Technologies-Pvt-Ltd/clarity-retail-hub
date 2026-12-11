@@ -1830,8 +1830,8 @@ def system_admin_tenant_keys(request, company_id):
                 'nickname': k.display_nickname,
                 'plan_label': k.plan_label,
                 'duration_days': k.duration_days,
-                'period_start': k.period_start.isoformat() if k.period_start else None,
-                'period_end': k.period_end.isoformat() if k.period_end else None,
+                'period_start': k.effective_period_start.isoformat() if k.effective_period_start else None,
+                'period_end': k.effective_period_end.isoformat() if k.effective_period_end else None,
                 'period_served': k.period_served_display,
                 'notes': k.notes,
                 'is_redeemed': k.is_redeemed,
@@ -1842,6 +1842,10 @@ def system_admin_tenant_keys(request, company_id):
             for k in SubscriptionKey.objects.filter(company=company).order_by('-created_at')[:30]
         ]
         snapshot = sub.subscription_snapshot()
+        next_start, next_end, next_reason = sub.next_coverage_window(30, include_pending_keys=True)
+        snapshot['next_key_start'] = next_start.isoformat()
+        snapshot['next_key_end_30'] = next_end.isoformat()
+        snapshot['next_key_reason'] = next_reason
 
     return JsonResponse({
         'type': 'success',
@@ -1882,9 +1886,9 @@ def system_admin_issue_subscription_key(request, company_id):
             return JsonResponse({'type': 'error', 'message': 'period_end must be a valid YYYY-MM-DD date.'}, status=400)
 
     if parsed_start and parsed_end:
-        if parsed_end <= parsed_start:
-            return JsonResponse({'type': 'error', 'message': 'Coverage End Date must be after Coverage Start Date.'}, status=400)
-        duration_days = (parsed_end - parsed_start).days
+        if parsed_end < parsed_start:
+            return JsonResponse({'type': 'error', 'message': 'Date To must be on or after Date From.'}, status=400)
+        duration_days = (parsed_end - parsed_start).days + 1
     else:
         try:
             duration_days = int(request.POST.get('duration_days') or 30)
@@ -1916,10 +1920,20 @@ def system_admin_issue_subscription_key(request, company_id):
                     billing_phone=company.phone or '',
                 )
             today_d = timezone.localdate()
-            p_start = parsed_start or (sub.expires_at if (sub.expires_at and sub.expires_at >= today_d) else today_d)
-            p_end = parsed_end or (p_start + timedelta(days=duration_days))
+            auto_start, auto_end, _reason = sub.next_coverage_window(
+                duration_days, today=today_d, include_pending_keys=True
+            )
+            if parsed_start and parsed_end:
+                p_start, p_end = parsed_start, parsed_end
+            elif parsed_start:
+                p_start = parsed_start
+                p_end = parsed_start + timedelta(days=duration_days - 1)
+            else:
+                p_start, p_end = auto_start, auto_end
+
             if apply_now:
-                sub.expires_at = p_end
+                if not sub.expires_at or p_end > sub.expires_at:
+                    sub.expires_at = p_end
                 sub.status = 'ACTIVE'
                 sub.last_payment_date = today_d
                 sub.save(update_fields=['expires_at', 'status', 'last_payment_date', 'updated_at'])
@@ -1937,6 +1951,10 @@ def system_admin_issue_subscription_key(request, company_id):
                 created_by=request.user,
             )
             snapshot = sub.subscription_snapshot()
+        next_start, next_end, next_reason = sub.next_coverage_window(30, include_pending_keys=True)
+        snapshot['next_key_start'] = next_start.isoformat()
+        snapshot['next_key_end_30'] = next_end.isoformat()
+        snapshot['next_key_reason'] = next_reason
 
     return JsonResponse({
         'type': 'success',

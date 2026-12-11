@@ -2130,11 +2130,11 @@
                                 </div>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
                                     <div>
-                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Coverage Start Date</label>
+                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Date From</label>
                                         <input id="swal-key-start" type="date" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px; color-scheme:dark;">
                                     </div>
                                     <div>
-                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Coverage End Date</label>
+                                        <label style="font-size:.74rem; color:#94a3b8; display:block; margin-bottom:4px;">Date To</label>
                                         <input id="swal-key-end" type="date" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:6px; padding:7px 10px; color-scheme:dark;">
                                     </div>
                                 </div>
@@ -2206,19 +2206,25 @@
 
                         const todayD = new Date();
                         todayD.setHours(0, 0, 0, 0);
+                        const serverStart = parseIso(sub.next_key_start);
                         const curExp = parseIso(sub.expires_at);
-                        const defaultStart = (curExp && curExp >= todayD) ? curExp : todayD;
+                        const defaultStart = serverStart || ((curExp && curExp >= todayD) ? addDays(curExp, 1) : todayD);
+                        const reasonHint = sub.next_key_reason === 'GRACE_BACKDATE'
+                            ? ' (Backdated from expiry to cover grace days)'
+                            : (sub.next_key_reason === 'CHAINED_PENDING' ? ' (Chained after pending key)' : '');
 
                         const refreshPreview = () => {
                             const sD = parseIso(startEl.value);
                             const eD = parseIso(endEl.value);
-                            if (sD && eD && eD > sD) {
-                                const diff = Math.round((eD - sD) / 86400000);
-                                covText.textContent = `${fmtNice(sD)} → ${fmtNice(eD)}`;
+                            if (sD && eD && eD >= sD) {
+                                const diff = Math.round((eD - sD) / 86400000) + 1;
+                                covText.textContent = `${fmtNice(sD)} → ${fmtNice(eD)}${reasonHint}`;
                                 covDays.textContent = `${diff} day${diff === 1 ? '' : 's'}`;
-                                covDays.style.background = 'rgba(13,148,136,0.35)';
+                                covDays.style.background = sub.next_key_reason === 'GRACE_BACKDATE'
+                                    ? 'rgba(245,158,11,0.35)'
+                                    : 'rgba(13,148,136,0.35)';
                             } else {
-                                covText.textContent = 'End date must be after start date';
+                                covText.textContent = 'Date To must be on or after Date From';
                                 covDays.textContent = 'Invalid';
                                 covDays.style.background = 'rgba(239,68,68,0.35)';
                             }
@@ -2228,7 +2234,7 @@
                             const d = parseInt(sel.value, 10);
                             const sD = parseIso(startEl.value) || defaultStart;
                             if (!isNaN(d) && d > 0) {
-                                endEl.value = toIso(addDays(sD, d));
+                                endEl.value = toIso(addDays(sD, d - 1));
                                 if (lbl) {
                                     lbl.value = d >= 360 ? 'Annual' : (d >= 180 ? 'Semi-Annual' : (d >= 85 ? 'Quarterly' : 'Monthly'));
                                 }
@@ -2261,8 +2267,8 @@
                             endEl.addEventListener('change', () => {
                                 const sD = parseIso(startEl.value);
                                 const eD = parseIso(endEl.value);
-                                if (sD && eD && eD > sD) {
-                                    const diff = Math.round((eD - sD) / 86400000);
+                                if (sD && eD && eD >= sD) {
+                                    const diff = Math.round((eD - sD) / 86400000) + 1;
                                     const preset = ['30', '90', '180', '365'].includes(String(diff)) ? String(diff) : 'custom';
                                     if (sel) sel.value = preset;
                                     if (lbl) {
@@ -2276,13 +2282,13 @@
                     preConfirm: () => {
                         const startVal = document.getElementById('swal-key-start').value;
                         const endVal = document.getElementById('swal-key-end').value;
-                        if (!startVal || !endVal || endVal <= startVal) {
-                            Swal.showValidationMessage('Coverage End Date must be after Coverage Start Date.');
+                        if (!startVal || !endVal || endVal < startVal) {
+                            Swal.showValidationMessage('Date To must be on or after Date From.');
                             return false;
                         }
                         const sParts = startVal.split('-').map(Number);
                         const eParts = endVal.split('-').map(Number);
-                        const diffDays = Math.round((new Date(eParts[0], eParts[1] - 1, eParts[2]) - new Date(sParts[0], sParts[1] - 1, sParts[2])) / 86400000);
+                        const diffDays = Math.round((new Date(eParts[0], eParts[1] - 1, eParts[2]) - new Date(sParts[0], sParts[1] - 1, sParts[2])) / 86400000) + 1;
                         return {
                             duration_days: String(diffDays),
                             period_start: startVal,
