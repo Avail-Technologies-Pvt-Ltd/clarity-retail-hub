@@ -153,17 +153,68 @@ def _build_dashboard_context(request):
     year_profit, year_margin, year_exp_pct = _calc_profit_and_ratios(year_gross, year_net_cashflow, year_expenses)
 
     # 4. Dynamic Sales vs Expenses Chart Series per Timeframe (Today, Week, Month, Year)
-    # All computed in-memory from year_summaries (zero extra DB queries)
-    yesterday = today - timedelta(days=1)
-    yest_summaries = [s for s in year_summaries if s.summary_date == yesterday]
-    yest_sales = round(float(sum((s.gross_sales for s in yest_summaries), Decimal('0.00'))), 2)
-    yest_exp = round(float(sum((s.expenses_total for s in yest_summaries), Decimal('0.00'))), 2)
+    # Today chart: 6 four-hour blocks across the 24-hour day (Africa/Harare local time)
+    today_labels = ['00-04', '04-08', '08-12', '12-16', '16-20', '20-24']
+    t_sales = [0.0] * 6
+    t_exp = [0.0] * 6
 
-    # Today chart: Yesterday vs Today (clean scale for daily figures)
+    from datetime import datetime as _dt
+    day_start_dt = timezone.make_aware(_dt.combine(today, _dt.min.time()), timezone.get_current_timezone())
+    day_end_dt = day_start_dt + timedelta(days=1)
+    today_ev_qs = ProcessedEvent.objects.filter(
+        entity_type__in=['Sale', 'Expense'],
+        processed_at__gte=day_start_dt,
+        processed_at__lt=day_end_dt,
+        branch_id__in=accessible_branch_ids,
+    )
+    if active_branch_id:
+        today_ev_qs = today_ev_qs.filter(branch_id=active_branch_id)
+
+    has_intraday_sales = False
+    has_intraday_exp = False
+    for ev in today_ev_qs:
+        d = ev.payload_data or {}
+        ev_dt = ev.processed_at
+        raw_ts = d.get('date_added')
+        if raw_ts:
+            try:
+                parsed = _dt.fromisoformat(str(raw_ts).replace('Z', '+00:00'))
+                if timezone.is_aware(parsed):
+                    ev_dt = parsed
+            except Exception:
+                pass
+        local_dt = timezone.localtime(ev_dt) if timezone.is_aware(ev_dt) else ev_dt
+        if local_dt.date() != today:
+            continue
+        slot = min(5, max(0, local_dt.hour // 4))
+        if ev.entity_type == 'Sale':
+            val = float(d.get('total') or d.get('total_amount') or 0.0)
+            t_sales[slot] = round(t_sales[slot] + val, 2)
+            has_intraday_sales = True
+        elif ev.entity_type == 'Expense':
+            val = float(d.get('amount') or 0.0)
+            t_exp[slot] = round(t_exp[slot] + val, 2)
+            has_intraday_exp = True
+
+    # Fallback when only DailyBranchSummary was synced (no individual intraday events)
+    cur_slot = min(5, max(0, timezone.localtime().hour // 4))
+    if not has_intraday_sales and today_gross > 0:
+        for s in today_summaries:
+            s_slot = min(5, max(0, timezone.localtime(s.last_synced_at).hour // 4)) if s.last_synced_at else cur_slot
+            t_sales[s_slot] = round(t_sales[s_slot] + float(s.gross_sales or 0), 2)
+        if sum(t_sales) == 0:
+            t_sales[cur_slot] = round(today_gross, 2)
+    if not has_intraday_exp and today_expenses > 0:
+        for s in today_summaries:
+            s_slot = min(5, max(0, timezone.localtime(s.last_synced_at).hour // 4)) if s.last_synced_at else cur_slot
+            t_exp[s_slot] = round(t_exp[s_slot] + float(s.expenses_total or 0), 2)
+        if sum(t_exp) == 0:
+            t_exp[cur_slot] = round(today_expenses, 2)
+
     today_chart = {
-        'labels': ['Yesterday', 'Today'],
-        'sales': [yest_sales, round(today_gross, 2)],
-        'expenses': [yest_exp, round(today_expenses, 2)],
+        'labels': today_labels,
+        'sales': t_sales,
+        'expenses': t_exp,
     }
 
     # This Week chart: Mon..Sun
